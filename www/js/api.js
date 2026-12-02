@@ -95,12 +95,14 @@ async function syncClassicSetsFromAPI() {
   });
 
   cardPool = finalPool;
-  if (fetchedAny) {
-    badge.textContent = `● ${cardPool.length} Cartas Sincronizadas`;
-    badge.style.color = '#4ade80';
-  } else {
-    badge.textContent = `● Modo Local (${cardPool.length} Cartas)`;
-    badge.style.color = '#fde047';
+  if (badge) {
+    if (fetchedAny) {
+      badge.textContent = `● ${cardPool.length} Cartas Sincronizadas`;
+      badge.style.color = '#4ade80';
+    } else {
+      badge.textContent = `● Modo Local (${cardPool.length} Cartas)`;
+      badge.style.color = '#fde047';
+    }
   }
   renderAllViews();
 }

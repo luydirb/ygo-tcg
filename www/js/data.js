@@ -314,16 +314,16 @@ const PRESTIGE_MILESTONES = [
 ];
 
 const CAMPAIGN_BOSSES = [
-  { id: 0, name: 'Simon Muran', title: 'Guardião do Palácio', reward: 180, lp: 3000, maxDeckPower: 3800, aceIds: [91152256, 5053103, 19523799] },
-  { id: 1, name: 'Rex & Weevil', title: 'Duelistas da Floresta', reward: 240, lp: 3500, maxDeckPower: 4300, aceIds: [5053103, 28279543, 4206964] },
-  { id: 2, name: 'Mai & Keith', title: 'Mestres da Arena', reward: 320, lp: 4000, maxDeckPower: 4800, aceIds: [6368038, 70781052, 5318639] },
-  { id: 3, name: 'Shadi & Bakura', title: 'Portadores das Relíquias', reward: 400, lp: 4000, maxDeckPower: 5400, aceIds: [64631466, 31829185, 4031928] },
-  { id: 4, name: 'Isis & Priest Seto', title: 'Sacerdotes Reais', reward: 500, lp: 4500, maxDeckPower: 6000, aceIds: [46986414, 78193831, 44095762] },
-  { id: 5, name: 'Mago da Floresta & Oceano', title: 'Alta Ordem I', reward: 620, lp: 4500, maxDeckPower: 6600, aceIds: [69140098, 53582587, 56747793] },
-  { id: 6, name: 'Mago da Montanha & Deserto', title: 'Alta Ordem II', reward: 750, lp: 5000, maxDeckPower: 7200, aceIds: [74677422, 77585513, 12580477] },
-  { id: 7, name: 'Mago das Trevas (Kepura)', title: 'Grão-Mago', reward: 900, lp: 5500, maxDeckPower: 7800, aceIds: [40737112, 63519819, 53129443] },
-  { id: 8, name: 'Heishin', title: 'Supremo Sacerdote Sombrio', reward: 1200, lp: 6000, maxDeckPower: 8500, aceIds: [72989439, 89631139, 44095762] },
-  { id: 9, name: 'Seto 3rd & DarkNite', title: 'Imperador Final', reward: 2000, lp: 8000, maxDeckPower: 9500, aceIds: [89631139, 82301904, 72989439] }
+  { id: 0, name: 'Simon Muran', title: 'Guardião do Palácio', reward: 180, lp: 3000, maxDeckPower: 3800, portrait: 'assets/bosses/boss_0.png', aceIds: [91152256, 5053103, 19523799] },
+  { id: 1, name: 'Rex & Weevil', title: 'Duelistas da Floresta', reward: 240, lp: 3500, maxDeckPower: 4300, portrait: 'assets/bosses/boss_1.png', aceIds: [5053103, 28279543, 4206964] },
+  { id: 2, name: 'Mai & Keith', title: 'Mestres da Arena', reward: 320, lp: 4000, maxDeckPower: 4800, portrait: 'assets/bosses/boss_2.png', aceIds: [6368038, 70781052, 5318639] },
+  { id: 3, name: 'Shadi & Bakura', title: 'Portadores das Relíquias', reward: 400, lp: 4000, maxDeckPower: 5400, portrait: 'assets/bosses/boss_3.png', aceIds: [64631466, 31829185, 4031928] },
+  { id: 4, name: 'Isis & Priest Seto', title: 'Sacerdotes Reais', reward: 500, lp: 4500, maxDeckPower: 6000, portrait: 'assets/bosses/boss_4.png', aceIds: [46986414, 78193831, 44095762] },
+  { id: 5, name: 'Mago da Floresta & Oceano', title: 'Alta Ordem I', reward: 620, lp: 4500, maxDeckPower: 6600, portrait: 'assets/bosses/boss_5.png', aceIds: [69140098, 53582587, 56747793] },
+  { id: 6, name: 'Mago da Montanha & Deserto', title: 'Alta Ordem II', reward: 750, lp: 5000, maxDeckPower: 7200, portrait: 'assets/bosses/boss_6.png', aceIds: [74677422, 77585513, 12580477] },
+  { id: 7, name: 'Mago das Trevas (Kepura)', title: 'Grão-Mago', reward: 900, lp: 5500, maxDeckPower: 7800, portrait: 'assets/bosses/boss_7.png', aceIds: [40737112, 63519819, 53129443] },
+  { id: 8, name: 'Heishin', title: 'Supremo Sacerdote Sombrio', reward: 1200, lp: 6000, maxDeckPower: 8500, portrait: 'assets/bosses/boss_8.png', aceIds: [72989439, 89631139, 44095762] },
+  { id: 9, name: 'Seto 3rd & DarkNite', title: 'Imperador Final', reward: 2000, lp: 8000, maxDeckPower: 9500, portrait: 'assets/bosses/boss_9.png', aceIds: [89631139, 82301904, 72989439] }
 ];
 
 const ARENA_CHALLENGES = [
@@ -442,6 +442,19 @@ const ARENA_CHALLENGES = [
 ];
 
 const RANKED_TIERS = ['MADEIRA', 'FERRO', 'BRONZE', 'PRATA', 'OURO', 'PLATINA', 'REI DOS JOGOS'];
+const FUSION_DUST_COST = {
+  'Comum': 50,
+  'Rara': 150,
+  'Super Rara': 400,
+  'Ultra Rara': 1000
+};
+const DUPLICATE_DUST_GAIN = {
+  'Comum': 10,
+  'Rara': 25,
+  'Super Rara': 60,
+  'Ultra Rara': 150,
+  'Secreta Rara': 350
+};
 const SAVE_KEY = 'ygo_tcg_fm_save_v25';
 const ENERGY_MAX = 10;
 const ENERGY_REGEN_MS = 5 * 60 * 1000;

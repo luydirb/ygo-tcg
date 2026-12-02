@@ -200,22 +200,31 @@ function triggerSealTearOff() {
 function startBoosterOpening(isFree, packCount = 1) {
   enableGyroscope(false);
   recalibrateGyro();
-  const qty = isFree ? 1 : Math.max(1, Number(packCount) || 1);
-  const totalCost = qty * 250;
+  const qty = Math.max(1, Number(packCount) || 1);
+  const availFree = Math.max(0, Number(state.freePacksLeft) || 0);
+  const freeUsed = Math.min(qty, availFree);
+  const paidQty = qty - freeUsed;
+  const totalCost = paidQty * 250;
 
-  if (isFree) {
-    if (state.freePacksLeft <= 0) return;
-    state.freePacksLeft--;
-    state.stats.freePacksOpened++;
-  } else {
-    if (state.coins < totalCost) return;
+  if (isFree && freeUsed <= 0) return;
+  if (state.coins < totalCost) return;
+
+  if (freeUsed > 0) {
+    state.freePacksLeft = Math.max(0, availFree - freeUsed);
+    state.stats.freePacksOpened += freeUsed;
+  }
+  if (paidQty > 0) {
     state.coins -= totalCost;
     state.stats.goldSpent += totalCost;
-    state.stats.paidPacksOpened += qty;
+    state.stats.paidPacksOpened += paidQty;
   }
   state.stats.packsOpened += qty;
 
   const setMeta = SETS_META.find(s => s.code === activeTempleSet) || SETS_META[0];
+  if (!state.stats.packsBySet || typeof state.stats.packsBySet !== 'object') {
+    state.stats.packsBySet = {};
+  }
+  state.stats.packsBySet[setMeta.code] = (state.stats.packsBySet[setMeta.code] || 0) + qty;
   currentPackCount = qty;
   currentPackLuckyCount = 0;
   const allPulls = [];

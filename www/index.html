@@ -7,10 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css" />
-  <link rel="stylesheet" href="css/cards.css" />
-  <link rel="stylesheet" href="css/pack-opening.css" />
-  <link rel="stylesheet" href="css/arena.css" />
+  <link rel="stylesheet" href="css/base.css?v=30" />
+  <link rel="stylesheet" href="css/cards.css?v=26" />
+  <link rel="stylesheet" href="css/pack-opening.css?v=26" />
+  <link rel="stylesheet" href="css/arena.css?v=26" />
 </head>
 <body>
   <div id="app-shell">
@@ -90,20 +90,12 @@
           <div class="temple-dynamic-wash"></div>
         </div>
 
-        <!-- Top Translucent Info Bar (Clean, No Set Buttons) -->
-        <div class="temple-top-strip">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <div style="display:flex; align-items:center; gap:8px; font-size:10.5px; color:var(--text-muted);">
-              <span>OFERENDA: <strong id="free-packs-text" class="tabular" style="color:#fde047;">3 / 3</strong></span>
-              <span id="api-status-badge" style="font-size:9.5px; color:#86efac;">● API Conectada</span>
-            </div>
-            <button type="button" class="screen-help-btn" data-help-screen="temple" title="Ajuda do Templo">?</button>
-          </div>
-        </div>
+        <!-- Floating Help Button (Top-Right of Templo) -->
+        <button type="button" class="screen-help-btn" data-help-screen="temple" title="Ajuda do Templo" style="position:absolute; top:8px; right:10px; z-index:12;">?</button>
 
         <!-- Free-Floating Booster Chamber with Left/Right Arrows -->
-        <div style="flex:1 1 auto; min-height:0; padding:8px 10px 4px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; gap:4px;">
-          <div style="flex-shrink:0;">
+        <div style="flex:1 1 auto; min-height:0; padding:12px 10px 4px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; gap:4px;">
+          <div style="flex-shrink:0; padding:0 26px;">
             <div id="temple-set-code" class="font-cinzel" style="font-size:10.5px; font-weight:800; color:var(--gold-bright); letter-spacing:0.14em; text-shadow:0 2px 8px rgba(0,0,0,0.9);">LOB • 2002</div>
             <div id="temple-set-name" class="font-cinzel" style="font-size:15.5px; font-weight:900; color:#fff; line-height:1.15; text-shadow:0 2px 12px rgba(0,0,0,0.95), 0 0 18px rgba(212,163,56,0.35);">
               Legend of Blue Eyes White Dragon
@@ -118,7 +110,7 @@
               </svg>
             </button>
 
-            <div class="temple-pack-stage" style="flex:1; min-width:0; padding:4px 0 8px;">
+            <div class="temple-pack-stage" style="flex:1; min-width:0; padding:4px 0 6px;">
               <div id="booster-visual-box" class="real-pack-3d">
                 <img id="booster-cover-art" src="assets/packs/LOB.jpg" alt="Booster" class="real-pack-img" draggable="false" />
                 <div class="pack-foil-sheen"></div>
@@ -135,49 +127,43 @@
             </button>
           </div>
 
-          <!-- Subtle Set Pagination Dots -->
-          <div id="temple-set-tabs" class="temple-set-dots">
-            <!-- Populated by JS -->
+          <!-- Owned Free Boosters Indicator + Pagination Dots -->
+          <div style="display:flex; flex-direction:column; align-items:center; gap:6px; flex-shrink:0;">
+            <div id="temple-free-packs-indicator" class="hud-pill tabular" title="Boosters Grátis Disponíveis" style="padding:3px 10px; font-size:12px; gap:5px;">
+              <img src="assets/icons/pack.png" alt="" style="width:12px; height:18px; object-fit:contain; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.75));" draggable="false" />
+              <span id="temple-free-packs-label">3/3</span>
+            </div>
+            <div id="temple-set-tabs" class="temple-set-dots">
+              <!-- Populated by JS -->
+            </div>
           </div>
         </div>
 
-        <!-- Bottom Action Dock -->
+        <!-- Bottom Action Dock (Dynamic Free/Gold Buttons) -->
         <div class="temple-action-dock">
-          <button type="button" id="btn-open-free" class="fm-btn-gold" style="width:100%; padding:8px 6px; font-size:11.5px; letter-spacing:0.06em;">
-            ABRIR GRÁTIS (<span id="btn-free-count">3</span>)
-          </button>
-          <div style="width:100%; display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
-            <button type="button" id="btn-buy-pack" class="fm-btn tabular" style="padding:7px 3px; font-size:10px; line-height:1.15;">
-              1x PACOTE<br><span style="font-size:9px; color:#fde047;">250 G</span>
+          <div style="width:100%; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+            <button type="button" id="btn-buy-pack" class="fm-btn-gold tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
+              1x PACOTE<br><span id="btn-buy-pack-sub" style="font-size:9.5px;">GRÁTIS</span>
             </button>
-            <button type="button" id="btn-buy-pack-5" class="fm-btn tabular" style="padding:7px 3px; font-size:10px; line-height:1.15;">
-              5x PACOTES<br><span style="font-size:9px; color:#fde047;">1.250 G</span>
+            <button type="button" id="btn-buy-pack-5" class="fm-btn tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
+              5x PACOTES<br><span id="btn-buy-pack-5-sub" style="font-size:9.5px; color:#fde047;">1.250 G</span>
             </button>
-            <button type="button" id="btn-buy-pack-10" class="fm-btn tabular" style="padding:7px 3px; font-size:10px; line-height:1.15;">
-              10x PACOTES<br><span style="font-size:9px; color:#fde047;">2.500 G</span>
+            <button type="button" id="btn-buy-pack-10" class="fm-btn tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
+              10x PACOTES<br><span id="btn-buy-pack-10-sub" style="font-size:9.5px; color:#fde047;">2.500 G</span>
             </button>
           </div>
         </div>
       </section>
 
-      <!-- 2. COLEÇÃO (FORMERLY LIBRARY) -->
-      <section id="view-collection" class="screen-view" style="padding:8px; gap:6px;">
-        <div class="fm-window" style="padding:7px 9px; flex-shrink:0; display:flex; flex-direction:column; gap:5px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <span class="font-cinzel" style="font-size:13px; font-weight:900; color:var(--gold-bright);">COLEÇÃO</span>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span id="collection-progress-text" class="tabular" style="font-size:11px; font-weight:700; color:var(--text-parchment);">0 / 0 Descobertas</span>
-              <button type="button" class="screen-help-btn" data-help-screen="collection" title="Ajuda da Coleção">?</button>
-            </div>
-          </div>
-          <!-- Set Filter Pills + Especiais Tab -->
-          <div id="collection-filter-tabs" class="no-scrollbar" style="display:flex; gap:4px; overflow-x:auto;">
-            <!-- Populated by JS -->
-          </div>
+      <!-- 2. COLEÇÃO (ACCORDION BY SET) -->
+      <section id="view-collection" class="screen-view" style="padding:8px; gap:7px;">
+        <div class="fm-window" style="padding:7px 10px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span class="font-cinzel" style="font-size:13px; font-weight:900; color:var(--gold-bright);">COLEÇÃO</span>
+          <button type="button" class="screen-help-btn" data-help-screen="collection" title="Ajuda da Coleção">?</button>
         </div>
 
-        <!-- Collection Card Grid -->
-        <div id="collection-grid" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; align-content:start; padding-bottom:6px;">
+        <!-- Collapsible Sets Accordion -->
+        <div id="collection-accordion" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:7px; padding-bottom:8px;">
           <!-- Populated by JS -->
         </div>
       </section>
@@ -241,19 +227,26 @@
           </div>
         </div>
 
-        <!-- Shop Fusion Lab Subview (Fase 5: 5 cartas raridade X -> 1 carta raridade X+1) -->
+        <!-- Shop Fusion Lab Subview (5 cartas raridade X + Pó de Fusão -> 1 carta raridade X+1) -->
         <div id="shop-fusion-panel" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; gap:6px;">
           <div class="fm-window-lapis" style="padding:7px 9px; flex-shrink:0; display:flex; flex-direction:column; gap:6px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
               <div class="font-cinzel" style="font-size:11px; font-weight:900; color:var(--gold-bright);">⚗️ LABORATÓRIO DE FUSÃO</div>
-              <span class="tabular" style="font-size:10px; color:var(--text-muted);">5 Cartas ➔ 1 Raridade Acima</span>
+              <div class="hud-pill tabular" title="Ganhe Pó de Fusão vencendo na Ranqueada e acertando no Quiz" style="padding:2px 8px; font-size:10.5px; gap:4px; color:#e879f9; border-color:rgba(232,121,249,0.55);">
+                <span>✨</span>
+                <span id="fusion-dust-balance" style="color:#f5d0fe; font-weight:900;">200</span>
+                <span style="font-size:9px; color:#cbd5e1;">PÓ</span>
+              </div>
+            </div>
+            <div style="font-size:9.5px; color:var(--text-muted); margin-top:-2px;">
+              Ganhe Pó de Fusão vencendo na Ranqueada e acertando no Quiz
             </div>
             <div style="display:flex; gap:5px; align-items:center;">
               <select id="fusion-rarity-select" style="flex:1; background:#140e08; color:var(--text-parchment); border:1px solid var(--gold-mid); padding:5px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;">
-                <option value="Comum">5x Comum ➔ 1x Rara</option>
-                <option value="Rara">5x Rara ➔ 1x Super Rara</option>
-                <option value="Super Rara">5x Super Rara ➔ 1x Ultra Rara</option>
-                <option value="Ultra Rara">5x Ultra Rara ➔ 1x Secreta Rara</option>
+                <option value="Comum">5x Comum ➔ Rara (50 Pó)</option>
+                <option value="Rara">5x Rara ➔ Super Rara (150 Pó)</option>
+                <option value="Super Rara">5x Super ➔ Ultra Rara (400 Pó)</option>
+                <option value="Ultra Rara">5x Ultra ➔ Secreta (1.000 Pó)</option>
               </select>
               <button type="button" id="btn-fusion-auto" class="fm-btn" style="padding:5px 8px; font-size:9.5px;">AUTO (5)</button>
               <button type="button" id="btn-fusion-clear" class="fm-btn" style="padding:5px 8px; font-size:9.5px;">LIMPAR</button>
@@ -261,7 +254,7 @@
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
               <span id="fusion-counter-label" class="tabular" style="font-size:11px; font-weight:800; color:var(--gold-bright);">Selecionadas: 0 / 5</span>
               <button type="button" id="btn-fusion-execute" class="fm-btn-gold" style="padding:6px 12px; font-size:10.5px;" disabled>
-                ⚗️ FUNDIR 5 CARTAS
+                ⚗️ FUNDIR (-50 PÓ)
               </button>
             </div>
           </div>
@@ -270,7 +263,7 @@
             <!-- Populated when a fusion completes -->
           </div>
 
-          <div id="fusion-cards-grid" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; align-content:start; padding-bottom:6px;">
+          <div id="fusion-cards-grid" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:max-content; align-items:start; align-content:start; gap:6px; padding-bottom:6px;">
             <!-- Populated by JS -->
           </div>
         </div>
@@ -380,10 +373,13 @@
         <div id="arena-duel-screen" style="display:none; flex:1 1 auto; min-height:0; flex-direction:column;">
           <!-- LP & Stars Header -->
           <div class="fm-window" style="padding:4px 8px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <div>
-              <div id="duel-opp-name" class="font-cinzel" style="font-size:10px; font-weight:800; color:#fca5a5;">OPONENTE</div>
-              <div class="tabular" style="font-size:13.5px; font-weight:900; color:#f87171; line-height:1.1;">LP <span id="duel-opp-lp">4000</span></div>
-              <div class="tabular" style="font-size:10px; font-weight:800; color:#fde047;">★ <span id="duel-opp-stars">4/4</span></div>
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+              <img id="duel-opp-portrait" src="" alt="" draggable="false" style="display:none; width:36px; height:36px; object-fit:cover; object-position:top center; flex-shrink:0; background:radial-gradient(circle at 50% 35%, #233769, #080d1c); border-top:1.5px solid #d8bc74; border-left:1.5px solid #ba9848; border-right:1.5px solid #4e3914; border-bottom:1.5px solid #36250a;" />
+              <div style="min-width:0;">
+                <div id="duel-opp-name" class="font-cinzel" style="font-size:10px; font-weight:800; color:#fca5a5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:96px;">OPONENTE</div>
+                <div class="tabular" style="font-size:13.5px; font-weight:900; color:#f87171; line-height:1.1;">LP <span id="duel-opp-lp">4000</span></div>
+                <div class="tabular" style="font-size:10px; font-weight:800; color:#fde047;">★ <span id="duel-opp-stars">4/4</span></div>
+              </div>
             </div>
             <div style="text-align:center; min-width:0; flex:1;">
               <div id="duel-turn-badge" class="font-cinzel" style="font-size:10px; font-weight:900; color:var(--gold-bright);">TURNO 1 • SEU TURNO</div>
@@ -598,7 +594,7 @@
     <!-- ==================== BOTTOM NAVIGATION (OFFICIAL YGO HD ICONS) ==================== -->
     <nav id="bottom-nav">
       <button type="button" class="nav-tab active" data-nav="temple">
-        <img src="assets/icons/temple.png" alt="Templo" class="ygo-nav-icon" draggable="false" />
+        <img src="assets/icons/temple.png?v=28" alt="Templo" class="ygo-nav-icon" draggable="false" />
         <span>TEMPLO</span>
       </button>
       <button type="button" class="nav-tab" data-nav="collection">
@@ -606,11 +602,11 @@
         <span>COLEÇÃO</span>
       </button>
       <button type="button" class="nav-tab" data-nav="shop">
-        <img src="assets/icons/shop.png" alt="Loja" class="ygo-nav-icon" draggable="false" />
+        <img src="assets/icons/shop.png?v=29" alt="Loja" class="ygo-nav-icon" draggable="false" />
         <span>LOJA</span>
       </button>
       <button type="button" class="nav-tab" data-nav="arena">
-        <img src="assets/icons/arena.png" alt="Arena" class="ygo-nav-icon" draggable="false" />
+        <img src="assets/icons/arena.png?v=28" alt="Arena" class="ygo-nav-icon" draggable="false" />
         <span>ARENA</span>
       </button>
     </nav>
@@ -824,13 +820,13 @@
     </div>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/cards-ui.js"></script>
-  <script src="js/pack-opening.js"></script>
-  <script src="js/views.js"></script>
-  <script src="js/duel.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/data.js?v=31"></script>
+  <script src="js/state.js?v=31"></script>
+  <script src="js/api.js?v=26"></script>
+  <script src="js/cards-ui.js?v=26"></script>
+  <script src="js/pack-opening.js?v=32"></script>
+  <script src="js/views.js?v=32"></script>
+  <script src="js/duel.js?v=32"></script>
+  <script src="js/main.js?v=32"></script>
 </body>
 </html>

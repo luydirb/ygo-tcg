@@ -11,7 +11,7 @@ const SCREEN_HELP_CONTENT = {
   },
   shop: {
     title: '🪙 AJUDA — LOJA DO MERCADOR',
-    body: '• COMPRAR: adquira cartas Comuns específicas por 60 G para fechar decks ou baralhos temáticos.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Ouro.\n• FUSÃO: combine 5 cartas da mesma raridade para forjar 1 carta da raridade seguinte, com chance de acabamento Especial!'
+    body: '• COMPRAR: adquira cartas Comuns específicas por 60 G para fechar decks ou baralhos temáticos.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Ouro.\n• FUSÃO: combine 5 cartas da mesma raridade + Pó de Fusão (ganho na Ranqueada e no Quiz) para forjar 1 carta da raridade seguinte!'
   },
   arena: {
     title: '⚔️ AJUDA — ARENA DE DUELOS',
@@ -82,6 +82,24 @@ document.addEventListener('click', (e) => {
     const nextIdx = (curIdx + step + SETS_META.length) % SETS_META.length;
     activeTempleSet = SETS_META[nextIdx].code;
     renderTemple();
+    return;
+  }
+
+  const colToggleBtn = e.target.closest('[data-col-toggle]');
+  if (colToggleBtn) {
+    const code = colToggleBtn.dataset.colToggle;
+    openCollectionSets[code] = !openCollectionSets[code];
+    renderCollection();
+    return;
+  }
+
+  const colSubBtn = e.target.closest('[data-col-subfilter]');
+  if (colSubBtn) {
+    const [code, filterKey] = colSubBtn.dataset.colSubfilter.split(':');
+    if (code && filterKey) {
+      collectionSubFilters[code] = filterKey;
+      renderCollection();
+    }
     return;
   }
 
@@ -182,15 +200,18 @@ document.addEventListener('click', (e) => {
     if (chosenId === currentQuizAnswerId) {
       state.quizStreak = (state.quizStreak || 0) + 1;
       const comboGain = Math.min(100, 20 + state.quizStreak * 10);
+      let dustGain = 20;
       state.coins += comboGain;
       state.stats.goldEarned += comboGain;
       state.stats.quizCorrect++;
-      let msg = `✓ CORRETO! +${comboGain} G (Combo x${state.quizStreak})`;
+      let msg = `✓ CORRETO! +${comboGain} G • +${dustGain} Pó (Combo x${state.quizStreak})`;
       if (state.quizStreak >= 10) {
         state.quizStreak = 0;
         state.freePacksLeft++;
-        msg = `★ COMBO 10! +${comboGain} G + 1 PACOTE GRÁTIS!`;
+        dustGain += 100;
+        msg = `★ COMBO 10! +${comboGain} G • +${dustGain} Pó + 1 PACOTE GRÁTIS!`;
       }
+      state.fusionDust = (Number(state.fusionDust) || 0) + dustGain;
       saveState();
       updateHUD();
       updateQuizBadges();
@@ -503,7 +524,8 @@ function initTemplePackTilt() {
 }
 initTemplePackTilt();
 
-document.getElementById('btn-open-free').addEventListener('click', () => startBoosterOpening(true, 1));
+const openFreeBtn = document.getElementById('btn-open-free');
+if (openFreeBtn) openFreeBtn.addEventListener('click', () => startBoosterOpening(true, 1));
 document.getElementById('btn-buy-pack').addEventListener('click', () => startBoosterOpening(false, 1));
 document.getElementById('btn-buy-pack-5').addEventListener('click', () => startBoosterOpening(false, 5));
 document.getElementById('btn-buy-pack-10').addEventListener('click', () => startBoosterOpening(false, 10));

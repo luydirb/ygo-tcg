@@ -8,6 +8,7 @@ function getTodayStr() {
 function createDefaultState() {
   return {
     coins: 1000,
+    fusionDust: 200,
     energy: ENERGY_MAX,
     energyUpdatedAt: Date.now(),
     freePacksDate: getTodayStr(),
@@ -41,6 +42,7 @@ function createDefaultState() {
     rates: { holo: 3.5, foil: 1.5, gold: 0.3, luckyPack: 0.2 },
     stats: {
       packsOpened: 0,
+      packsBySet: {},
       luckyPacksOpened: 0,
       freePacksOpened: 0,
       paidPacksOpened: 0,
@@ -100,6 +102,7 @@ function normalizeStateObject(parsed) {
   return {
     ...def,
     ...parsed,
+    fusionDust: Number.isFinite(Number(parsed.fusionDust)) ? Math.max(0, Math.floor(Number(parsed.fusionDust))) : def.fusionDust,
     energy: parsedEnergy,
     energyUpdatedAt: parsedEnergyAt,
     quizDate: parsed.quizDate || getTodayStr(),
@@ -122,6 +125,7 @@ function normalizeStateObject(parsed) {
     stats: {
       ...def.stats,
       ...(parsed.stats || {}),
+      packsBySet: { ...((parsed.stats && parsed.stats.packsBySet) || {}) },
       pulledByAttr: { ...def.stats.pulledByAttr, ...((parsed.stats && parsed.stats.pulledByAttr) || {}) },
       pulledByType: { ...def.stats.pulledByType, ...((parsed.stats && parsed.stats.pulledByType) || {}) }
     }
@@ -132,6 +136,8 @@ let state = loadState();
 let cardPool = [...FALLBACK_CARDS];
 let activeTempleSet = 'LOB';
 let activeCollectionFilter = 'LOB';
+let openCollectionSets = {};
+let collectionSubFilters = {};
 let activeShopSubtab = 'buy';
 let activeArenaTab = 'campaign';
 let activeTrophiesSubtab = 'decks';

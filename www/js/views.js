@@ -4,12 +4,42 @@ function updateHUD() {
   updateEnergyDisplays();
   document.getElementById('hud-coins').textContent = state.coins.toLocaleString('pt-BR');
   document.getElementById('hud-user-tag').textContent = `Duelista: ${state.username}`;
-  document.getElementById('free-packs-text').textContent = `${state.freePacksLeft} / 3`;
-  document.getElementById('btn-free-count').textContent = state.freePacksLeft;
-  document.getElementById('btn-open-free').disabled = state.freePacksLeft <= 0;
-  document.getElementById('btn-buy-pack').disabled = state.coins < 250;
-  document.getElementById('btn-buy-pack-5').disabled = state.coins < 1250;
-  document.getElementById('btn-buy-pack-10').disabled = state.coins < 2500;
+
+  const freeLeft = Math.max(0, Number(state.freePacksLeft) || 0);
+  const freeLabelEl = document.getElementById('temple-free-packs-label');
+  if (freeLabelEl) {
+    freeLabelEl.textContent = `${freeLeft}/3`;
+    freeLabelEl.style.color = freeLeft > 0 ? '#4ade80' : 'var(--text-muted)';
+  }
+
+  // Dynamic Pack Open Buttons (use Free Boosters first, charge Gold only for remaining)
+  const packBtns = [
+    { id: 'btn-buy-pack',    subId: 'btn-buy-pack-sub',    qty: 1 },
+    { id: 'btn-buy-pack-5',  subId: 'btn-buy-pack-5-sub',  qty: 5 },
+    { id: 'btn-buy-pack-10', subId: 'btn-buy-pack-10-sub', qty: 10 }
+  ];
+  packBtns.forEach(({ id, subId, qty }) => {
+    const btn = document.getElementById(id);
+    const sub = document.getElementById(subId);
+    if (!btn || !sub) return;
+    const freeUsed = Math.min(qty, freeLeft);
+    const paidQty = qty - freeUsed;
+    const goldCost = paidQty * 250;
+    const isAllFree = paidQty === 0;
+
+    btn.disabled = state.coins < goldCost;
+    btn.className = `${isAllFree ? 'fm-btn-gold' : 'fm-btn'} tabular`;
+    if (isAllFree) {
+      sub.textContent = 'GRÁTIS';
+      sub.style.color = '#14532d';
+    } else if (freeUsed > 0) {
+      sub.textContent = `${goldCost.toLocaleString('pt-BR')} G (-${freeUsed} grátis)`;
+      sub.style.color = '#86efac';
+    } else {
+      sub.textContent = `${goldCost.toLocaleString('pt-BR')} G`;
+      sub.style.color = '#fde047';
+    }
+  });
 
 
   const holoRateVal = state.rates.holo ?? 3.5;
@@ -91,95 +121,145 @@ function renderTemple() {
 }
 
 function renderCollection() {
-  if (!SETS_META.some(s => s.code === activeCollectionFilter)) {
-    activeCollectionFilter = SETS_META[0].code;
-  }
-  const tabs = SETS_META.map(s => ({ key: s.code, label: s.code }));
-  document.getElementById('collection-filter-tabs').innerHTML = tabs.map(t => {
-    const active = t.key === activeCollectionFilter;
-    return `
-      <button type="button" data-col-filter="${t.key}" class="${active ? 'fm-btn-gold' : 'fm-btn'}" style="padding:4px 9px; font-size:10px; flex-shrink:0;">
-        ${t.label}
-      </button>
-    `;
-  }).join('');
+  const accordion = document.getElementById('collection-accordion');
+  if (!accordion) return;
 
-  const grid = document.getElementById('collection-grid');
-  const list = cardPool.filter(c => c.set === activeCollectionFilter);
+  const packsBySet = (state.stats && state.stats.packsBySet) ? state.stats.packsBySet : {};
 
-  // Variações Especiais do set (posicionadas no final da lista, sem sobrescrever a carta base)
-  const specialEntries = [];
-  list.filter(c => c.rarity === 'Ultra Rara').forEach(c => {
-    specialEntries.push({ card: c, variant: 'holo', count: state.holos[c.id] || 0 });
-  });
-  list.filter(c => c.rarity === 'Secreta Rara').forEach(c => {
-    specialEntries.push({ card: c, variant: 'foil', count: state.foils[c.id] || 0 });
-  });
-  getGoldCardsForSet(activeCollectionFilter).forEach(c => {
-    specialEntries.push({ card: c, variant: 'gold', count: state.golds[c.id] || 0 });
-  });
+  accordion.innerHTML = SETS_META.map(setMeta => {
+    const code = setMeta.code;
+    const isOpen = Boolean(openCollectionSets[code]);
+    const subFilter = collectionSubFilters[code] || 'all';
+    const list = cardPool.filter(c => c.set === code);
 
-  const baseDiscovered = list.filter(c => (state.owned[c.id] || 0) > 0).length;
-  const specDiscovered = specialEntries.filter(e => e.count > 0).length;
-  document.getElementById('collection-progress-text').textContent =
-    `${baseDiscovered}/${list.length} Base • ${specDiscovered}/${specialEntries.length} Esp.`;
+    const specialEntries = [];
+    list.filter(c => c.rarity === 'Ultra Rara').forEach(c => {
+      specialEntries.push({ card: c, variant: 'holo', count: state.holos[c.id] || 0 });
+    });
+    list.filter(c => c.rarity === 'Secreta Rara').forEach(c => {
+      specialEntries.push({ card: c, variant: 'foil', count: state.foils[c.id] || 0 });
+    });
+    getGoldCardsForSet(code).forEach(c => {
+      specialEntries.push({ card: c, variant: 'gold', count: state.golds[c.id] || 0 });
+    });
 
-  const baseHtml = list.map(card => {
-    const count = state.owned[card.id] || 0;
-    if (count > 0) {
-      return buildCardWidget(card, {
-        variant: 'normal',
-        small: true,
-        countBadge: `x${count}`
-      });
+    const baseDiscovered = list.filter(c => (state.owned[c.id] || 0) > 0).length;
+    const specDiscovered = specialEntries.filter(e => e.count > 0).length;
+    const packsOpened = Math.max(0, Number(packsBySet[code]) || 0);
+    const pct = list.length ? Math.round((baseDiscovered / list.length) * 100) : 0;
+    const isComplete = list.length > 0 && baseDiscovered >= list.length;
+    const packUrl = setMeta.packImg || `assets/packs/${code}.jpg`;
+
+    let bodyHtml = '';
+    if (isOpen) {
+      const showBase = subFilter === 'all' || subFilter === 'normal';
+      const showSpecial = subFilter === 'all' || subFilter === 'special';
+
+      const baseHtml = showBase ? list.map(card => {
+        const count = state.owned[card.id] || 0;
+        if (count > 0) {
+          return buildCardWidget(card, {
+            variant: 'normal',
+            small: true,
+            countBadge: `x${count}`
+          });
+        }
+        return `
+          <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+            <div style="width:100%; aspect-ratio:2.4/3.5; background:#0d0a07; border:1.5px solid rgba(156,114,36,0.28); display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <span class="font-cinzel" style="font-size:16px; color:rgba(184,166,132,0.35);">???</span>
+            </div>
+            <div class="card-meta-footer tabular">
+              <span style="color:var(--text-muted);">${formatCardNum(card.num, card.set)}</span>
+              <span style="color:rgba(184,166,132,0.45);">BLOQUEADA</span>
+            </div>
+          </div>
+        `;
+      }).join('') : '';
+
+      const specialDivider = (showBase && showSpecial && specialEntries.length)
+        ? `
+          <div style="grid-column:1 / -1; margin-top:4px; padding:5px 8px; background:rgba(29,46,82,0.85); border:1px solid var(--gold-mid); display:flex; align-items:center; justify-content:space-between;">
+            <span class="font-cinzel" style="font-size:10px; font-weight:900; color:var(--gold-bright);">★ VARIAÇÕES ESPECIAIS (${code})</span>
+            <span class="tabular" style="font-size:9.5px; color:var(--text-muted);">H: Ultra • F: Secreta • G: Top 3</span>
+          </div>
+        `
+        : '';
+
+      const specialHtml = showSpecial ? specialEntries.map(e => {
+        if (e.count > 0) {
+          return buildCardWidget(e.card, {
+            variant: e.variant,
+            small: true,
+            countBadge: `x${e.count}`
+          });
+        }
+        const vColor = e.variant === 'gold' ? '#fde047' : e.variant === 'foil' ? '#7dd3fc' : '#f0abfc';
+        const vLabel = e.variant === 'gold' ? 'GOLD 24K' : e.variant === 'foil' ? 'FOIL' : 'HOLO';
+        return `
+          <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+            <div style="width:100%; aspect-ratio:2.4/3.5; background:#0d0a07; border:1.5px dashed rgba(156,114,36,0.45); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4px;">
+              <span style="font-size:14px; color:${vColor};">?</span>
+              <span class="font-cinzel" style="font-size:8px; color:var(--text-muted); margin-top:2px;">${vLabel}</span>
+            </div>
+            <div class="card-meta-footer tabular">
+              <span style="color:var(--text-muted);">${formatCardCode(e.card.num, e.variant, e.card.set)}</span>
+              <span style="color:${vColor};">${vLabel}</span>
+            </div>
+          </div>
+        `;
+      }).join('') : '';
+
+      const filterBtns = [
+        { key: 'all', label: 'TODAS' },
+        { key: 'normal', label: 'NORMAIS' },
+        { key: 'special', label: 'ESPECIAIS ★' }
+      ].map(f => {
+        const isAct = subFilter === f.key;
+        return `<button type="button" data-col-subfilter="${code}:${f.key}" class="${isAct ? 'fm-btn-gold' : 'fm-btn'}" style="padding:4px 8px; font-size:9.5px;">${f.label}</button>`;
+      }).join('');
+
+      bodyHtml = `
+        <div class="col-acc-body">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div style="display:flex; align-items:center; gap:4px;">${filterBtns}</div>
+            <span class="tabular" style="font-size:10px; font-weight:800; color:var(--text-muted);">${pct}%</span>
+          </div>
+          <div class="col-acc-grid">
+            ${baseHtml}${specialDivider}${specialHtml}
+          </div>
+        </div>
+      `;
     }
+
     return `
-      <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
-        <div style="width:100%; aspect-ratio:2.4/3.5; background:#0d0a07; border:1.5px solid rgba(156,114,36,0.28); display:flex; flex-direction:column; align-items:center; justify-content:center;">
-          <span class="font-cinzel" style="font-size:16px; color:rgba(184,166,132,0.35);">???</span>
-        </div>
-        <div class="card-meta-footer tabular">
-          <span style="color:var(--text-muted);">${formatCardNum(card.num, card.set)}</span>
-          <span style="color:rgba(184,166,132,0.45);">BLOQUEADA</span>
-        </div>
+      <div class="col-acc-item ${isOpen ? 'is-open' : ''}">
+        <button type="button" class="col-acc-header ${isComplete ? 'is-complete' : ''}" data-col-toggle="${code}">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; width:100%;">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+              <img src="${packUrl}" alt="${code}" class="col-acc-thumb" draggable="false" />
+              <div style="min-width:0; flex:1;">
+                <div class="font-cinzel" style="font-size:11.5px; font-weight:900; color:var(--gold-bright); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${code} • ${escapeHtml(setMeta.name)}
+                </div>
+                <div class="tabular" style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:5px;">
+                  <span class="col-acc-pill" title="Pacotes abertos desta coleção">📦 ${packsOpened} abertos</span>
+                  <span class="col-acc-pill" style="color:${isComplete ? '#4ade80' : '#f8fafc'};" title="Cartas normais coletadas">${baseDiscovered}/${list.length}</span>
+                  <span class="col-acc-pill" style="color:#f0abfc;" title="Variações Especiais (Holo, Foil, Gold 24K)">★ ${specDiscovered}/${specialEntries.length}</span>
+                </div>
+              </div>
+            </div>
+            <span class="col-acc-chevron">▼</span>
+          </div>
+          <div class="col-acc-progress">
+            <div class="col-acc-progress-fill ${isComplete ? 'is-complete' : ''}" style="width:${pct}%;"></div>
+          </div>
+        </button>
+        ${bodyHtml}
       </div>
     `;
   }).join('');
 
-  const specialDivider = specialEntries.length
-    ? `
-      <div style="grid-column:1 / -1; margin-top:6px; padding:5px 8px; background:rgba(29,46,82,0.85); border:1px solid var(--gold-mid); border-radius:6px; display:flex; align-items:center; justify-content:space-between;">
-        <span class="font-cinzel" style="font-size:10px; font-weight:900; color:var(--gold-bright);">★ VARIAÇÕES ESPECIAIS (${activeCollectionFilter})</span>
-        <span class="tabular" style="font-size:9.5px; color:var(--text-muted);">H: Ultra • F: Secreta • G: Top 3</span>
-      </div>
-    `
-    : '';
-
-  const specialHtml = specialEntries.map(e => {
-    if (e.count > 0) {
-      return buildCardWidget(e.card, {
-        variant: e.variant,
-        small: true,
-        countBadge: `x${e.count}`
-      });
-    }
-    const vColor = e.variant === 'gold' ? '#fde047' : e.variant === 'foil' ? '#7dd3fc' : '#f0abfc';
-    const vLabel = e.variant === 'gold' ? 'GOLD 24K' : e.variant === 'foil' ? 'FOIL' : 'HOLO';
-    return `
-      <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
-        <div style="width:100%; aspect-ratio:2.4/3.5; background:#0d0a07; border:1.5px dashed rgba(156,114,36,0.45); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4px;">
-          <span style="font-size:14px; color:${vColor};">?</span>
-          <span class="font-cinzel" style="font-size:8px; color:var(--text-muted); margin-top:2px;">${vLabel}</span>
-        </div>
-        <div class="card-meta-footer tabular">
-          <span style="color:var(--text-muted);">${formatCardCode(e.card.num, e.variant, e.card.set)}</span>
-          <span style="color:${vColor};">${vLabel}</span>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  grid.innerHTML = baseHtml + specialDivider + specialHtml;
   bindAllInteractiveCards();
 }
 
@@ -214,10 +294,21 @@ function renderFusionLab() {
   });
 
   const selectedTotal = getFusionSelectedTotal();
+  const dustBalance = Math.max(0, Number(state.fusionDust) || 0);
+  const dustCost = (typeof FUSION_DUST_COST !== 'undefined' && FUSION_DUST_COST[sourceRarity]) || 50;
+  const hasEnoughDust = dustBalance >= dustCost;
+
+  const dustBalEl = document.getElementById('fusion-dust-balance');
+  if (dustBalEl) dustBalEl.textContent = dustBalance.toLocaleString('pt-BR');
+
   document.getElementById('fusion-counter-label').textContent = `Selecionadas: ${selectedTotal} / 5`;
   const execBtn = document.getElementById('btn-fusion-execute');
-  execBtn.disabled = selectedTotal !== 5;
-  execBtn.textContent = `⚗️ FUNDIR 5 ➔ ${targetRarity.toUpperCase()}`;
+  execBtn.disabled = selectedTotal !== 5 || !hasEnoughDust;
+  if (!hasEnoughDust) {
+    execBtn.textContent = `✨ FALTAM ${(dustCost - dustBalance).toLocaleString('pt-BR')} PÓ`;
+  } else {
+    execBtn.textContent = `⚗️ FUNDIR (-${dustCost.toLocaleString('pt-BR')} PÓ)`;
+  }
 
   const bannerEl = document.getElementById('fusion-result-banner');
   if (lastFusionResult) {
@@ -261,18 +352,18 @@ function renderFusionLab() {
     const selCnt = fusionSelection[card.id] || 0;
     const canAdd = selCnt < ownedCnt && selectedTotal < 5;
     return `
-      <div class="${selCnt > 0 ? 'fm-window-lapis' : 'fm-window'}" style="padding:5px; display:flex; flex-direction:column; align-items:center; gap:4px; ${selCnt > 0 ? 'border-color:#fde047;' : ''}">
-        <div style="position:relative; width:100%; aspect-ratio:1/1; overflow:hidden; border:1px solid var(--gold-mid);">
-          <img src="https://images.ygoprodeck.com/images/cards_cropped/${card.id}.jpg" alt="${escapeHtml(card.name)}" style="width:100%; height:100%; object-fit:cover;" />
+      <div class="${selCnt > 0 ? 'fm-window-lapis' : 'fm-window'}" style="min-width:0; width:100%; overflow:hidden; padding:5px; display:flex; flex-direction:column; align-items:center; gap:4px; ${selCnt > 0 ? 'border-color:#fde047;' : ''}">
+        <div style="position:relative; width:100%; aspect-ratio:1/1; overflow:hidden; border:1px solid var(--gold-mid); background:#070b14;">
+          <img src="https://images.ygoprodeck.com/images/cards_cropped/${card.id}.jpg" alt="${escapeHtml(card.name)}" loading="lazy" style="display:block; width:100%; height:100%; object-fit:cover;" />
           <span class="tabular" style="position:absolute; top:2px; right:2px; background:rgba(10,7,4,0.9); border:1px solid var(--gold-mid); color:var(--gold-bright); font-size:9px; font-weight:800; padding:0 4px;">x${ownedCnt}</span>
         </div>
-        <div style="width:100%; font-size:9.5px; font-weight:700; color:#fff; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+        <div style="width:100%; min-width:0; font-size:9.5px; font-weight:700; color:#fff; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
           ${escapeHtml(card.name)}
         </div>
-        <div class="tabular" style="width:100%; display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:3px; align-items:center; text-align:center;">
-          <button type="button" class="fm-btn fusion-dec-btn" data-fid="${card.id}" style="padding:3px 0; font-size:11px;" ${selCnt <= 0 ? 'disabled' : ''}>-</button>
+        <div class="tabular" style="width:100%; min-width:0; display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:3px; align-items:center; text-align:center;">
+          <button type="button" class="fm-btn fusion-dec-btn" data-fid="${card.id}" style="min-width:0; padding:3px 0; font-size:11px;" ${selCnt <= 0 ? 'disabled' : ''}>-</button>
           <span style="font-size:10px; font-weight:900; color:${selCnt > 0 ? '#fde047' : 'var(--text-muted)'};">${selCnt}/${ownedCnt}</span>
-          <button type="button" class="fm-btn-gold fusion-inc-btn" data-fid="${card.id}" style="padding:3px 0; font-size:11px;" ${!canAdd ? 'disabled' : ''}>+</button>
+          <button type="button" class="fm-btn-gold fusion-inc-btn" data-fid="${card.id}" style="min-width:0; padding:3px 0; font-size:11px;" ${!canAdd ? 'disabled' : ''}>+</button>
         </div>
       </div>
     `;
@@ -318,13 +409,18 @@ function executeFusion() {
   const targetRarity = FUSION_NEXT_RARITY[sourceRarity];
   if (!targetRarity) return;
 
+  const dustCost = (typeof FUSION_DUST_COST !== 'undefined' && FUSION_DUST_COST[sourceRarity]) || 50;
+  const curDust = Math.max(0, Number(state.fusionDust) || 0);
+  if (curDust < dustCost) return;
+
   // Verify ownership before consuming
   for (const [idStr, qty] of Object.entries(fusionSelection)) {
     const cid = Number(idStr);
     if ((state.owned[cid] || 0) < qty) return;
   }
 
-  // Consume the 5 cards
+  // Consume Fusion Dust and the 5 cards
+  state.fusionDust = curDust - dustCost;
   for (const [idStr, qty] of Object.entries(fusionSelection)) {
     const cid = Number(idStr);
     state.owned[cid] = Math.max(0, (state.owned[cid] || 0) - qty);
@@ -965,17 +1061,23 @@ function renderArenaHub() {
       const powerTag = cleared
         ? `<span style="color:#4ade80;">Deck Livre ✓</span>`
         : `<span style="color:#7dd3fc;">Máx. ${(b.maxDeckPower || 5000).toLocaleString('pt-BR')} DP</span>`;
+      const portraitHtml = b.portrait
+        ? `<img src="${b.portrait}" alt="${escapeHtml(b.name)}" draggable="false" style="width:48px; height:48px; object-fit:cover; object-position:top center; flex-shrink:0; background:radial-gradient(circle at 50% 35%, #233769, #080d1c); border-top:2px solid #d8bc74; border-left:2px solid #ba9848; border-right:2px solid #4e3914; border-bottom:2px solid #36250a; box-shadow:0 0 0 1px #05070e; ${unlocked ? '' : 'filter:grayscale(0.9) brightness(0.6);'}" />`
+        : '';
       return `
-        <div class="fm-window${unlocked ? '-lapis' : ''}" style="padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; opacity:${unlocked ? '1' : '0.52'};">
-          <div>
-            <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#4ade80' : 'var(--gold-bright)'};">
-              ${b.id + 1}. ${escapeHtml(b.name)} ${cleared ? '✓' : ''}
-            </div>
-            <div class="tabular" style="font-size:10px; color:var(--text-muted);">
-              ${escapeHtml(b.title)} • LP ${b.lp.toLocaleString('pt-BR')} • ${powerTag}
-            </div>
-            <div class="tabular" style="font-size:9.5px; color:var(--text-muted);">
-              ${rewardLabel}
+        <div class="fm-window${unlocked ? '-lapis' : ''}" style="padding:7px 9px; display:flex; align-items:center; justify-content:space-between; gap:8px; opacity:${unlocked ? '1' : '0.58'};">
+          <div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;">
+            ${portraitHtml}
+            <div style="min-width:0;">
+              <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#4ade80' : 'var(--gold-bright)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${b.id + 1}. ${escapeHtml(b.name)} ${cleared ? '✓' : ''}
+              </div>
+              <div class="tabular" style="font-size:10px; color:var(--text-muted);">
+                ${escapeHtml(b.title)} • LP ${b.lp.toLocaleString('pt-BR')} • ${powerTag}
+              </div>
+              <div class="tabular" style="font-size:9.5px; color:var(--text-muted);">
+                ${rewardLabel}
+              </div>
             </div>
           </div>
           <button type="button" class="${unlocked ? 'fm-btn-gold' : 'fm-btn'} start-boss-btn" data-boss-id="${b.id}" style="padding:6px 10px; font-size:10px;" ${unlocked ? '' : 'disabled'}>

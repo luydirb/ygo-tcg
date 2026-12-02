@@ -362,6 +362,15 @@ function startDuel(mode, targetObj = null) {
   document.getElementById('duel-opp-name').textContent = challengeObj
     ? challengeObj.name.toUpperCase()
     : bossObj ? bossObj.name.toUpperCase() : `RIVAL ${RANKED_TIERS[state.rankedTierIdx]}`;
+  const oppPortraitEl = document.getElementById('duel-opp-portrait');
+  if (oppPortraitEl) {
+    if (bossObj && bossObj.portrait) {
+      oppPortraitEl.src = bossObj.portrait;
+      oppPortraitEl.style.display = 'block';
+    } else {
+      oppPortraitEl.style.display = 'none';
+    }
+  }
   setDuelLog(`Turno 1: Você tem ${initStars} ★ para invocar monstros!`);
   if (checkExodiaWin()) return;
   renderDuelBoard();
@@ -1072,6 +1081,9 @@ function checkDuelEnd() {
       }
     } else if (duel.mode === 'ranked') {
       reward = 300;
+      const rankedDust = 40 + (Number(state.rankedTierIdx) || 0) * 15;
+      state.fusionDust = (Number(state.fusionDust) || 0) + rankedDust;
+      extraLine += `✨ +${rankedDust} Pó de Fusão!\n`;
       state.rankedWinStreak++;
       state.rankedLossStreak = 0;
       if (state.rankedWinStreak >= 5) {
