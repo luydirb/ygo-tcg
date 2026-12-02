@@ -1,0 +1,17 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+
+# Node & Capacitor (para quando empacotar o app)
+node_modules/
+dist/
+android/
+ios/
+.capacitor/
+
+# Temporários
+*.tmp
+*.bak

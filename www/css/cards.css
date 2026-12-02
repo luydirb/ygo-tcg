@@ -1,0 +1,525 @@
+/* ==================== 3D PERSPECTIVE & RARITY CARD BORDERS ==================== */
+.pocket-stage {
+  perspective: 950px;
+}
+
+.pocket-card-3d {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  --px: 50%;
+  --py: 50%;
+  --hue: 0deg;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  will-change: transform;
+  position: relative;
+  border-radius: 6px;
+  user-select: none;
+}
+.pocket-card-3d.is-dragging,
+.pocket-card-3d.is-gyro-live {
+  transition: transform 0.06s linear;
+}
+
+/* Na Coleção e na Loja as cartas ficam estáticas;
+   3D, brilho dinâmico e giroscópio só rodam no Zoom (#modal-card-inspect) e no Pack Opening (#pack-opening-overlay) */
+#collection-grid .pocket-card-3d,
+#shop-buy-grid .pocket-card-3d {
+  transform: rotateX(0deg) rotateY(0deg) !important;
+}
+#collection-grid .holo-sparkle,
+#shop-buy-grid .holo-sparkle,
+#shop-buy-grid .gold-sparkle {
+  animation: none !important;
+  opacity: 0.45;
+}
+#collection-grid .gold-sparkle {
+  opacity: 0.85;
+}
+
+/* Standard Rarity Luminous Borders */
+.rarity-border-common {
+  padding: 2px;
+  background: linear-gradient(135deg, #57534e, #a8a29e, #44403c);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.7);
+}
+.rarity-border-rare {
+  padding: 2.5px;
+  background: linear-gradient(135deg, #64748b, #f8fafc, #94a3b8, #e2e8f0);
+  box-shadow: 0 0 10px rgba(226, 232, 240, 0.38), 0 4px 10px rgba(0,0,0,0.75);
+}
+.rarity-border-super {
+  padding: 3px;
+  background: linear-gradient(135deg, #0284c7, #38bdf8, #bae6fd, #0369a1);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.5), 0 4px 12px rgba(0,0,0,0.8);
+}
+.rarity-border-ultra {
+  padding: 2.5px;
+  background: linear-gradient(135deg, #92400e, #d97706, #b45309, #eab308);
+  box-shadow: 0 0 8px rgba(217, 119, 6, 0.35), 0 4px 10px rgba(0,0,0,0.8);
+}
+@keyframes secretRoyalPulse {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.52), 0 4px 12px rgba(0, 0, 0, 0.85);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(216, 180, 254, 0.78), 0 4px 14px rgba(0, 0, 0, 0.9);
+  }
+}
+.rarity-border-secret {
+  padding: 3px;
+  background: linear-gradient(135deg, #2e1065, #a855f7, #f5d0fe, #7e22ce, #3b0764);
+  animation: secretRoyalPulse 3.4s ease-in-out infinite;
+}
+.secret-diag-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  border-radius: 4px;
+  opacity: 0.42;
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(233, 213, 255, 0.22) 0px,
+      rgba(168, 85, 247, 0.14) 2px,
+      transparent 2px,
+      transparent 9px
+    ),
+    radial-gradient(
+      circle 105px at var(--mx) var(--my),
+      rgba(245, 208, 254, 0.55) 0%,
+      transparent 72%
+    );
+}
+
+/* ======================================================================
+   0. HOLO EDITION (~3.5% DROP — ULTRA RARAS) — BORDA PRISMÁTICA ARCO-ÍRIS
+   ====================================================================== */
+@keyframes holoPrismShift {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+.finish-holo {
+  padding: 3.5px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6, #06b6d4, #fde047, #ec4899);
+  animation: holoPrismShift 5s linear infinite;
+  box-shadow: 0 0 16px rgba(232, 121, 249, 0.6), 0 4px 14px rgba(0, 0, 0, 0.85);
+}
+.finish-holo.card-sm { padding: 3px; }
+.holo-surface-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0.42;
+  background-image:
+    radial-gradient(
+      circle 115px at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(232, 121, 249, 0.18) 45%,
+      transparent 78%
+    ),
+    linear-gradient(
+      125deg,
+      transparent 28%,
+      rgba(236, 72, 153, 0.16) 42%,
+      rgba(255, 255, 255, 0.28) 50%,
+      rgba(6, 182, 212, 0.18) 58%,
+      transparent 72%
+    );
+  background-size: 100% 100%, 240% 240%;
+  background-position: 0 0, var(--px) var(--py);
+}
+
+.std-card-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  border-radius: 4px;
+  mix-blend-mode: screen;
+  opacity: 0.25;
+  background: radial-gradient(
+    circle 90px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.75) 0%,
+    transparent 70%
+  );
+}
+
+/* ======================================================================
+   1. FOIL EDITION (~1.5% DROP) — APLICADO NA CARTA INTEIRA (BORDA + SUPERFÍCIE)
+   ====================================================================== */
+.finish-foil {
+  padding: 4px;
+  position: relative;
+  overflow: hidden;
+  background:
+    conic-gradient(
+      from calc(var(--hue) + 25deg) at var(--mx) var(--my),
+      #38bdf8,
+      #e879f9,
+      #fde047,
+      #34d399,
+      #60a5fa,
+      #f472b6,
+      #38bdf8
+    );
+  box-shadow:
+    0 10px 22px -6px rgba(0, 0, 0, 0.88),
+    0 0 15px rgba(56, 189, 248, 0.36),
+    0 0 22px rgba(232, 121, 249, 0.20);
+}
+.finish-foil.card-sm { padding: 3px; }
+
+.foil-border-shatter {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.55;
+  background-image:
+    repeating-linear-gradient(
+      32deg,
+      rgba(255, 255, 255, 0.42) 0px,
+      rgba(56, 189, 248, 0.28) 4px,
+      transparent 4px,
+      transparent 10px
+    ),
+    repeating-linear-gradient(
+      -38deg,
+      rgba(244, 114, 182, 0.32) 0px,
+      rgba(253, 224, 71, 0.26) 5px,
+      transparent 5px,
+      transparent 11px
+    );
+  filter: hue-rotate(var(--hue));
+}
+
+.foil-border-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(
+    circle 120px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(125, 211, 252, 0.32) 40%,
+    transparent 78%
+  );
+}
+
+.finish-foil .card-inner-shell {
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  z-index: 5;
+  background: #090d16;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.32);
+}
+
+/* Foil prismático sutil cobrindo toda a frente da carta (inset: 0) */
+.foil-full-prism {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.34;
+  background-image:
+    repeating-linear-gradient(
+      28deg,
+      rgba(56, 189, 248, 0.24) 0px,
+      rgba(232, 121, 249, 0.20) 6px,
+      transparent 6px,
+      transparent 15px
+    ),
+    repeating-linear-gradient(
+      -42deg,
+      rgba(52, 211, 153, 0.20) 0px,
+      rgba(253, 224, 71, 0.18) 7px,
+      transparent 7px,
+      transparent 16px
+    );
+  background-size: 220% 220%;
+  background-position: var(--px) var(--py);
+  filter: hue-rotate(var(--hue));
+}
+
+.foil-diagonal-beam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+  opacity: 0.62;
+  background-image:
+    radial-gradient(
+      circle 130px at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(56, 189, 248, 0.16) 45%,
+      transparent 80%
+    ),
+    linear-gradient(
+      118deg,
+      transparent 30%,
+      rgba(56, 189, 248, 0.20) 42%,
+      rgba(255, 255, 255, 0.32) 50%,
+      rgba(232, 121, 249, 0.20) 58%,
+      transparent 70%
+    );
+  background-size: 100% 100%, 260% 260%;
+  background-position: 0 0, var(--px) var(--py);
+}
+
+/* ======================================================================
+   2. GOLD EDITION (~0.3% DROP) — OURO MACIÇO 24K DE ALTO IMPACTO
+   ====================================================================== */
+@keyframes goldAuraPulse {
+  0%, 100% {
+    box-shadow:
+      0 12px 26px -6px rgba(0, 0, 0, 0.92),
+      0 0 18px rgba(253, 224, 71, 0.72),
+      0 0 32px rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 12px 28px -4px rgba(0, 0, 0, 0.95),
+      0 0 26px rgba(254, 240, 138, 0.95),
+      0 0 44px rgba(250, 204, 21, 0.65);
+  }
+}
+
+.finish-gold {
+  padding: 5px;
+  position: relative;
+  overflow: hidden;
+  background:
+    conic-gradient(
+      from calc(var(--hue) + 15deg) at var(--mx) var(--my),
+      #78350f,
+      #fbbf24,
+      #fef9c3,
+      #f59e0b,
+      #fde047,
+      #ffffff,
+      #d97706,
+      #fef08a,
+      #78350f
+    );
+  animation: goldAuraPulse 2.8s ease-in-out infinite;
+}
+.finish-gold.card-sm { padding: 4px; }
+
+.gold-border-shatter {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.72;
+  background-image:
+    repeating-linear-gradient(
+      30deg,
+      rgba(255, 255, 255, 0.65) 0px,
+      rgba(253, 224, 71, 0.48) 4px,
+      transparent 4px,
+      transparent 9px
+    ),
+    repeating-linear-gradient(
+      -36deg,
+      rgba(245, 158, 11, 0.48) 0px,
+      rgba(254, 249, 195, 0.45) 5px,
+      transparent 5px,
+      transparent 10px
+    );
+}
+
+.gold-border-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(
+    circle 145px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(253, 224, 71, 0.58) 38%,
+    transparent 76%
+  );
+}
+
+.finish-gold .card-inner-shell {
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  z-index: 5;
+  background: #1a1002;
+  box-shadow:
+    0 0 0 2px #fef08a,
+    inset 0 0 0 2.5px #f59e0b,
+    inset 0 0 12px rgba(253, 224, 71, 0.65);
+}
+
+.gold-art-grade {
+  filter: sepia(0.26) saturate(1.45) contrast(1.1) brightness(1.06);
+}
+
+.gold-metal-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  mix-blend-mode: overlay;
+  opacity: 0.72;
+  background: linear-gradient(
+    135deg,
+    rgba(254, 249, 195, 0.55) 0%,
+    rgba(245, 158, 11, 0.42) 38%,
+    rgba(254, 240, 138, 0.65) 56%,
+    rgba(180, 83, 9, 0.45) 100%
+  );
+}
+
+.gold-inner-frame {
+  position: absolute;
+  inset: 3px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 11;
+  border: 2px solid #fef08a;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(146, 64, 14, 0.9),
+    0 0 10px rgba(253, 224, 71, 0.8);
+}
+
+.gold-art-fillet {
+  position: absolute;
+  top: 17.3%;
+  left: 11.3%;
+  width: 77.4%;
+  height: 54.0%;
+  pointer-events: none;
+  z-index: 11;
+  border: 2px solid #fef08a;
+  box-shadow:
+    0 0 0 1px rgba(146, 64, 14, 0.9),
+    0 0 12px rgba(253, 224, 71, 0.72);
+}
+
+.gold-radial-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.85;
+  background-image:
+    radial-gradient(
+      circle 150px at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(253, 224, 71, 0.30) 42%,
+      transparent 80%
+    ),
+    linear-gradient(
+      118deg,
+      transparent 22%,
+      rgba(245, 158, 11, 0.32) 36%,
+      rgba(255, 251, 235, 0.62) 48%,
+      rgba(253, 224, 71, 0.38) 58%,
+      transparent 72%
+    );
+  background-size: 100% 100%, 250% 250%;
+  background-position: 0 0, var(--px) var(--py);
+}
+
+.gold-24k-seal {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  z-index: 16;
+  padding: 1px 5px;
+  font-family: 'Cinzel', serif;
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #1c1002;
+  background: linear-gradient(180deg, #fef9c3 0%, #facc15 55%, #b45309 100%);
+  border: 1px solid #ffffff;
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.9), 0 1px 4px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% { opacity: 0.18; transform: scale(0.7); }
+  50% { opacity: 0.95; transform: scale(1.3); }
+}
+.holo-sparkle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 7px #ffffff, 0 0 10px #38bdf8;
+  pointer-events: none;
+  z-index: 13;
+  animation: sparkleTwinkle 2.4s ease-in-out infinite;
+}
+.gold-sparkle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  filter: drop-shadow(0 0 4px #fde047) drop-shadow(0 0 7px #f59e0b);
+  pointer-events: none;
+  z-index: 14;
+  animation: sparkleTwinkle 1.85s ease-in-out infinite;
+}
+
+.card-inner-shell {
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  background: #0d0a07;
+  width: 100%;
+  height: 100%;
+}
+
+/* Corner NEW Badge & Bottom Index/Rarity Footer */
+.badge-novo {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 25;
+  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+  border: 1px solid #fecaca;
+  color: #ffffff;
+  font-family: 'Cinzel', serif;
+  font-size: 8px;
+  font-weight: 900;
+  padding: 1px 4px;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+.card-sm .badge-novo {
+  top: 2px;
+  left: 2px;
+  font-size: 6.5px;
+  padding: 0 3px;
+}
+
+.card-meta-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  width: 100%;
+  margin-top: 3px;
+  padding: 2px 4px;
+  background: rgba(16, 12, 8, 0.92);
+  border: 1px solid rgba(156, 114, 36, 0.45);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.1;
+}

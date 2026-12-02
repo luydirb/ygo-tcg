@@ -1,0 +1,827 @@
+'use strict';
+
+const SCREEN_HELP_CONTENT = {
+  temple: {
+    title: '🏛️ AJUDA — TEMPLO DE BOOSTERS',
+    body: '• Você ganha 3 Pacotes Grátis por dia (ou mais selando Baralhos e vencendo Desafios).\n• Escolha qualquer coleção clássica (LOB a IOC) nas abas acima.\n• Cada pacote contém 9 cartas: 6 Comuns, 2 Raras e 1 Super/Ultra/Secreta.\n• A 9ª carta pode vir em edição especial: Holo (H), Foil (F) ou Gold 24K (G), além da chance rara de Lucky Pack!'
+  },
+  collection: {
+    title: '📖 AJUDA — COLEÇÃO',
+    body: '• Acompanhe todas as cartas descobertas de cada coleção clássica.\n• No final de cada coleção ficam as Variações Especiais: Holo (H) para Ultra Raras, Foil (F) para Secretas e Gold 24K (G) para o Top 3 do set.\n• Toque em qualquer carta descoberta para abrir a inspeção 3D interativa.'
+  },
+  shop: {
+    title: '🪙 AJUDA — LOJA DO MERCADOR',
+    body: '• COMPRAR: adquira cartas Comuns específicas por 60 G para fechar decks ou baralhos temáticos.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Ouro.\n• FUSÃO: combine 5 cartas da mesma raridade para forjar 1 carta da raridade seguinte, com chance de acabamento Especial!'
+  },
+  arena: {
+    title: '⚔️ AJUDA — ARENA DE DUELOS',
+    body: '• Cada duelo custa 1 ⚡ Energia (recarrega +1 a cada 5 min; Quiz é grátis).\n• Sistema de Estrelas ★: comece com 4★ e ganhe +1★ por turno (até 12★) para invocar monstros.\n• Ao atacar com uma carta, seu turno se encerra automaticamente.\n• CAMPANHA: na 1ª vitória contra cada chefe há limite de Poder do Deck (DP); após vencer, fica livre!\n• DESAFIOS: use decks por Elemento e Poder limitado para ganhar Ouro e Boosters Grátis.'
+  },
+  trophies: {
+    title: '🏆 AJUDA — SALÃO DOS TROFÉUS',
+    body: '• BARALHOS: reúna as 15 cartas de um personagem e clique em SELAR para ganhar Boosters Grátis (suas cartas NÃO são consumidas).\n• PRESTÍGIO & METAS: contabilizam apenas cartas únicas (repetidas não contam) para recompensar sua coleção real com Ouro!'
+  },
+  deck: {
+    title: '🃏 AJUDA — CONSTRUTOR DE DECKS',
+    body: '• Crie, renomeie e salve até 3 Decks diferentes (15 a 20 cartas cada, máx. 3 cópias por carta).\n• Cada carta tem um Poder (DP) exibido no canto azul — cartas de ATK menor custam menos DP e ajudam a cumprir os limites da Campanha e Desafios!\n• Use a busca por nome e filtros de Elemento/Estrelas/DP para montar estratégias rapidamente.'
+  }
+};
+
+document.addEventListener('click', (e) => {
+  const helpBtn = e.target.closest('.screen-help-btn');
+  if (helpBtn) {
+    const info = SCREEN_HELP_CONTENT[helpBtn.dataset.helpScreen];
+    if (info) showFmDialog(info.title, info.body, { titleColor: '#fde047' });
+    return;
+  }
+  const dropdown = document.getElementById('top-dropdown-menu');
+  if (!e.target.closest('#btn-top-menu') && !e.target.closest('#top-dropdown-menu')) {
+    dropdown.classList.remove('open');
+  }
+
+  if (e.target.closest('#btn-top-menu')) {
+    dropdown.classList.toggle('open');
+    return;
+  }
+
+  const menuBtn = e.target.closest('[data-menu-modal]');
+  if (menuBtn) {
+    dropdown.classList.remove('open');
+    const modalId = menuBtn.dataset.menuModal;
+    if (modalId === 'modal-stats') renderStatsModal();
+    if (modalId === 'modal-auth') {
+      document.getElementById('auth-status-desc').textContent = state.loggedIn
+        ? `Conectado localmente como: ${state.username}`
+        : 'Você está jogando localmente como Visitante.';
+    }
+    document.getElementById(modalId).classList.add('open');
+    return;
+  }
+
+  if (e.target.closest('.close-modal-btn') || e.target.classList.contains('fm-modal-backdrop')) {
+    document.querySelectorAll('.fm-modal-backdrop').forEach(m => m.classList.remove('open'));
+    return;
+  }
+
+  const navBtn = e.target.closest('[data-nav]');
+  if (navBtn) {
+    switchMainScreen(navBtn.dataset.nav);
+    return;
+  }
+
+  const tSetBtn = e.target.closest('[data-temple-set]');
+  if (tSetBtn) {
+    activeTempleSet = tSetBtn.dataset.templeSet;
+    renderTemple();
+    return;
+  }
+
+  const colBtn = e.target.closest('[data-col-filter]');
+  if (colBtn) {
+    activeCollectionFilter = colBtn.dataset.colFilter;
+    renderCollection();
+    return;
+  }
+
+  const buyCardBtn = e.target.closest('.shop-buy-card-btn');
+  if (buyCardBtn) {
+    const id = Number(buyCardBtn.dataset.buyId);
+    const card = cardPool.find(c => c.id === id && c.rarity === 'Comum');
+    if (!card) return;
+    const price = RARITY_CONFIG['Comum'].price;
+    if (state.coins < price) return;
+    state.coins -= price;
+    state.stats.goldSpent += price;
+    state.owned[id] = (state.owned[id] || 0) + 1;
+    recordCardAcquisition(card);
+    saveState();
+    updateHUD();
+    renderShop();
+    return;
+  }
+
+  const sellOneBtn = e.target.closest('.sell-one-dup-btn');
+  if (sellOneBtn) {
+    const id = Number(sellOneBtn.dataset.sellId);
+    const card = cardPool.find(c => c.id === id);
+    if (!card || (state.owned[id] || 0) <= 1) return;
+    const gain = (RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum']).sell;
+    state.owned[id]--;
+    state.coins += gain;
+    state.stats.dupsSold++;
+    state.stats.goldEarned += gain;
+    saveState();
+    updateHUD();
+    renderShop();
+    return;
+  }
+
+  const sellAllOneBtn = e.target.closest('.sell-all-one-btn');
+  if (sellAllOneBtn) {
+    const id = Number(sellAllOneBtn.dataset.sellId);
+    const card = cardPool.find(c => c.id === id);
+    const cnt = state.owned[id] || 0;
+    if (!card || cnt <= 1) return;
+    const extra = cnt - 1;
+    const gain = extra * (RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum']).sell;
+    state.owned[id] = 1;
+    state.coins += gain;
+    state.stats.dupsSold += extra;
+    state.stats.goldEarned += gain;
+    saveState();
+    updateHUD();
+    renderShop();
+    return;
+  }
+
+  const bossBtn = e.target.closest('.start-boss-btn');
+  if (bossBtn) {
+    const boss = CAMPAIGN_BOSSES[Number(bossBtn.dataset.bossId)];
+    if (boss) startDuel('campaign', boss);
+    return;
+  }
+
+  const challengeBtn = e.target.closest('.start-challenge-btn');
+  if (challengeBtn) {
+    const ch = ARENA_CHALLENGES.find(c => c.id === challengeBtn.dataset.challengeId);
+    if (ch) startDuel('challenge', ch);
+    return;
+  }
+
+  const deckSlotBtn = e.target.closest('.deck-slot-btn');
+  if (deckSlotBtn) {
+    const slotIdx = Number(deckSlotBtn.dataset.deckSlot);
+    if (slotIdx >= 0 && slotIdx <= 2) {
+      state.activeDeckSlot = slotIdx;
+      ensureDeckSlots();
+      saveState();
+      renderDeckBuilder();
+    }
+    return;
+  }
+
+  const quizBtn = e.target.closest('.quiz-choice-btn');
+  if (quizBtn && !quizLocked) {
+    const fb = document.getElementById('quiz-feedback');
+    if (state.quizLeftToday <= 0) {
+      loadNextQuizQuestion();
+      return;
+    }
+    quizLocked = true;
+    state.quizLeftToday = Math.max(0, state.quizLeftToday - 1);
+    const chosenId = Number(quizBtn.dataset.choiceId);
+    if (chosenId === currentQuizAnswerId) {
+      state.quizStreak = (state.quizStreak || 0) + 1;
+      const comboGain = Math.min(100, 20 + state.quizStreak * 10);
+      state.coins += comboGain;
+      state.stats.goldEarned += comboGain;
+      state.stats.quizCorrect++;
+      let msg = `✓ CORRETO! +${comboGain} G (Combo x${state.quizStreak})`;
+      if (state.quizStreak >= 10) {
+        state.quizStreak = 0;
+        state.freePacksLeft++;
+        msg = `★ COMBO 10! +${comboGain} G + 1 PACOTE GRÁTIS!`;
+      }
+      saveState();
+      updateHUD();
+      updateQuizBadges();
+      fb.textContent = msg;
+      fb.style.color = '#4ade80';
+    } else {
+      state.quizStreak = 0;
+      saveState();
+      updateQuizBadges();
+      const correctCard = cardPool.find(c => c.id === currentQuizAnswerId);
+      fb.textContent = `✗ Era: ${correctCard ? correctCard.name : 'Outra carta'} (Combo zerado)`;
+      fb.style.color = '#f87171';
+    }
+    setTimeout(loadNextQuizQuestion, 1150);
+    return;
+  }
+
+  const handEl = e.target.closest('[data-hand-idx]');
+  if (handEl && duel && duel.isPlayerTurn) {
+    const idx = Number(handEl.dataset.handIdx);
+    duel.selectedHandIdx = duel.selectedHandIdx === idx ? null : idx;
+    duel.attackerSlotIdx = null;
+    renderDuelBoard();
+    return;
+  }
+
+  if (e.target.closest('#btn-dialog-ok') || e.target.closest('#btn-dialog-cancel')) {
+    document.getElementById('modal-dialog').classList.remove('open');
+    dialogConfirmCallback = null;
+    return;
+  }
+  if (e.target.closest('#btn-dialog-confirm')) {
+    document.getElementById('modal-dialog').classList.remove('open');
+    const cb = dialogConfirmCallback;
+    dialogConfirmCallback = null;
+    if (typeof cb === 'function') cb();
+    return;
+  }
+
+  const posToggle = e.target.closest('.pos-toggle-btn');
+  if (posToggle && duel && duel.isPlayerTurn && !duel.pendingTribute) {
+    const idx = Number(posToggle.dataset.togglePosIdx);
+    const mon = duel.plrMon[idx];
+    if (mon && !mon.changedPos && !mon.attacked) {
+      mon.pos = mon.pos === 'ATK' ? 'DEF' : 'ATK';
+      mon.changedPos = true;
+      if (duel.attackerSlotIdx === idx) duel.attackerSlotIdx = null;
+      setDuelLog(`${mon.card.name} mudou para posição de ${mon.pos}!`);
+      renderDuelBoard();
+    }
+    return;
+  }
+
+  const slotEl = e.target.closest('[data-slot-zone]');
+  if (slotEl && duel && duel.isPlayerTurn) {
+    const zone = slotEl.dataset.slotZone;
+    const idx = Number(slotEl.dataset.slotIdx);
+
+    if (zone === 'plr-mon') {
+      const mon = duel.plrMon[idx];
+      if (!mon) return;
+
+      if (duel.pendingTribute) {
+        const chosen = duel.pendingTribute.chosen;
+        const posInList = chosen.indexOf(idx);
+        if (posInList !== -1) {
+          chosen.splice(posInList, 1);
+        } else {
+          chosen.push(idx);
+        }
+        if (chosen.length >= duel.pendingTribute.needed) {
+          const pt = duel.pendingTribute;
+          completePlayerSummon(pt.card, pt.pos, pt.handIdx, [...pt.chosen]);
+        } else {
+          setDuelLog(`Tributos selecionados: ${chosen.length} / ${duel.pendingTribute.needed}`);
+          renderDuelBoard();
+        }
+        return;
+      }
+
+      if (mon.pos !== 'ATK' || mon.attacked) {
+        setDuelLog('Este monstro não pode atacar agora.');
+        return;
+      }
+      const hasOppMons = duel.oppMon.some(Boolean);
+      if (!hasOppMons) {
+        executePlayerAttack(idx, null);
+      } else {
+        duel.attackerSlotIdx = idx;
+        setDuelLog(`Toque no monstro rival para atacar com ${mon.card.name}!`);
+        renderDuelBoard();
+      }
+    } else if (zone === 'opp-mon' && duel.attackerSlotIdx !== null && !duel.pendingTribute) {
+      executePlayerAttack(duel.attackerSlotIdx, idx);
+    } else if (zone === 'plr-st' && !duel.pendingTribute) {
+      const stObj = duel.plrST[idx];
+      if (!stObj) return;
+      const c = stObj.card;
+      const isReactiveTrap = c.type.includes('Trap') && (
+        c.name.includes('Mirror Force') ||
+        c.name.includes('Waboku') ||
+        c.name.includes('Trap Hole') ||
+        c.name.includes('Torrential Tribute')
+      );
+      if (!isReactiveTrap) {
+        if (c.type.includes('Trap') && isJinzoOnField()) {
+          setDuelLog('Jinzo em campo impede ativar Armadilhas!');
+          return;
+        }
+        duel.plrST[idx] = null;
+        duel.plrGY.push(c);
+        const msg = applyCardEffect(c, 'plr');
+        setDuelLog(msg);
+        if (checkExodiaWin()) return;
+        checkDuelEnd();
+        renderDuelBoard();
+      } else {
+        setDuelLog(`${c.name} ativará automaticamente no turno rival!`);
+      }
+    }
+    return;
+  }
+
+  // Fusion Lab controls
+  const fInc = e.target.closest('.fusion-inc-btn');
+  if (fInc) {
+    const cid = Number(fInc.dataset.fid);
+    const ownedCnt = state.owned[cid] || 0;
+    const cur = fusionSelection[cid] || 0;
+    if (cur < ownedCnt && getFusionSelectedTotal() < 5) {
+      fusionSelection[cid] = cur + 1;
+      renderFusionLab();
+    }
+    return;
+  }
+
+  const fDec = e.target.closest('.fusion-dec-btn');
+  if (fDec) {
+    const cid = Number(fDec.dataset.fid);
+    const cur = fusionSelection[cid] || 0;
+    if (cur > 1) fusionSelection[cid] = cur - 1;
+    else delete fusionSelection[cid];
+    renderFusionLab();
+    return;
+  }
+
+  if (e.target.closest('[data-inspect-fusion]') && lastFusionResult) {
+    openCardInspection(lastFusionResult.card.id, lastFusionResult.variant);
+    return;
+  }
+
+  // Deck Builder controls
+  const deckAdd = e.target.closest('.deck-add-btn');
+  if (deckAdd) {
+    const cid = Number(deckAdd.dataset.deckAddId);
+    sanitizeCustomDeck();
+    const ownedCnt = state.owned[cid] || 0;
+    const inDeck = state.customDeck.filter(id => id === cid).length;
+    if (inDeck < Math.min(ownedCnt, 3) && state.customDeck.length < 20) {
+      state.customDeck.push(cid);
+      saveState();
+      renderDeckBuilder();
+    }
+    return;
+  }
+
+  const deckRem = e.target.closest('.deck-remove-btn');
+  if (deckRem) {
+    const remIdx = Number(deckRem.dataset.deckRemoveIdx);
+    if (remIdx >= 0 && remIdx < state.customDeck.length) {
+      state.customDeck.splice(remIdx, 1);
+      saveState();
+      renderDeckBuilder();
+    }
+    return;
+  }
+});
+
+// Trophies & Character Decks delegated actions
+document.addEventListener('click', (e) => {
+  const sealBtn = e.target.closest('.seal-deck-btn');
+  if (sealBtn) {
+    const deck = CHARACTER_DECKS.find(d => d.id === sealBtn.dataset.deckId);
+    if (!deck || !isCharacterDeckReady(deck)) return;
+    const packsWon = deck.rewardPacks || 5;
+    state.deckCompletions[deck.id] = true;
+    state.freePacksLeft = (state.freePacksLeft || 0) + packsWon;
+    saveState();
+    updateHUD();
+    renderTrophies();
+    showFmDialog('🃏 BARALHO SELADO!', `${deck.character} selado com sucesso!\nSuas cartas permanecem na Coleção.\nRecompensa: 🎁 +${packsWon} Boosters Grátis no Templo!`, { titleColor: '#fde047' });
+    return;
+  }
+
+  const claimBtn = e.target.closest('.claim-achievement-btn');
+  if (claimBtn) {
+    const achId = claimBtn.dataset.achId;
+    const ach = getAchievementsEvaluation().find(a => a.id === achId);
+    if (!ach || !ach.completed || ach.claimed) return;
+    state.claimedAchievements[achId] = true;
+    state.coins += ach.reward;
+    state.stats.goldEarned += ach.reward;
+    saveState();
+    updateHUD();
+    renderTrophies();
+    return;
+  }
+
+  const deckThumb = e.target.closest('[data-inspect-deck-card]');
+  if (deckThumb) {
+    const cid = Number(deckThumb.dataset.inspectDeckCard);
+    const variant = (state.golds[cid] || 0) > 0 ? 'gold' : (state.foils[cid] || 0) > 0 ? 'foil' : (state.holos[cid] || 0) > 0 ? 'holo' : 'normal';
+    openCardInspection(cid, variant);
+  }
+});
+
+document.getElementById('trophies-tab-decks').addEventListener('click', () => { activeTrophiesSubtab = 'decks'; renderTrophies(); });
+document.getElementById('trophies-tab-prestige').addEventListener('click', () => { activeTrophiesSubtab = 'prestige'; renderTrophies(); });
+document.getElementById('trophies-tab-goals').addEventListener('click', () => { activeTrophiesSubtab = 'goals'; renderTrophies(); });
+
+// Phase 1 Slidable Tear Strip (pointerdown / pointermove / pointerup -> auto tear at 75%)
+function initTearStripGesture() {
+  const strip = document.getElementById('tear-top-strip');
+  const beam = document.getElementById('tear-progress-beam');
+  const knob = document.getElementById('tear-scissor-knob');
+  let dragging = false;
+  let activePointerId = null;
+
+  const updateFromClientX = (clientX) => {
+    if (!dragging || isSealTorn) return;
+    const rect = strip.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = (clientX - rect.left) / rect.width;
+    setTearProgress(ratio);
+    if (ratio >= 0.75) {
+      dragging = false;
+      activePointerId = null;
+      triggerSealTearOff();
+    }
+  };
+
+  strip.addEventListener('pointerdown', (e) => {
+    if (isSealTorn) return;
+    dragging = true;
+    activePointerId = e.pointerId;
+    beam.style.transition = 'none';
+    knob.style.transition = 'none';
+    if (strip.setPointerCapture) {
+      try { strip.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    updateFromClientX(e.clientX);
+  });
+
+  strip.addEventListener('pointermove', (e) => {
+    if (!dragging || e.pointerId !== activePointerId) return;
+    updateFromClientX(e.clientX);
+  });
+
+  const cancelOrRelease = (e) => {
+    if (!dragging || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+    dragging = false;
+    activePointerId = null;
+    if (!isSealTorn) {
+      beam.style.transition = 'width 0.22s ease-out';
+      knob.style.transition = 'left 0.22s ease-out';
+      setTearProgress(0);
+    }
+  };
+
+  strip.addEventListener('pointerup', cancelOrRelease);
+  strip.addEventListener('pointercancel', cancelOrRelease);
+}
+initTearStripGesture();
+
+// Interactive 3D tilt on the Templo real booster pack showcase
+function initTemplePackTilt() {
+  const packEl = document.getElementById('booster-visual-box');
+  if (!packEl) return;
+  let active = false;
+  const tilt = (clientX, clientY) => {
+    const rect = packEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    const ry = ((nx - 0.5) * 26).toFixed(2);
+    const rx = ((0.5 - ny) * 20).toFixed(2);
+    packEl.style.setProperty('--rx', `${rx}deg`);
+    packEl.style.setProperty('--ry', `${ry}deg`);
+  };
+  const reset = () => {
+    active = false;
+    packEl.classList.remove('is-tilting');
+    packEl.style.setProperty('--rx', '0deg');
+    packEl.style.setProperty('--ry', '0deg');
+  };
+  packEl.addEventListener('pointerdown', (e) => {
+    active = true;
+    packEl.classList.add('is-tilting');
+    tilt(e.clientX, e.clientY);
+  });
+  packEl.addEventListener('pointermove', (e) => {
+    if (active || e.pointerType === 'mouse') {
+      packEl.classList.add('is-tilting');
+      tilt(e.clientX, e.clientY);
+    }
+  });
+  packEl.addEventListener('pointerup', reset);
+  packEl.addEventListener('pointerleave', reset);
+  packEl.addEventListener('pointercancel', reset);
+}
+initTemplePackTilt();
+
+document.getElementById('btn-open-free').addEventListener('click', () => startBoosterOpening(true, 1));
+document.getElementById('btn-buy-pack').addEventListener('click', () => startBoosterOpening(false, 1));
+document.getElementById('btn-buy-pack-5').addEventListener('click', () => startBoosterOpening(false, 5));
+document.getElementById('btn-buy-pack-10').addEventListener('click', () => startBoosterOpening(false, 10));
+document.getElementById('btn-cut-pack').addEventListener('click', triggerSealTearOff);
+document.getElementById('btn-next-reveal').addEventListener('click', advanceRevealWithSwipe);
+document.getElementById('btn-skip-reveal').addEventListener('click', showPackSummary);
+document.getElementById('btn-finish-pack').addEventListener('click', closePackOpening);
+
+document.getElementById('shop-subtab-buy').addEventListener('click', () => { activeShopSubtab = 'buy'; renderShop(); });
+document.getElementById('shop-subtab-sell').addEventListener('click', () => { activeShopSubtab = 'sell'; renderShop(); });
+document.getElementById('shop-subtab-fusion').addEventListener('click', () => { activeShopSubtab = 'fusion'; renderShop(); });
+document.getElementById('shop-set-filter').addEventListener('change', renderShop);
+document.getElementById('shop-search-input').addEventListener('input', renderShop);
+document.getElementById('fusion-rarity-select').addEventListener('change', () => { fusionSelection = {}; renderFusionLab(); });
+document.getElementById('btn-fusion-auto').addEventListener('click', autoSelectFusionCards);
+document.getElementById('btn-fusion-clear').addEventListener('click', () => { fusionSelection = {}; renderFusionLab(); });
+document.getElementById('btn-fusion-execute').addEventListener('click', executeFusion);
+
+document.getElementById('btn-sell-all-dups').addEventListener('click', () => {
+  let sold = 0;
+  let gain = 0;
+  const seenSellAll = new Set();
+  cardPool.forEach(card => {
+    if (seenSellAll.has(card.id)) return;
+    seenSellAll.add(card.id);
+    const cnt = state.owned[card.id] || 0;
+    if (cnt > 1) {
+      const extra = cnt - 1;
+      const unit = (RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum']).sell;
+      state.owned[card.id] = 1;
+      sold += extra;
+      gain += extra * unit;
+    }
+  });
+  if (sold > 0) {
+    state.coins += gain;
+    state.stats.dupsSold += sold;
+    state.stats.goldEarned += gain;
+    saveState();
+    updateHUD();
+    renderShop();
+  }
+});
+
+document.getElementById('arena-tab-campaign').addEventListener('click', () => { activeArenaTab = 'campaign'; renderArenaHub(); });
+document.getElementById('arena-tab-challenges').addEventListener('click', () => { activeArenaTab = 'challenges'; renderArenaHub(); });
+document.getElementById('arena-tab-ranked').addEventListener('click', () => { activeArenaTab = 'ranked'; renderArenaHub(); });
+document.getElementById('arena-tab-quiz').addEventListener('click', () => { activeArenaTab = 'quiz'; renderArenaHub(); });
+document.getElementById('btn-start-ranked').addEventListener('click', () => startDuel('ranked', null));
+
+document.getElementById('deck-name-input').addEventListener('input', (e) => {
+  const activeSlot = ensureDeckSlots();
+  activeSlot.name = (e.target.value || '').slice(0, 20) || `Deck ${state.activeDeckSlot + 1}`;
+  saveState();
+  const activeBtn = document.querySelector(`.deck-slot-btn[data-deck-slot="${state.activeDeckSlot}"] span`);
+  if (activeBtn) activeBtn.textContent = activeSlot.name;
+});
+
+document.getElementById('btn-deck-toggle-mode').addEventListener('click', () => {
+  sanitizeCustomDeck();
+  if (!state.useCustomDeck && state.customDeck.length < 15) {
+    showFmDialog('DECK INCOMPLETO', 'Adicione entre 15 e 20 cartas ao deck personalizado (ou clique em AUTO (20)) antes de ativá-lo.');
+    return;
+  }
+  state.useCustomDeck = !state.useCustomDeck;
+  saveState();
+  renderDeckBuilder();
+});
+document.getElementById('btn-deck-autofill').addEventListener('click', autoFillCustomDeck);
+document.getElementById('btn-deck-clear').addEventListener('click', () => {
+  const activeSlot = ensureDeckSlots();
+  activeSlot.cards = [];
+  state.customDeck = activeSlot.cards;
+  state.useCustomDeck = false;
+  saveState();
+  renderDeckBuilder();
+});
+document.getElementById('deck-builder-search').addEventListener('input', renderDeckBuilder);
+document.getElementById('deck-builder-filter').addEventListener('change', renderDeckBuilder);
+document.getElementById('deck-builder-attr').addEventListener('change', renderDeckBuilder);
+document.getElementById('deck-builder-sort').addEventListener('change', renderDeckBuilder);
+document.getElementById('deck-builder-stars').addEventListener('change', renderDeckBuilder);
+document.getElementById('deck-builder-atk').addEventListener('change', renderDeckBuilder);
+document.getElementById('deck-builder-def').addEventListener('change', renderDeckBuilder);
+
+document.getElementById('btn-duel-summon-atk').addEventListener('click', () => playerPlaySelectedCard('ATK'));
+document.getElementById('btn-duel-summon-def').addEventListener('click', () => playerPlaySelectedCard('DEF'));
+document.getElementById('btn-duel-discard').addEventListener('click', playerDiscardSelectedCard);
+document.getElementById('btn-duel-battle').addEventListener('click', () => {
+  if (!duel || !duel.isPlayerTurn) return;
+  if (duel.pendingTribute) {
+    duel.pendingTribute = null;
+    setDuelLog('Invocação com tributo cancelada.');
+    renderDuelBoard();
+  } else if (duel.attackerSlotIdx !== null) {
+    duel.attackerSlotIdx = null;
+    setDuelLog('Ataque cancelado.');
+    renderDuelBoard();
+  } else {
+    runTacticalAITurn();
+  }
+});
+document.getElementById('btn-duel-surrender').addEventListener('click', () => {
+  if (!duel) {
+    renderArenaHub();
+    return;
+  }
+  showFmDialog('🏳️ RENDER-SE', 'Deseja desistir deste duelo? Contará como derrota.', {
+    titleColor: '#f87171',
+    confirm: true,
+    onConfirm: () => {
+      if (!duel) return;
+      duel.plrLP = 0;
+      duel.endReason = 'Você desistiu do duelo.';
+      checkDuelEnd();
+    }
+  });
+});
+
+document.getElementById('btn-export-json').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ygo-tcg-save-${getTodayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('btn-copy-save').addEventListener('click', () => {
+  const str = JSON.stringify(state);
+  document.getElementById('save-code-box').value = str;
+  if (navigator.clipboard) navigator.clipboard.writeText(str);
+  showFmDialog('💾 SAVE COPIADO', 'O código JSON do seu progresso foi copiado para a área de transferência.');
+});
+
+document.getElementById('btn-import-text').addEventListener('click', () => {
+  try {
+    const parsed = JSON.parse(document.getElementById('save-code-box').value);
+    state = normalizeStateObject(parsed);
+    saveState();
+    renderAllViews();
+    showFmDialog('💾 SAVE IMPORTADO', 'Seu progresso foi restaurado com sucesso!', { titleColor: '#4ade80' });
+  } catch (e) {
+    showFmDialog('ERRO NO SAVE', 'O código JSON informado é inválido.', { titleColor: '#f87171' });
+  }
+});
+
+document.getElementById('input-import-file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      state = normalizeStateObject(parsed);
+      saveState();
+      renderAllViews();
+      showFmDialog('💾 SAVE CARREGADO', 'Arquivo de save importado com sucesso!', { titleColor: '#4ade80' });
+    } catch (err) {
+      showFmDialog('ERRO NO ARQUIVO', 'O arquivo selecionado não é um save válido.', { titleColor: '#f87171' });
+    }
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('btn-reset-save').addEventListener('click', () => {
+  showFmDialog('⚠️ APAGAR PROGRESSO', 'Tem certeza que deseja apagar todo o seu progresso?', {
+    titleColor: '#f87171',
+    confirm: true,
+    onConfirm: () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      state = createDefaultState();
+      duel = null;
+      fusionSelection = {};
+      lastFusionResult = null;
+      saveState();
+      renderAllViews();
+      document.getElementById('modal-save').classList.remove('open');
+      showFmDialog('PROGRESSO REINICIADO', 'Todo o progresso foi apagado com sucesso.');
+    }
+  });
+});
+
+document.querySelectorAll('.debug-gold-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.coins += Number(btn.dataset.add);
+    saveState();
+    updateHUD();
+  });
+});
+
+document.getElementById('btn-debug-refill-packs').addEventListener('click', () => {
+  state.freePacksLeft = 3;
+  saveState();
+  updateHUD();
+});
+
+document.getElementById('btn-debug-refill-energy').addEventListener('click', () => {
+  state.energy = ENERGY_MAX;
+  state.energyUpdatedAt = Date.now();
+  saveState();
+  updateHUD();
+});
+
+document.getElementById('btn-debug-complete-all').addEventListener('click', () => {
+  let addedBase = 0;
+  let addedSpecial = 0;
+  const seenBase = new Set();
+
+  cardPool.forEach(c => {
+    if (!seenBase.has(c.id)) {
+      seenBase.add(c.id);
+      if ((state.owned[c.id] || 0) < 1) {
+        state.owned[c.id] = 1;
+        recordCardAcquisition(c);
+        addedBase++;
+      }
+    }
+    if (c.rarity === 'Ultra Rara' && (state.holos[c.id] || 0) < 1) {
+      state.holos[c.id] = 1;
+      addedSpecial++;
+    }
+    if (c.rarity === 'Secreta Rara' && (state.foils[c.id] || 0) < 1) {
+      state.foils[c.id] = 1;
+      addedSpecial++;
+    }
+  });
+
+  SETS_META.forEach(s => {
+    getGoldCardsForSet(s.code).forEach(c => {
+      if ((state.golds[c.id] || 0) < 1) {
+        state.golds[c.id] = 1;
+        addedSpecial++;
+      }
+    });
+  });
+
+  saveState();
+  renderAllViews();
+  if (document.getElementById('view-arena').classList.contains('active')) {
+    renderArenaHub();
+  }
+  document.getElementById('modal-debug').classList.remove('open');
+  showFmDialog(
+    '📚 COLEÇÕES COMPLETAS!',
+    `Todas as coleções sincronizadas foram desbloqueadas!\n+${addedBase} cartas base e +${addedSpecial} edições especiais (Holo/Foil/Gold 24K).`,
+    { titleColor: '#4ade80' }
+  );
+});
+
+document.getElementById('debug-holo-slider').addEventListener('input', (e) => {
+  state.rates.holo = Number(e.target.value);
+  saveState();
+  updateHUD();
+});
+
+document.getElementById('debug-foil-slider').addEventListener('input', (e) => {
+  state.rates.foil = Number(e.target.value);
+  saveState();
+  updateHUD();
+});
+
+document.getElementById('debug-gold-slider').addEventListener('input', (e) => {
+  state.rates.gold = Number(e.target.value);
+  saveState();
+  updateHUD();
+});
+
+document.getElementById('debug-lucky-slider').addEventListener('input', (e) => {
+  state.rates.luckyPack = Number(e.target.value);
+  saveState();
+  updateHUD();
+});
+
+document.getElementById('btn-debug-reset-rates').addEventListener('click', () => {
+  state.rates.holo = 3.5;
+  state.rates.foil = 1.5;
+  state.rates.gold = 0.3;
+  state.rates.luckyPack = 0.2;
+  saveState();
+  updateHUD();
+});
+
+document.getElementById('btn-debug-reset-progress').addEventListener('click', () => {
+  showFmDialog('🛠️ RESETAR PROGRESSO', 'Tem certeza que deseja resetar todo o progresso do jogo?', {
+    titleColor: '#f87171',
+    confirm: true,
+    onConfirm: () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      state = createDefaultState();
+      duel = null;
+      fusionSelection = {};
+      lastFusionResult = null;
+      saveState();
+      renderAllViews();
+      if (document.getElementById('view-arena').classList.contains('active')) {
+        renderArenaHub();
+      }
+      document.getElementById('modal-debug').classList.remove('open');
+      showFmDialog('PROGRESSO RESETADO', 'Todo o progresso foi restaurado ao estado inicial!', { titleColor: '#4ade80' });
+    }
+  });
+});
+
+document.getElementById('btn-auth-login').addEventListener('click', () => {
+  const val = document.getElementById('auth-username-input').value.trim();
+  state.username = val || 'Duelista_Pro';
+  state.loggedIn = true;
+  saveState();
+  updateHUD();
+  document.getElementById('auth-status-desc').textContent = `Conectado localmente como: ${state.username}`;
+});
+
+document.getElementById('btn-auth-logoff').addEventListener('click', () => {
+  state.username = 'Visitante';
+  state.loggedIn = false;
+  saveState();
+  updateHUD();
+  document.getElementById('auth-status-desc').textContent = 'Sessão encerrada. Modo Visitante ativo.';
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  syncEnergy();
+  renderAllViews();
+  setInterval(updateEnergyDisplays, 1000);
+  requestAnimationFrame(continuousCardShineLoop);
+  enableGyroscope(true);
+  syncClassicSetsFromAPI();
+});

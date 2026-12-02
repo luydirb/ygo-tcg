@@ -1,0 +1,409 @@
+'use strict';
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function createDefaultState() {
+  return {
+    coins: 1000,
+    energy: ENERGY_MAX,
+    energyUpdatedAt: Date.now(),
+    freePacksDate: getTodayStr(),
+    freePacksLeft: 3,
+    quizDate: getTodayStr(),
+    quizLeftToday: 10,
+    quizStreak: 0,
+    campaignFirstClear: {},
+    challengeFirstClear: {},
+    owned: {},
+    holos: {},
+    foils: {},
+    golds: {},
+    deckCompletions: {},
+    claimedAchievements: {},
+    decks: [
+      { name: 'Deck 1', cards: [] },
+      { name: 'Deck 2', cards: [] },
+      { name: 'Deck 3', cards: [] }
+    ],
+    activeDeckSlot: 0,
+    customDeck: [],
+    useCustomDeck: false,
+    campaignUnlocked: 0,
+    campaignClearedFinal: false,
+    rankedTierIdx: 0,
+    rankedWinStreak: 0,
+    rankedLossStreak: 0,
+    username: 'Visitante',
+    loggedIn: false,
+    rates: { holo: 3.5, foil: 1.5, gold: 0.3, luckyPack: 0.2 },
+    stats: {
+      packsOpened: 0,
+      luckyPacksOpened: 0,
+      freePacksOpened: 0,
+      paidPacksOpened: 0,
+      cardsPulled: 0,
+      holosPulled: 0,
+      foilsPulled: 0,
+      goldsPulled: 0,
+      secretsPulled: 0,
+      dupsSold: 0,
+      fusionsPerformed: 0,
+      goldEarned: 0,
+      goldSpent: 0,
+      duelsWon: 0,
+      duelsLost: 0,
+      quizCorrect: 0,
+      pulledByAttr: { FIRE: 0, DARK: 0, LIGHT: 0, EARTH: 0, WATER: 0, WIND: 0 },
+      pulledByType: { SPELL: 0, TRAP: 0 }
+    }
+  };
+}
+
+function normalizeStateObject(parsed) {
+  const def = createDefaultState();
+  if (!parsed || typeof parsed !== 'object') return def;
+  const normalizedDecks = {};
+  if (parsed.deckCompletions && typeof parsed.deckCompletions === 'object') {
+    Object.keys(parsed.deckCompletions).forEach(k => {
+      if (parsed.deckCompletions[k]) normalizedDecks[k] = true;
+    });
+  }
+  const parsedEnergy = Number.isFinite(Number(parsed.energy)) ? Math.max(0, Math.min(ENERGY_MAX, Math.floor(Number(parsed.energy)))) : ENERGY_MAX;
+  const parsedEnergyAt = Number.isFinite(Number(parsed.energyUpdatedAt)) ? Number(parsed.energyUpdatedAt) : Date.now();
+  const inferredFirstClear = { ...(parsed.campaignFirstClear || {}) };
+  const unlockedNum = Number(parsed.campaignUnlocked) || 0;
+  for (let bi = 0; bi < unlockedNum; bi++) inferredFirstClear[bi] = true;
+  if (parsed.campaignClearedFinal) inferredFirstClear[CAMPAIGN_BOSSES.length - 1] = true;
+
+  const legacyCustom = Array.isArray(parsed.customDeck) ? parsed.customDeck.map(Number) : [];
+  let normalizedDeckSlots = [
+    { name: 'Deck 1', cards: [...legacyCustom] },
+    { name: 'Deck 2', cards: [] },
+    { name: 'Deck 3', cards: [] }
+  ];
+  if (Array.isArray(parsed.decks) && parsed.decks.length) {
+    normalizedDeckSlots = [0, 1, 2].map(i => {
+      const slot = parsed.decks[i];
+      return {
+        name: (slot && typeof slot.name === 'string' && slot.name.trim()) ? slot.name.trim().slice(0, 20) : `Deck ${i + 1}`,
+        cards: (slot && Array.isArray(slot.cards)) ? slot.cards.map(Number) : (i === 0 ? [...legacyCustom] : [])
+      };
+    });
+  }
+  const activeSlot = Number.isInteger(Number(parsed.activeDeckSlot))
+    ? Math.max(0, Math.min(2, Number(parsed.activeDeckSlot)))
+    : 0;
+
+  return {
+    ...def,
+    ...parsed,
+    energy: parsedEnergy,
+    energyUpdatedAt: parsedEnergyAt,
+    quizDate: parsed.quizDate || getTodayStr(),
+    quizLeftToday: Number.isFinite(Number(parsed.quizLeftToday)) ? Math.max(0, Math.min(10, Math.floor(Number(parsed.quizLeftToday)))) : 10,
+    quizStreak: Number.isFinite(Number(parsed.quizStreak)) ? Math.max(0, Math.floor(Number(parsed.quizStreak))) : 0,
+    campaignFirstClear: inferredFirstClear,
+    challengeFirstClear: { ...(parsed.challengeFirstClear || {}) },
+    owned: { ...(parsed.owned || {}) },
+    holos: { ...(parsed.holos || {}) },
+    foils: { ...(parsed.foils || {}) },
+    golds: { ...(parsed.golds || {}) },
+    deckCompletions: normalizedDecks,
+    claimedAchievements: { ...(parsed.claimedAchievements || {}) },
+    decks: normalizedDeckSlots,
+    activeDeckSlot: activeSlot,
+    customDeck: normalizedDeckSlots[activeSlot].cards,
+    useCustomDeck: Boolean(parsed.useCustomDeck),
+    campaignClearedFinal: Boolean(parsed.campaignClearedFinal),
+    rates: { ...def.rates, ...(parsed.rates || {}) },
+    stats: {
+      ...def.stats,
+      ...(parsed.stats || {}),
+      pulledByAttr: { ...def.stats.pulledByAttr, ...((parsed.stats && parsed.stats.pulledByAttr) || {}) },
+      pulledByType: { ...def.stats.pulledByType, ...((parsed.stats && parsed.stats.pulledByType) || {}) }
+    }
+  };
+}
+
+let state = loadState();
+let cardPool = [...FALLBACK_CARDS];
+let activeTempleSet = 'LOB';
+let activeCollectionFilter = 'LOB';
+let activeShopSubtab = 'buy';
+let activeArenaTab = 'campaign';
+let activeTrophiesSubtab = 'decks';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return createDefaultState();
+    const parsed = JSON.parse(raw);
+    const merged = normalizeStateObject(parsed);
+    if (merged.freePacksDate !== getTodayStr()) {
+      merged.freePacksDate = getTodayStr();
+      merged.freePacksLeft = Math.max(3, Number(merged.freePacksLeft) || 0);
+    }
+    if (merged.quizDate !== getTodayStr()) {
+      merged.quizDate = getTodayStr();
+      merged.quizLeftToday = 10;
+    }
+    return merged;
+  } catch (e) {
+    return createDefaultState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function syncEnergy() {
+  if (!state) return;
+  if (typeof state.energy !== 'number' || Number.isNaN(state.energy)) state.energy = ENERGY_MAX;
+  if (typeof state.energyUpdatedAt !== 'number' || Number.isNaN(state.energyUpdatedAt)) state.energyUpdatedAt = Date.now();
+
+  const now = Date.now();
+  if (state.energy >= ENERGY_MAX) {
+    state.energy = ENERGY_MAX;
+    state.energyUpdatedAt = now;
+    return;
+  }
+  const elapsed = now - state.energyUpdatedAt;
+  if (elapsed >= ENERGY_REGEN_MS) {
+    const gained = Math.floor(elapsed / ENERGY_REGEN_MS);
+    state.energy = Math.min(ENERGY_MAX, state.energy + gained);
+    if (state.energy >= ENERGY_MAX) {
+      state.energyUpdatedAt = now;
+    } else {
+      state.energyUpdatedAt += gained * ENERGY_REGEN_MS;
+    }
+    saveState();
+  }
+}
+
+function getEnergyCountdownText() {
+  if (state.energy >= ENERGY_MAX) return '';
+  const remMs = Math.max(0, ENERGY_REGEN_MS - (Date.now() - state.energyUpdatedAt));
+  const totalSec = Math.ceil(remMs / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function updateEnergyDisplays() {
+  syncEnergy();
+  const hudEnergy = document.getElementById('hud-energy');
+  const hudTimer = document.getElementById('hud-energy-timer');
+  const arenaEnergy = document.getElementById('arena-energy-text');
+  const arenaRegen = document.getElementById('arena-energy-regen');
+  const countdown = getEnergyCountdownText();
+
+  if (hudEnergy) {
+    hudEnergy.textContent = `${state.energy}/${ENERGY_MAX}`;
+    hudEnergy.style.color = state.energy > 0 ? '#7dd3fc' : '#f87171';
+  }
+  if (hudTimer) {
+    if (countdown) {
+      hudTimer.style.display = 'inline';
+      hudTimer.textContent = countdown;
+    } else {
+      hudTimer.style.display = 'none';
+    }
+  }
+  if (arenaEnergy) {
+    arenaEnergy.textContent = `Energia: ${state.energy} / ${ENERGY_MAX}`;
+    arenaEnergy.style.color = state.energy > 0 ? '#7dd3fc' : '#f87171';
+  }
+  if (arenaRegen) {
+    arenaRegen.textContent = countdown
+      ? `+1 ⚡ em ${countdown} • 1 ⚡/Duelo (Quiz grátis)`
+      : 'Cheia • 1 ⚡ por Duelo (Quiz grátis)';
+  }
+}
+
+function consumeEnergy(cost = 1) {
+  syncEnergy();
+  if (state.energy < cost) {
+    updateEnergyDisplays();
+    return false;
+  }
+  if (state.energy >= ENERGY_MAX) {
+    state.energyUpdatedAt = Date.now();
+  }
+  state.energy = Math.max(0, state.energy - cost);
+  saveState();
+  updateEnergyDisplays();
+  return true;
+}
+
+let dialogConfirmCallback = null;
+
+function showFmDialog(title, message, opts = {}) {
+  const modal = document.getElementById('modal-dialog');
+  document.getElementById('dialog-title').textContent = title || 'AVISO';
+  document.getElementById('dialog-title').style.color = opts.titleColor || 'var(--gold-bright)';
+  document.getElementById('dialog-body').textContent = message || '';
+
+  const dropBox = document.getElementById('dialog-drop-box');
+  if (opts.dropCard) {
+    dropBox.style.display = 'flex';
+    document.getElementById('dialog-drop-img').src = `https://images.ygoprodeck.com/images/cards_cropped/${opts.dropCard.id}.jpg`;
+    document.getElementById('dialog-drop-name').textContent = opts.dropCard.name;
+    document.getElementById('dialog-drop-sub').textContent = `${formatCardNum(opts.dropCard.num, opts.dropCard.set)} • ${opts.dropCard.rarity}`;
+  } else {
+    dropBox.style.display = 'none';
+  }
+
+  const actionsEl = document.getElementById('dialog-actions');
+  if (opts.confirm) {
+    dialogConfirmCallback = opts.onConfirm || null;
+    actionsEl.style.gridTemplateColumns = '1fr 1fr';
+    actionsEl.innerHTML = `
+      <button type="button" id="btn-dialog-cancel" class="fm-btn" style="padding:9px; font-size:11px;">CANCELAR</button>
+      <button type="button" id="btn-dialog-confirm" class="fm-btn-crimson" style="padding:9px; font-size:11px;">CONFIRMAR</button>
+    `;
+  } else {
+    dialogConfirmCallback = null;
+    actionsEl.style.gridTemplateColumns = '1fr';
+    actionsEl.innerHTML = `
+      <button type="button" id="btn-dialog-ok" class="fm-btn-gold" style="padding:9px; font-size:11.5px;">OK</button>
+    `;
+  }
+  modal.classList.add('open');
+}
+
+function recordCardAcquisition(card) {
+  if (!card) return;
+  if (!state.stats.pulledByAttr) {
+    state.stats.pulledByAttr = { FIRE: 0, DARK: 0, LIGHT: 0, EARTH: 0, WATER: 0, WIND: 0 };
+  }
+  if (!state.stats.pulledByType) {
+    state.stats.pulledByType = { SPELL: 0, TRAP: 0 };
+  }
+  const attr = (card.attribute || '').toUpperCase();
+  if (attr && Object.prototype.hasOwnProperty.call(state.stats.pulledByAttr, attr)) {
+    state.stats.pulledByAttr[attr] = (state.stats.pulledByAttr[attr] || 0) + 1;
+  }
+  const t = card.type || '';
+  if (t.includes('Spell')) state.stats.pulledByType.SPELL = (state.stats.pulledByType.SPELL || 0) + 1;
+  if (t.includes('Trap')) state.stats.pulledByType.TRAP = (state.stats.pulledByType.TRAP || 0) + 1;
+  if (card.rarity === 'Secreta Rara') state.stats.secretsPulled = (state.stats.secretsPulled || 0) + 1;
+}
+
+function escapeHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatCardNum(num, setCode = '') {
+  const prefix = setCode ? String(setCode).toUpperCase() : '';
+  return '#' + prefix + String(num || 1).padStart(3, '0');
+}
+
+function formatCardCode(num, variant = 'normal', setCode = '') {
+  const base = formatCardNum(num, setCode);
+  if (variant === 'holo') return `${base}H`;
+  if (variant === 'foil') return `${base}F`;
+  if (variant === 'gold') return `${base}G`;
+  return base;
+}
+
+function getGoldCardsForSet(setCode) {
+  const ids = GOLD_TOP3_BY_SET[setCode] || [];
+  const setCards = cardPool.filter(c => c.set === setCode);
+  const result = [];
+  ids.forEach(id => {
+    const found = setCards.find(c => c.id === id) || cardPool.find(c => c.id === id);
+    if (found) result.push(found);
+  });
+  return result;
+}
+
+const POWER_STAPLE_KEYWORDS = [
+  'Raigeki', 'Dark Hole', 'Mirror Force', 'Pot of Greed', 'Monster Reborn',
+  'Change of Heart', 'Snatch Steal', 'Torrential Tribute', 'Call of the Haunted',
+  "Harpie's Feather Duster", 'Heavy Storm'
+];
+
+function getCardPower(card) {
+  if (!card) return 100;
+  const typeStr = String(card.type || '');
+  if (typeStr.includes('Monster')) {
+    if (card.id === 64631466 || card.id === 63519819) return 400; // Relinquished / Thousand-Eyes
+    const atk = Number(card.atk) || 0;
+    const def = Number(card.def) || 0;
+    return Math.max(50, Math.round((atk + def) / 10));
+  }
+  const name = String(card.name || '');
+  if (POWER_STAPLE_KEYWORDS.some(kw => name.includes(kw))) return 350;
+  return 200;
+}
+
+function getDeckPower(cardList) {
+  if (!Array.isArray(cardList)) return 0;
+  let total = 0;
+  for (const item of cardList) {
+    const card = typeof item === 'object' && item !== null
+      ? item
+      : (cardPool.find(c => c.id === Number(item)) || FALLBACK_CARDS[0]);
+    total += getCardPower(card);
+  }
+  return total;
+}
+
+function ensureDeckSlots() {
+  if (!Array.isArray(state.decks) || state.decks.length < 3) {
+    const base = Array.isArray(state.customDeck) ? [...state.customDeck] : [];
+    state.decks = [
+      { name: 'Deck 1', cards: base },
+      { name: 'Deck 2', cards: [] },
+      { name: 'Deck 3', cards: [] }
+    ];
+  }
+  state.activeDeckSlot = Math.max(0, Math.min(2, Number(state.activeDeckSlot) || 0));
+  state.customDeck = state.decks[state.activeDeckSlot].cards;
+  return state.decks[state.activeDeckSlot];
+}
+
+function evaluateDeckForChallenge(challenge, cardIds) {
+  const cards = (cardIds || []).map(cid => cardPool.find(c => c.id === Number(cid))).filter(Boolean);
+  const count = cards.length;
+  const power = getDeckPower(cards);
+  const reasons = [];
+
+  if (count < 15 || count > 20) {
+    reasons.push(`Deck precisa ter 15–20 cartas (atual: ${count})`);
+  }
+  if (challenge.maxDeckPower && power > challenge.maxDeckPower) {
+    reasons.push(`Poder ${power.toLocaleString('pt-BR')} DP excede ${challenge.maxDeckPower.toLocaleString('pt-BR')} DP`);
+  }
+  let attrCount = 0;
+  if (challenge.requiredAttr) {
+    attrCount = cards.filter(c =>
+      String(c.type || '').includes('Monster') &&
+      String(c.attribute || '').toUpperCase() === challenge.requiredAttr
+    ).length;
+    if (attrCount < (challenge.minAttrCount || 0)) {
+      reasons.push(`${challenge.requiredAttr}: ${attrCount}/${challenge.minAttrCount} monstros`);
+    }
+  }
+  if (challenge.maxStars) {
+    const overStar = cards.filter(c =>
+      String(c.type || '').includes('Monster') &&
+      (Number(c.level) || 4) > challenge.maxStars
+    );
+    if (overStar.length > 0) {
+      reasons.push(`${overStar.length} monstro(s) acima de ★${challenge.maxStars}`);
+    }
+  }
+
+  return { ok: reasons.length === 0, reasons, power, attrCount, count };
+}

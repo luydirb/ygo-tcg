@@ -1,0 +1,300 @@
+'use strict';
+
+function buildCardWidget(card, opts = {}) {
+  const variant = opts.variant || 'normal';
+  const isNew = Boolean(opts.isNew);
+  const sizeClass = opts.small ? 'card-sm' : '';
+  const countBadge = opts.countBadge || '';
+  const rarInfo = RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum'];
+
+  let outerClass = rarInfo.borderClass;
+  let outerLayers = '';
+  let innerOverlays = card.rarity === 'Secreta Rara'
+    ? `<div class="secret-diag-sheen"></div>`
+    : `<div class="std-card-sheen"></div>`;
+  let imgExtraClass = '';
+  let rarityFooterLabel = card.rarity;
+  let footerColor = rarInfo.tagColor;
+
+  if (variant === 'holo') {
+    outerClass = `finish-holo ${sizeClass}`;
+    outerLayers = '';
+    innerOverlays = `<div class="holo-surface-sheen"></div>`;
+    rarityFooterLabel = '✧ HOLO';
+    footerColor = '#f0abfc';
+  } else if (variant === 'foil') {
+    outerClass = `finish-foil ${sizeClass}`;
+    outerLayers = `<div class="foil-border-shatter"></div><div class="foil-border-glint"></div>`;
+    innerOverlays = `<div class="foil-full-prism"></div><div class="foil-diagonal-beam"></div>`;
+    rarityFooterLabel = '✦ FOIL';
+    footerColor = '#7dd3fc';
+  } else if (variant === 'gold') {
+    outerClass = `finish-gold ${sizeClass}`;
+    outerLayers = `<div class="gold-border-shatter"></div><div class="gold-border-glint"></div>`;
+    innerOverlays = `<div class="gold-metal-wash"></div><div class="gold-inner-frame"></div><div class="gold-art-fillet"></div><div class="gold-radial-sheen"></div><span class="gold-24k-seal">★ 24K</span>`;
+    imgExtraClass = 'gold-art-grade';
+    rarityFooterLabel = '★ GOLD 24K';
+    footerColor = '#fde047';
+  }
+
+  const sparkles = variant === 'gold'
+    ? `
+      <span class="gold-sparkle" style="top:14%; left:14%; animation-delay:0s;"></span>
+      <span class="gold-sparkle" style="top:24%; right:15%; animation-delay:0.45s;"></span>
+      <span class="gold-sparkle" style="top:52%; left:18%; animation-delay:0.9s;"></span>
+      <span class="gold-sparkle" style="bottom:22%; right:20%; animation-delay:1.3s;"></span>
+      <span class="gold-sparkle" style="top:40%; left:52%; animation-delay:1.65s;"></span>
+    `
+    : (variant === 'foil' || variant === 'holo')
+      ? `
+        <span class="holo-sparkle" style="top:18%; left:18%; animation-delay:0s;"></span>
+        <span class="holo-sparkle" style="top:34%; right:18%; animation-delay:0.7s;"></span>
+        <span class="holo-sparkle" style="bottom:24%; left:22%; animation-delay:1.4s;"></span>
+      `
+      : '';
+
+  const imgSrc = `https://images.ygoprodeck.com/images/cards/${card.id}.jpg`;
+
+  return `
+    <div class="card-unit-wrapper" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+      <div class="pocket-stage" style="width:100%;">
+        <div class="pocket-card-3d interactive-tilt-card ${outerClass}" style="width:100%; aspect-ratio:2.4/3.5; cursor:pointer;" data-inspect-id="${card.id}" data-inspect-variant="${variant}">
+          ${outerLayers}
+          <div class="card-inner-shell">
+            ${isNew ? '<span class="badge-novo">NOVA!</span>' : ''}
+            ${countBadge ? `<span style="position:absolute; top:4px; right:4px; z-index:25; background:rgba(12,9,6,0.9); border:1px solid var(--gold-mid); color:var(--gold-bright); font-size:9px; font-weight:800; padding:1px 4px;">${countBadge}</span>` : ''}
+            <img
+              src="${imgSrc}"
+              alt="${escapeHtml(card.name)}"
+              loading="lazy"
+              class="${imgExtraClass}"
+              style="width:100%; height:100%; object-fit:cover; display:block;"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            />
+            <div style="display:none; width:100%; height:100%; padding:4px; flex-direction:column; justify-content:space-between; text-align:center; background:#1b140d;">
+              <div style="font-size:8px; color:var(--gold-bright); font-weight:800;">${escapeHtml(card.set)}</div>
+              <div class="font-cinzel" style="font-size:9px; font-weight:800; color:#fff;">${escapeHtml(card.name)}</div>
+              <div style="font-size:8px; color:var(--text-muted);">${card.type.includes('Monster') ? `${card.atk}/${card.def}` : card.type}</div>
+            </div>
+            ${innerOverlays}
+            ${sparkles}
+          </div>
+        </div>
+      </div>
+      <div class="card-meta-footer tabular">
+        <span style="color:var(--text-muted);">${formatCardCode(card.num, variant, card.set)}</span>
+        <span style="color:${footerColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(rarityFooterLabel)}</span>
+      </div>
+    </div>
+  `;
+}
+
+let activeDragCard = null;
+
+const gyroState = {
+  active: false,
+  hasReadings: false,
+  baseBeta: null,
+  baseGamma: null,
+  smoothX: 0.5,
+  smoothY: 0.5,
+  targetX: 0.5,
+  targetY: 0.5
+};
+
+function handleDeviceOrientation(e) {
+  if (e.beta === null || e.gamma === null) return;
+  if (gyroState.baseBeta === null || gyroState.baseGamma === null) {
+    gyroState.baseBeta = e.beta;
+    gyroState.baseGamma = e.gamma;
+  }
+  const deltaGamma = e.gamma - gyroState.baseGamma;
+  const deltaBeta = e.beta - gyroState.baseBeta;
+  const maxTilt = 26;
+  gyroState.targetX = Math.max(0, Math.min(1, 0.5 + (deltaGamma / (maxTilt * 2))));
+  gyroState.targetY = Math.max(0, Math.min(1, 0.5 + (deltaBeta / (maxTilt * 2))));
+  gyroState.hasReadings = true;
+}
+
+function recalibrateGyro() {
+  gyroState.baseBeta = null;
+  gyroState.baseGamma = null;
+  gyroState.smoothX = 0.5;
+  gyroState.smoothY = 0.5;
+  gyroState.targetX = 0.5;
+  gyroState.targetY = 0.5;
+}
+
+async function enableGyroscope(autoSilent = false) {
+  if (typeof window.DeviceOrientationEvent === 'undefined') return false;
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    if (autoSilent) return false;
+    try {
+      const perm = await DeviceOrientationEvent.requestPermission();
+      if (perm !== 'granted') return false;
+    } catch (err) {
+      return false;
+    }
+  }
+  if (!gyroState.active) {
+    gyroState.active = true;
+    recalibrateGyro();
+    window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+  } else {
+    recalibrateGyro();
+  }
+  return true;
+}
+
+function isCardIn3DContext(el) {
+  return Boolean(el.closest('#modal-card-inspect') || el.closest('#pack-opening-overlay'));
+}
+
+function applyTiltToElement(el, normX, normY) {
+  const maxDeg = 15;
+  const ry = (normX - 0.5) * (maxDeg * 2);
+  const rx = (0.5 - normY) * (maxDeg * 2);
+  const hue = ((normX - 0.5) * 160 + (normY - 0.5) * 110).toFixed(1);
+  const px = (15 + normX * 70).toFixed(1);
+  const py = (15 + normY * 70).toFixed(1);
+
+  el.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+  el.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+  el.style.setProperty('--mx', `${(normX * 100).toFixed(1)}%`);
+  el.style.setProperty('--my', `${(normY * 100).toFixed(1)}%`);
+  el.style.setProperty('--px', `${px}%`);
+  el.style.setProperty('--py', `${py}%`);
+  el.style.setProperty('--hue', `${hue}deg`);
+}
+
+function resetTiltElement(el) {
+  el.style.setProperty('--rx', '0deg');
+  el.style.setProperty('--ry', '0deg');
+  el.style.setProperty('--mx', '50%');
+  el.style.setProperty('--my', '50%');
+  el.style.setProperty('--px', '50%');
+  el.style.setProperty('--py', '50%');
+  el.style.setProperty('--hue', '0deg');
+}
+
+function attachInteractiveTilt(el) {
+  if (el.dataset.tiltBound === '1') return;
+  el.dataset.tiltBound = '1';
+
+  let downX = 0;
+  let downY = 0;
+  let moved = false;
+
+  const updatePointer = (clientX, clientY) => {
+    if (!isCardIn3DContext(el)) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    applyTiltToElement(el, nx, ny);
+  };
+
+  el.addEventListener('pointerdown', (e) => {
+    activeDragCard = el;
+    downX = e.clientX;
+    downY = e.clientY;
+    moved = false;
+    if (isCardIn3DContext(el)) {
+      el.classList.add('is-dragging');
+      updatePointer(e.clientX, e.clientY);
+    }
+  });
+
+  el.addEventListener('pointermove', (e) => {
+    if (activeDragCard === el) {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
+      updatePointer(e.clientX, e.clientY);
+    } else if (e.pointerType === 'mouse' && !activeDragCard) {
+      updatePointer(e.clientX, e.clientY);
+    }
+  });
+
+  const endPointer = () => {
+    if (activeDragCard === el) activeDragCard = null;
+    el.classList.remove('is-dragging');
+    if (!isCardIn3DContext(el)) resetTiltElement(el);
+  };
+
+  el.addEventListener('pointerup', () => {
+    const wasTap = !moved;
+    endPointer();
+    if (!wasTap) return;
+    if (el.closest('#reveal-card-slot')) {
+      advanceRevealWithSwipe();
+      return;
+    }
+    if (el.dataset.inspectId && !el.closest('#modal-card-inspect')) {
+      openCardInspection(Number(el.dataset.inspectId), el.dataset.inspectVariant || 'normal');
+    }
+  });
+  el.addEventListener('pointerleave', endPointer);
+  el.addEventListener('pointercancel', endPointer);
+}
+
+function bindAllInteractiveCards() {
+  document.querySelectorAll('.interactive-tilt-card').forEach(el => {
+    attachInteractiveTilt(el);
+    if (!isCardIn3DContext(el)) resetTiltElement(el);
+  });
+}
+
+let animClock = null;
+function continuousCardShineLoop(ts) {
+  if (!animClock) animClock = ts;
+  const t = (ts - animClock) / 1000;
+
+  if (gyroState.hasReadings) {
+    gyroState.smoothX += (gyroState.targetX - gyroState.smoothX) * 0.16;
+    gyroState.smoothY += (gyroState.targetY - gyroState.smoothY) * 0.16;
+  }
+
+  const inspectOpen = document.getElementById('modal-card-inspect').classList.contains('open');
+  const packOpen = document.getElementById('pack-opening-overlay').classList.contains('active');
+
+  if (inspectOpen) {
+    document.querySelectorAll('#inspect-card-stage .interactive-tilt-card').forEach(el => {
+      if (activeDragCard === el) return;
+      if (gyroState.hasReadings) {
+        el.classList.add('is-gyro-live');
+        applyTiltToElement(el, gyroState.smoothX, gyroState.smoothY);
+      } else {
+        el.classList.remove('is-gyro-live');
+      }
+    });
+  }
+
+  if (packOpen && !inspectOpen) {
+    document.querySelectorAll('#pack-opening-overlay .finish-holo, #pack-opening-overlay .finish-foil, #pack-opening-overlay .finish-gold, #reveal-card-slot .interactive-tilt-card').forEach((el, i) => {
+      if (activeDragCard === el) return;
+      if (gyroState.hasReadings) {
+        el.classList.add('is-gyro-live');
+        applyTiltToElement(el, gyroState.smoothX, gyroState.smoothY);
+      } else {
+        el.classList.remove('is-gyro-live');
+        const phase = i * 0.55;
+        const px = 0.5 + Math.sin(t * 1.65 + phase) * 0.34;
+        const py = 0.5 + Math.cos(t * 1.15 + phase) * 0.25;
+        applyTiltToElement(el, px, py);
+      }
+    });
+  }
+
+  requestAnimationFrame(continuousCardShineLoop);
+}
+
+function openCardInspection(cardId, variant) {
+  enableGyroscope(false);
+  recalibrateGyro();
+  const card = cardPool.find(c => c.id === cardId);
+  if (!card) return;
+  document.getElementById('inspect-card-stage').innerHTML = buildCardWidget(card, { variant });
+  document.getElementById('inspect-card-name').textContent = `${card.name} (${formatCardCode(card.num, variant, card.set)})`;
+  document.getElementById('inspect-card-desc').textContent = card.desc || `${card.type} • ${card.set}`;
+  document.getElementById('modal-card-inspect').classList.add('open');
+  bindAllInteractiveCards();
+}
