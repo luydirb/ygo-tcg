@@ -155,34 +155,20 @@ function buildPlayerDuelDeck(maxDeckPower = null) {
   }
 
   const ownedCards = cardPool.filter(c => (state.owned[c.id] || 0) > 0);
-  const source = ownedCards.length >= 12 ? ownedCards : cardPool.slice(0, 20);
+  const useOwned = ownedCards.length >= 12;
+  const source = useOwned ? ownedCards : cardPool.slice(0, 30);
 
-  if (maxDeckPower) {
-    // Build a 15-card Auto-Deck that respects the Campaign 1st-clear Deck Power limit
-    const byPowerAsc = [...source].sort((a, b) => getCardPower(a) - getCardPower(b));
-    const deck = [];
-    for (let i = 0; i < 15; i++) {
-      deck.push({ ...byPowerAsc[i % byPowerAsc.length] });
-    }
-    // Upgrade cards from strongest to weakest while staying under maxDeckPower
-    const byScoreDesc = [...source].sort((a, b) => {
-      const sA = a.type.includes('Monster') ? (a.level <= 4 ? a.atk + 500 : a.atk) : 1850;
-      const sB = b.type.includes('Monster') ? (b.level <= 4 ? b.atk + 500 : b.atk) : 1850;
-      return sB - sA;
+  if (typeof buildBalancedDeckIds === 'function') {
+    const ids = buildBalancedDeckIds(source, {
+      maxDP: maxDeckPower || 0,
+      focus: 'ALL',
+      respectOwned: useOwned
     });
-    let currentPower = getDeckPower(deck);
-    let slotCursor = 0;
-    for (const candidate of byScoreDesc) {
-      if (slotCursor >= deck.length) break;
-      const oldPower = getCardPower(deck[slotCursor]);
-      const newPower = getCardPower(candidate);
-      if (currentPower - oldPower + newPower <= maxDeckPower) {
-        deck[slotCursor] = { ...candidate };
-        currentPower = currentPower - oldPower + newPower;
-        slotCursor++;
-      }
+    if (ids.length >= 15) {
+      return ids
+        .map(cid => ({ ...(cardPool.find(c => c.id === cid) || FALLBACK_CARDS[0]) }))
+        .sort(() => Math.random() - 0.5);
     }
-    return deck.sort(() => Math.random() - 0.5);
   }
 
   const sorted = [...source].sort((a, b) => {
@@ -221,16 +207,29 @@ function buildAIDuelDeck(bossObj, challengeObj = null) {
     ? (challengeObj.aiAtkCap >= 2100)
     : bossObj ? bossObj.id >= 4 : state.rankedTierIdx >= 3;
 
-  const lowMons = cardPool.filter(c =>
+  const reqAttr = (challengeObj && challengeObj.requiredAttr) ? String(challengeObj.requiredAttr).toUpperCase() : null;
+  const maxStarCap = (challengeObj && challengeObj.maxStars) ? Number(challengeObj.maxStars) : null;
+
+  const baseLow = cardPool.filter(c =>
     String(c.type || '').includes('Monster') &&
     (Number(c.level) || 4) <= 4 &&
-    (Number(c.atk) || 0) <= maxAtk
+    (Number(c.atk) || 0) <= maxAtk &&
+    (!maxStarCap || (Number(c.level) || 4) <= maxStarCap)
   );
-  const highMons = cardPool.filter(c =>
-    String(c.type || '').includes('Monster') &&
-    (Number(c.level) || 4) >= 5 &&
-    (Number(c.atk) || 0) <= maxAtk
-  );
+  const baseHigh = maxStarCap && maxStarCap <= 4
+    ? []
+    : cardPool.filter(c =>
+        String(c.type || '').includes('Monster') &&
+        (Number(c.level) || 4) >= 5 &&
+        (Number(c.atk) || 0) <= maxAtk &&
+        (!maxStarCap || (Number(c.level) || 4) <= maxStarCap)
+      );
+
+  const attrLow = reqAttr ? baseLow.filter(c => String(c.attribute || '').toUpperCase() === reqAttr) : [];
+  const attrHigh = reqAttr ? baseHigh.filter(c => String(c.attribute || '').toUpperCase() === reqAttr) : [];
+
+  const lowMons = attrLow.length >= 6 ? attrLow : baseLow;
+  const highMons = attrHigh.length >= 2 ? attrHigh : baseHigh;
   const spellsTraps = cardPool.filter(c => {
     const t = String(c.type || '');
     if (!t.includes('Spell') && !t.includes('Trap')) return false;
@@ -775,9 +774,14 @@ function executePlayerAttack(attackerIdx, targetIdx) {
   // Check if AI has reactive battle traps (e.g. Mirror Force, Waboku)
   if (checkReactiveTraps('ON_ATTACK', 'plr', attackerIdx)) {
     if (checkDuelEnd()) return;
-    duel.isPlayerTurn = false;
-    renderDuelBoard();
-    setTimeout(() => { if (duel) runTacticalAITurn(); }, 550);
+    const moreAfterTrap = duel.plrMon.some(m => m && m.pos === 'ATK' && !m.attacked);
+    if (!moreAfterTrap) {
+      duel.isPlayerTurn = false;
+      renderDuelBoard();
+      setTimeout(() => { if (duel) runTacticalAITurn(); }, 550);
+    } else {
+      renderDuelBoard();
+    }
     return;
   }
 
@@ -828,12 +832,17 @@ function executePlayerAttack(attackerIdx, targetIdx) {
   }
 
   if (checkDuelEnd()) return;
-  // Attacking ends the player's turn automatically
-  duel.isPlayerTurn = false;
-  renderDuelBoard();
-  setTimeout(() => {
-    if (duel) runTacticalAITurn();
-  }, 500);
+  // Auto-end player turn only once all eligible ATK monsters on board have attacked
+  const hasMoreAttackers = duel.plrMon.some(m => m && m.pos === 'ATK' && !m.attacked);
+  if (!hasMoreAttackers) {
+    duel.isPlayerTurn = false;
+    renderDuelBoard();
+    setTimeout(() => {
+      if (duel) runTacticalAITurn();
+    }, 500);
+  } else {
+    renderDuelBoard();
+  }
 }
 
 function runTacticalAITurn() {

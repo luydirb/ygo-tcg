@@ -15,7 +15,7 @@ const SCREEN_HELP_CONTENT = {
   },
   arena: {
     title: '⚔️ AJUDA — ARENA DE DUELOS',
-    body: '• Cada duelo custa 1 ⚡ Energia (recarrega +1 a cada 5 min; Quiz é grátis).\n• Sistema de Estrelas ★: comece com 4★ e ganhe +1★ por turno (até 12★) para invocar monstros.\n• Ao atacar com uma carta, seu turno se encerra automaticamente.\n• CAMPANHA: na 1ª vitória contra cada chefe há limite de Poder do Deck (DP); após vencer, fica livre!\n• DESAFIOS: use decks por Elemento e Poder limitado para ganhar Ouro e Boosters Grátis.'
+    body: '• Cada duelo custa 1 ⚡ Energia (recarrega +1 a cada 5 min; Quiz é grátis).\n• Sistema de Estrelas ★: comece com 4★ e ganhe +1★ por turno (até 12★) para invocar monstros.\n• Quando todos os seus monstros em ATK atacarem, o turno se encerra automaticamente.\n• CAMPANHA: na 1ª vitória contra cada chefe há limite de Poder do Deck (DP); após vencer, fica livre!\n• DESAFIOS: use decks por Elemento e Poder limitado para ganhar Ouro e Boosters Grátis.'
   },
   trophies: {
     title: '🏆 AJUDA — SALÃO DOS TROFÉUS',
@@ -72,6 +72,15 @@ document.addEventListener('click', (e) => {
   const tSetBtn = e.target.closest('[data-temple-set]');
   if (tSetBtn) {
     activeTempleSet = tSetBtn.dataset.templeSet;
+    renderTemple();
+    return;
+  }
+
+  if (e.target.closest('#btn-temple-prev') || e.target.closest('#btn-temple-next')) {
+    const curIdx = Math.max(0, SETS_META.findIndex(s => s.code === activeTempleSet));
+    const step = e.target.closest('#btn-temple-next') ? 1 : -1;
+    const nextIdx = (curIdx + step + SETS_META.length) % SETS_META.length;
+    activeTempleSet = SETS_META[nextIdx].code;
     renderTemple();
     return;
   }

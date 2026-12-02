@@ -1,3 +1,20 @@
+@font-face {
+  font-family: 'YGO Matrix SmallCaps';
+  src: url('../assets/fonts/YGO-Matrix-SmallCaps.ttf') format('truetype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 122%;
+}
+
+@font-face {
+  font-family: 'YGO Matrix Book';
+  src: url('../assets/fonts/YGO-Matrix-Book.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg-stone-dark: #251c14;
   --bg-stone-mid: #32251a;
@@ -25,13 +42,19 @@ html, body {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background-color: #1a130d;
+  background-color: #090c14;
   color: var(--text-parchment);
-  font-family: 'Rajdhani', system-ui, -apple-system, sans-serif;
+  font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
 }
 
 .font-cinzel {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: 'YGO Matrix SmallCaps', 'Marcellus', Georgia, serif;
+  letter-spacing: 0.04em;
+}
+
+.font-ygo-brand {
+  font-family: 'YGO Matrix SmallCaps', 'Cinzel Decorative', Georgia, serif;
+  letter-spacing: 0.06em;
 }
 
 .tabular {
@@ -41,7 +64,7 @@ html, body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* ==================== APP SHELL (100dvh LOCKED) ==================== */
+/* ==================== APP SHELL (EGYPTIAN MILLENNIUM TEMPLE) ==================== */
 #app-shell {
   width: 100%;
   max-width: 480px;
@@ -51,90 +74,226 @@ html, body {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  background-color: var(--bg-stone-dark);
+  background-color: #090d16;
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(212, 163, 56, 0.22) 0%, transparent 58%),
-    repeating-linear-gradient(45deg, rgba(255, 225, 160, 0.025) 0px, rgba(255, 225, 160, 0.025) 2px, transparent 2px, transparent 10px),
-    linear-gradient(180deg, #2d2218 0%, #231a12 52%, #1b263d 100%);
-  border-left: 1px solid rgba(156, 114, 36, 0.35);
-  border-right: 1px solid rgba(156, 114, 36, 0.35);
+    linear-gradient(180deg, rgba(8, 11, 20, 0.56) 0%, rgba(10, 14, 24, 0.32) 44%, rgba(7, 10, 18, 0.72) 100%),
+    url('../assets/bg/temple-bg.jpg');
+  background-size: cover, cover;
+  background-position: center, center top;
+  background-repeat: no-repeat;
+  border-left: 1px solid rgba(212, 163, 56, 0.28);
+  border-right: 1px solid rgba(212, 163, 56, 0.28);
+  box-shadow: 0 0 56px rgba(0, 0, 0, 0.94);
 }
 
-/* ==================== FORBIDDEN MEMORIES PS1 BEVEL WINDOWS ==================== */
+/* Dynamic Set Ambient Backdrop & Light Wash on Templo (Option C) */
+#view-temple {
+  --set-glow: rgba(56, 189, 248, 0.52);
+  position: relative;
+  background: transparent;
+}
+
+.temple-dynamic-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.35s ease;
+}
+
+.temple-dynamic-art {
+  position: absolute;
+  inset: -14%;
+  background-size: cover;
+  background-position: center 35%;
+  filter: blur(10px) saturate(1.45) brightness(0.46);
+  opacity: 0.62;
+  mix-blend-mode: lighten;
+  transition: background-image 0.4s ease, opacity 0.4s ease;
+}
+
+.temple-dynamic-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 85% 58% at 50% 46%, var(--set-glow) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(6, 9, 18, 0.62) 0%, rgba(6, 9, 18, 0.16) 45%, rgba(6, 9, 18, 0.78) 100%);
+  transition: background 0.45s ease;
+}
+
+#view-temple > *:not(.temple-dynamic-bg) {
+  position: relative;
+  z-index: 2;
+}
+
+.temple-top-strip {
+  background: linear-gradient(180deg, rgba(10, 15, 28, 0.80) 0%, rgba(10, 15, 28, 0.35) 100%);
+  border-bottom: 1px solid rgba(212, 163, 56, 0.24);
+  backdrop-filter: blur(6px);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.temple-carousel-row {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.temple-nav-arrow {
+  width: 38px;
+  height: 54px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 163, 56, 0.55);
+  background: linear-gradient(180deg, rgba(20, 30, 52, 0.78) 0%, rgba(10, 15, 28, 0.88) 100%);
+  backdrop-filter: blur(6px);
+  color: var(--gold-bright);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 14px rgba(0, 0, 0, 0.65);
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+  z-index: 10;
+}
+.temple-nav-arrow:active {
+  transform: scale(0.92);
+  border-color: var(--gold-bright);
+  background: rgba(212, 163, 56, 0.24);
+}
+
+.temple-set-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 2px 0 4px;
+  flex-shrink: 0;
+}
+.temple-set-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 163, 56, 0.55);
+  background: rgba(15, 23, 42, 0.7);
+  padding: 0;
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.temple-set-dot.active {
+  width: 22px;
+  background: linear-gradient(90deg, #facc15, #fef08a);
+  border-color: #fef08a;
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.75);
+}
+
+.temple-action-dock {
+  background: linear-gradient(180deg, rgba(10, 14, 26, 0.55) 0%, rgba(8, 11, 20, 0.92) 42%);
+  border-top: 1px solid rgba(212, 163, 56, 0.32);
+  backdrop-filter: blur(6px);
+  padding: 8px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* ==================== SLEEK METALLIC PANELS & BUTTONS (INTACT 360° BORDERS) ==================== */
 .fm-window {
-  background: linear-gradient(180deg, rgba(54, 41, 29, 0.96) 0%, rgba(36, 27, 19, 0.98) 100%);
-  border: 2px solid var(--gold-mid);
+  background: linear-gradient(180deg, rgba(16, 21, 34, 0.86) 0%, rgba(10, 13, 22, 0.93) 100%);
+  border: 1px solid rgba(212, 163, 56, 0.46);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
   box-shadow:
-    inset 0 0 0 1px #2d1f0d,
-    inset 0 0 0 2px rgba(253, 224, 71, 0.22),
-    0 4px 14px rgba(0, 0, 0, 0.75);
-  clip-path: polygon(
-    6px 0%, calc(100% - 6px) 0%,
-    100% 6px, 100% calc(100% - 6px),
-    calc(100% - 6px) 100%, 6px 100%,
-    0% calc(100% - 6px), 0% 6px
-  );
+    inset 0 1px 0 rgba(254, 240, 138, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.65);
 }
 
 .fm-window-lapis {
-  background: linear-gradient(180deg, rgba(29, 46, 82, 0.96) 0%, rgba(19, 31, 58, 0.98) 100%);
-  border: 2px solid var(--gold-mid);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.09) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(18, 31, 56, 0.88) 0%, rgba(10, 17, 34, 0.94) 100%);
+  border: 1px solid rgba(212, 163, 56, 0.54);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
   box-shadow:
-    inset 0 0 0 1px #0a1020,
-    inset 0 0 0 2px rgba(125, 211, 252, 0.2),
-    0 4px 14px rgba(0, 0, 0, 0.8);
-  clip-path: polygon(
-    6px 0%, calc(100% - 6px) 0%,
-    100% 6px, 100% calc(100% - 6px),
-    calc(100% - 6px) 100%, 6px 100%,
-    0% calc(100% - 6px), 0% 6px
-  );
+    inset 0 1px 0 rgba(125, 211, 252, 0.16),
+    0 6px 18px rgba(0, 0, 0, 0.7);
 }
 
 .fm-btn {
-  background: linear-gradient(180deg, #3c2b18 0%, #24190d 100%);
-  border: 1.5px solid var(--gold-mid);
-  color: var(--text-parchment);
-  font-family: 'Cinzel', serif;
+  background: linear-gradient(180deg, rgba(30, 44, 72, 0.94) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border: 1px solid rgba(212, 163, 56, 0.48);
+  border-radius: 6px;
+  color: #f3ead8;
+  font-family: 'YGO Matrix SmallCaps', 'Exo 2', sans-serif;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   cursor: pointer;
-  transition: transform 0.1s ease, filter 0.15s ease;
-  border-radius: 8px;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.55);
 }
-.fm-btn:active { transform: scale(0.96); }
-.fm-btn:disabled { opacity: 0.42; pointer-events: none; }
+.fm-btn:hover { border-color: rgba(253, 224, 71, 0.72); }
+.fm-btn:active { transform: translateY(1px) scale(0.98); }
+.fm-btn:disabled { opacity: 0.36; pointer-events: none; }
 
 .fm-btn-gold {
-  background: linear-gradient(180deg, #facc15 0%, #b45309 100%);
-  border: 1.5px solid #fef08a;
-  color: #160d03;
-  font-family: 'Cinzel', serif;
+  background: linear-gradient(180deg, #fae078 0%, #d49b27 54%, #9c6812 100%);
+  border: 1px solid #fef3c7;
+  border-radius: 6px;
+  color: #180e03;
+  font-family: 'YGO Matrix SmallCaps', 'Exo 2', sans-serif;
   font-weight: 900;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
-  border-radius: 8px;
+  transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(92, 52, 4, 0.45),
+    0 3px 14px rgba(212, 163, 56, 0.36);
 }
-.fm-btn-gold:active { transform: scale(0.96); }
-.fm-btn-gold:disabled { opacity: 0.4; pointer-events: none; }
+.fm-btn-gold:active { transform: translateY(1px) scale(0.98); filter: brightness(1.06); }
+.fm-btn-gold:disabled { opacity: 0.36; pointer-events: none; }
 
 .fm-btn-crimson {
-  background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
-  border: 1.5px solid #fca5a5;
-  color: #fef2f2;
-  font-family: 'Cinzel', serif;
+  background: linear-gradient(180deg, #b91c1c 0%, #6b1111 100%);
+  border: 1px solid rgba(252, 165, 165, 0.65);
+  border-radius: 6px;
+  color: #fff5f5;
+  font-family: 'YGO Matrix SmallCaps', 'Exo 2', sans-serif;
   font-weight: 800;
+  letter-spacing: 0.05em;
   cursor: pointer;
-  border-radius: 8px;
+  transition: transform 0.1s ease, filter 0.15s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 0 rgba(40, 4, 4, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.6);
 }
+.fm-btn-crimson:active { transform: translateY(1px) scale(0.98); }
 
 /* ==================== TOP HUD & DROPDOWN MENU ==================== */
 #top-hud {
   flex: 0 0 auto;
   padding: 6px 10px;
-  background: linear-gradient(180deg, #35271a 0%, #241a11 100%);
-  border-bottom: 2px solid var(--gold-mid);
+  background:
+    linear-gradient(90deg, rgba(212, 163, 56, 0.07) 0%, transparent 45%, rgba(212, 163, 56, 0.07) 100%),
+    linear-gradient(180deg, rgba(16, 22, 36, 0.96) 0%, rgba(10, 14, 24, 0.98) 100%);
+  border-bottom: 1.5px solid rgba(212, 163, 56, 0.72);
+  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -145,11 +304,11 @@ html, body {
 
 .hud-pill {
   height: 30px;
-  background: linear-gradient(180deg, rgba(54, 41, 29, 0.96) 0%, rgba(36, 27, 19, 0.98) 100%);
-  border: 1.5px solid var(--gold-mid);
-  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(23, 34, 58, 0.94) 0%, rgba(12, 18, 32, 0.98) 100%);
+  border: 1px solid rgba(212, 163, 56, 0.56);
+  border-radius: 6px;
   box-shadow:
-    inset 0 0 0 1px rgba(253, 224, 71, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 2px 8px rgba(0, 0, 0, 0.6);
   padding: 0 7px;
   display: inline-flex;
@@ -164,11 +323,11 @@ html, body {
   width: 30px;
   height: 30px;
   padding: 0;
-  border-radius: 7px;
-  border: 1.5px solid var(--gold-mid);
-  background: linear-gradient(180deg, rgba(54, 41, 29, 0.96) 0%, rgba(36, 27, 19, 0.98) 100%);
+  border-radius: 6px;
+  border: 1px solid rgba(212, 163, 56, 0.56);
+  background: linear-gradient(180deg, rgba(23, 34, 58, 0.94) 0%, rgba(12, 18, 32, 0.98) 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(253, 224, 71, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 2px 8px rgba(0, 0, 0, 0.6);
   color: var(--gold-bright);
   display: inline-flex;
@@ -193,14 +352,14 @@ html, body {
 }
 
 .screen-help-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--gold-mid);
-  background: linear-gradient(180deg, rgba(33, 52, 89, 0.95) 0%, rgba(18, 30, 54, 0.98) 100%);
+  border-radius: 6px;
+  border: 1px solid rgba(212, 163, 56, 0.62);
+  background: linear-gradient(180deg, rgba(24, 38, 66, 0.94) 0%, rgba(12, 20, 38, 0.98) 100%);
   color: var(--gold-bright);
-  font-family: 'Cinzel', serif;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-size: 11px;
   font-weight: 900;
   line-height: 1;
@@ -239,7 +398,7 @@ html, body {
   border: 1px solid rgba(156, 114, 36, 0.35);
   border-radius: 6px;
   color: var(--text-parchment);
-  font-family: 'Cinzel', serif;
+  font-family: 'Marcellus', Georgia, serif;
   font-size: 11px;
   font-weight: 700;
   text-align: left;
@@ -272,11 +431,14 @@ html, body {
 }
 
 #bottom-nav {
-  flex: 0 0 56px;
+  flex: 0 0 58px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: linear-gradient(180deg, #2f2217 0%, #1e150e 100%);
-  border-top: 2px solid var(--gold-mid);
+  background:
+    linear-gradient(90deg, rgba(212, 163, 56, 0.06) 0%, transparent 50%, rgba(212, 163, 56, 0.06) 100%),
+    linear-gradient(180deg, rgba(16, 22, 36, 0.97) 0%, rgba(9, 13, 22, 0.99) 100%);
+  border-top: 1.5px solid rgba(212, 163, 56, 0.72);
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.8);
   z-index: 40;
 }
 
@@ -286,16 +448,61 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   background: transparent;
   border: none;
-  border-right: 1px solid rgba(156, 114, 36, 0.25);
+  border-right: 1px solid rgba(156, 114, 36, 0.22);
   color: var(--text-muted);
-  font-family: 'Cinzel', serif;
-  font-size: 9.5px;
+  font-family: 'YGO Matrix SmallCaps', 'Marcellus', Georgia, serif;
+  font-size: 10.5px;
   font-weight: 700;
+  letter-spacing: 0.06em;
   cursor: pointer;
   padding: 2px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.nav-tab.active svg {
+  filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.75));
+}
+
+.ygo-logo-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.55));
+}
+
+.ygo-hud-pill-icon {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+}
+
+.ygo-hud-btn-icon {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85));
+}
+
+.ygo-nav-icon {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  display: block;
+  opacity: 0.72;
+  filter: saturate(0.82) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+  transition: transform 0.16s ease, opacity 0.16s ease, filter 0.16s ease;
+}
+
+.nav-tab.active .ygo-nav-icon {
+  opacity: 1;
+  transform: translateY(-1px) scale(1.08);
+  filter: saturate(1.15) drop-shadow(0 0 8px rgba(253, 224, 71, 0.65));
 }
 
 .nav-reward-badge {

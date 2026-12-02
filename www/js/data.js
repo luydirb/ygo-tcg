@@ -1,12 +1,12 @@
 'use strict';
 
 const SETS_META = [
-  { code: 'LOB', name: 'Legend of Blue Eyes White Dragon', year: '2002', coverId: 89631139, packImg: 'assets/packs/LOB.jpg' },
-  { code: 'MRD', name: 'Metal Raiders', year: '2002', coverId: 70781052, packImg: 'assets/packs/MRD.jpg' },
-  { code: 'MRL', name: 'Spell Ruler', year: '2002', coverId: 64631466, packImg: 'assets/packs/MRL.jpg' },
-  { code: 'PSV', name: "Pharaoh's Servant", year: '2002', coverId: 77585513, packImg: 'assets/packs/PSV.jpg' },
-  { code: 'LON', name: 'Labyrinth of Nightmare', year: '2003', coverId: 31829185, packImg: 'assets/packs/LON.jpg' },
-  { code: 'IOC', name: 'Invasion of Chaos', year: '2004', coverId: 72989439, packImg: 'assets/packs/IOC.jpg' }
+  { code: 'LOB', name: 'Legend of Blue Eyes White Dragon', year: '2002', coverId: 89631139, packImg: 'assets/packs/LOB.jpg', glow: 'rgba(56, 189, 248, 0.52)' },
+  { code: 'MRD', name: 'Metal Raiders', year: '2002', coverId: 70781052, packImg: 'assets/packs/MRD.jpg', glow: 'rgba(148, 163, 184, 0.48)' },
+  { code: 'MRL', name: 'Spell Ruler', year: '2002', coverId: 64631466, packImg: 'assets/packs/MRL.jpg', glow: 'rgba(16, 185, 129, 0.50)' },
+  { code: 'PSV', name: "Pharaoh's Servant", year: '2002', coverId: 77585513, packImg: 'assets/packs/PSV.jpg', glow: 'rgba(239, 68, 68, 0.50)' },
+  { code: 'LON', name: 'Labyrinth of Nightmare', year: '2003', coverId: 31829185, packImg: 'assets/packs/LON.jpg', glow: 'rgba(168, 85, 247, 0.54)' },
+  { code: 'IOC', name: 'Invasion of Chaos', year: '2004', coverId: 72989439, packImg: 'assets/packs/IOC.jpg', glow: 'rgba(245, 158, 11, 0.52)' }
 ];
 
 const ICONIC_SPECIAL_IDS = new Set([
