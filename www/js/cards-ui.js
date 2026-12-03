@@ -53,7 +53,7 @@ function buildCardWidget(card, opts = {}) {
       `
       : '';
 
-  const imgSrc = `https://images.ygoprodeck.com/images/cards/${card.id}.jpg`;
+  const imgSrc = getCardFullUrl(card.id);
 
   return `
     <div class="card-unit-wrapper" style="width:100%; display:flex; flex-direction:column; align-items:center;">
@@ -294,7 +294,92 @@ function openCardInspection(cardId, variant) {
   if (!card) return;
   document.getElementById('inspect-card-stage').innerHTML = buildCardWidget(card, { variant });
   document.getElementById('inspect-card-name').textContent = `${card.name} (${formatCardCode(card.num, variant, card.set)})`;
-  document.getElementById('inspect-card-desc').textContent = card.desc || `${card.type} • ${card.set}`;
+  const duelFxText = typeof getDuelMonsterEffect === 'function' ? getDuelMonsterEffect(card) : '';
+  const baseDesc = card.desc || `${card.type} • ${card.set}`;
+  document.getElementById('inspect-card-desc').textContent = duelFxText
+    ? `⚡ EFEITO NO DUELO: ${duelFxText}\n\n${baseDesc}`
+    : baseDesc;
   document.getElementById('modal-card-inspect').classList.add('open');
   bindAllInteractiveCards();
+}
+
+const ANIME_ATTR_META = {
+  DARK:  { kanji: '闇', bg: '#6b21a8' },
+  LIGHT: { kanji: '光', bg: '#ca8a04' },
+  FIRE:  { kanji: '炎', bg: '#dc2626' },
+  WATER: { kanji: '水', bg: '#0284c7' },
+  EARTH: { kanji: '地', bg: '#92400e' },
+  WIND:  { kanji: '風', bg: '#16a34a' }
+};
+
+function buildAnimeCardHtml(card, opts = {}) {
+  const {
+    mode = 'deck', // 'deck' | 'battle' | 'hand'
+    atkOverride = null,
+    defOverride = null,
+    isDef = false,
+    dpBadge = null,
+    countBadge = null,
+    extraClass = '',
+    extraAttrs = '',
+    extraStyle = ''
+  } = opts;
+
+  const cardType = String(card.type || '');
+  const isMon = cardType.includes('Monster');
+  let kindClass = 'k-normal';
+  if (cardType.includes('Spell')) kindClass = 'k-spell';
+  else if (cardType.includes('Trap')) kindClass = 'k-trap';
+  else if (cardType.includes('Fusion')) kindClass = 'k-fusion';
+  else if (cardType.includes('Ritual')) kindClass = 'k-ritual';
+  else if (cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Toon')) kindClass = 'k-effect';
+
+  const modeClass = mode === 'battle' ? 'is-battle' : mode === 'hand' ? 'is-hand' : '';
+  const defClass = isDef ? 'is-def' : '';
+  const hasFx = isMon && typeof getDuelMonsterEffect === 'function' && Boolean(getDuelMonsterEffect(card));
+
+  const atkVal = atkOverride !== null ? atkOverride : (Number(card.atk) || 0);
+  const defVal = defOverride !== null ? defOverride : (Number(card.def) || 0);
+  const starCount = isMon ? Math.max(1, Math.min(12, typeof getCardStarCost === 'function' ? getCardStarCost(card) : (Number(card.level) || 4))) : 0;
+  const attrKey = String(card.attribute || 'DARK').toUpperCase();
+  const attrMeta = ANIME_ATTR_META[attrKey] || ANIME_ATTR_META.DARK;
+
+  // Render exact official Yu-Gi-Oh! stars up to 8 (or compact star + number if >8 on small hand/battle)
+  let starsHtml = '';
+  if (isMon) {
+    if ((mode === 'hand' || mode === 'battle') && starCount > 7) {
+      starsHtml = `<img src="assets/icons/star.png" alt="★" class="ygo-star-icon" style="width:9px; height:9px;" draggable="false" /><span class="tabular" style="font-size:8px; font-weight:900; color:#160c02; margin-left:2px;">×${starCount}</span>`;
+    } else {
+      starsHtml = Array.from({ length: Math.min(starCount, 9) })
+        .map(() => `<img src="assets/icons/star.png" alt="★" class="ygo-star-icon" draggable="false" />`)
+        .join('');
+    }
+  }
+
+  const panelHtml = isMon
+    ? `
+      <div class="ygo-anime-meta">
+        <div class="ygo-star-row">${starsHtml}</div>
+        <span class="ygo-attr-orb" style="background:${attrMeta.bg};">${attrMeta.kanji}</span>
+      </div>
+      <div class="ygo-stat-boxes tabular">
+        <div class="ygo-stat-box">${atkVal}</div>
+        <div class="ygo-stat-box">${defVal}</div>
+      </div>
+    `
+    : `<div class="ygo-st-badge">${cardType.includes('Trap') ? '❖ ARMAD.' : '✦ MAGIA'}</div>`;
+
+  return `
+    <div class="ygo-anime-card ${kindClass} ${modeClass} ${defClass} ${extraClass}" ${extraAttrs} style="${extraStyle}">
+      <div class="ygo-anime-art">
+        <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" loading="lazy" draggable="false" />
+        ${dpBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; left:2px; background:rgba(14,23,42,0.92); border:1px solid #38bdf8; color:#7dd3fc; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${dpBadge}</span>` : ''}
+        ${countBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; right:2px; background:rgba(10,12,20,0.9); border:1px solid rgba(253,224,71,0.65); color:#fde047; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${countBadge}</span>` : ''}
+        ${hasFx ? `<span title="Monstro com Efeito Especial no Duelo" style="position:absolute; bottom:2px; right:2px; background:rgba(88,28,135,0.94); border:1px solid #e879f9; color:#f5d0fe; font-size:7px; font-weight:900; padding:0 3px; line-height:11px;">⚡FX</span>` : ''}
+      </div>
+      <div class="ygo-anime-panel">
+        ${panelHtml}
+      </div>
+    </div>
+  `;
 }

@@ -59,17 +59,29 @@ function updateHUD() {
   updateTrophiesNotifications();
 }
 
+let currentMainScreen = 'temple';
+let previousMainScreen = 'temple';
+
 function switchMainScreen(screenKey) {
+  let targetScreen = screenKey;
+  if ((targetScreen === 'deck' || targetScreen === 'trophies') && targetScreen === currentMainScreen) {
+    targetScreen = (previousMainScreen && previousMainScreen !== targetScreen) ? previousMainScreen : 'temple';
+  }
+  if (targetScreen !== 'deck' && targetScreen !== 'trophies') {
+    previousMainScreen = targetScreen;
+  }
+  currentMainScreen = targetScreen;
+
   document.querySelectorAll('.nav-tab, .hud-icon-btn[data-nav]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.nav === screenKey);
+    btn.classList.toggle('active', btn.dataset.nav === targetScreen);
   });
   document.querySelectorAll('.screen-view').forEach(sec => {
-    sec.classList.toggle('active', sec.id === `view-${screenKey}`);
+    sec.classList.toggle('active', sec.id === `view-${targetScreen}`);
   });
 
-  if (screenKey === 'collection') renderCollection();
-  if (screenKey === 'shop') renderShop();
-  if (screenKey === 'arena') {
+  if (targetScreen === 'collection') renderCollection();
+  if (targetScreen === 'shop') renderShop();
+  if (targetScreen === 'arena') {
     if (duel) {
       document.getElementById('arena-energy-bar').style.display = 'none';
       document.getElementById('arena-panel-campaign').style.display = 'none';
@@ -82,8 +94,8 @@ function switchMainScreen(screenKey) {
       renderArenaHub();
     }
   }
-  if (screenKey === 'deck') renderDeckBuilder();
-  if (screenKey === 'trophies') renderTrophies();
+  if (targetScreen === 'deck') renderDeckBuilder();
+  if (targetScreen === 'trophies') renderTrophies();
 }
 
 function renderTemple() {
@@ -96,7 +108,7 @@ function renderTemple() {
   }
   const dynArt = document.getElementById('temple-dynamic-art');
   if (dynArt && setMeta.coverId) {
-    dynArt.style.backgroundImage = `url('https://images.ygoprodeck.com/images/cards_cropped/${setMeta.coverId}.jpg')`;
+    dynArt.style.backgroundImage = `url('${getCardArtUrl(setMeta.coverId)}')`;
   }
   const packUrl = setMeta.packImg || `assets/packs/${setMeta.code}.jpg`;
   const coverEl = document.getElementById('booster-cover-art');
@@ -317,7 +329,7 @@ function renderFusionLab() {
     bannerEl.style.display = 'flex';
     bannerEl.innerHTML = `
       <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-        <img src="https://images.ygoprodeck.com/images/cards_cropped/${resCard.id}.jpg" alt="" style="width:40px; height:40px; object-fit:cover; border:1.5px solid var(--gold-bright); flex-shrink:0;" />
+        <img src="${getCardArtUrl(resCard.id)}" alt="" style="width:40px; height:40px; object-fit:cover; border:1.5px solid var(--gold-bright); flex-shrink:0;" />
         <div style="min-width:0;">
           <div class="font-cinzel" style="font-size:10px; font-weight:900; color:#4ade80;">FUSÃO CONCLUÍDA!</div>
           <div style="font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(resCard.name)}</div>
@@ -354,7 +366,7 @@ function renderFusionLab() {
     return `
       <div class="${selCnt > 0 ? 'fm-window-lapis' : 'fm-window'}" style="min-width:0; width:100%; overflow:hidden; padding:5px; display:flex; flex-direction:column; align-items:center; gap:4px; ${selCnt > 0 ? 'border-color:#fde047;' : ''}">
         <div style="position:relative; width:100%; aspect-ratio:1/1; overflow:hidden; border:1px solid var(--gold-mid); background:#070b14;">
-          <img src="https://images.ygoprodeck.com/images/cards_cropped/${card.id}.jpg" alt="${escapeHtml(card.name)}" loading="lazy" style="display:block; width:100%; height:100%; object-fit:cover;" />
+          <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" loading="lazy" style="display:block; width:100%; height:100%; object-fit:cover;" />
           <span class="tabular" style="position:absolute; top:2px; right:2px; background:rgba(10,7,4,0.9); border:1px solid var(--gold-mid); color:var(--gold-bright); font-size:9px; font-weight:800; padding:0 4px;">x${ownedCnt}</span>
         </div>
         <div style="width:100%; min-width:0; font-size:9.5px; font-weight:700; color:#fff; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -483,7 +495,7 @@ function renderShop() {
     for (const c of cardPool) {
       if (c.rarity !== 'Comum') continue;
       if (setF !== 'ALL' && c.set !== setF) continue;
-      if (searchQ && !String(c.name || '').toLowerCase().includes(searchQ)) continue;
+      if (searchQ && !`${c.name || ''} ${c.nameEn || ''}`.toLowerCase().includes(searchQ)) continue;
       if (setF === 'ALL' && seenIds.has(c.id)) continue;
       seenIds.add(c.id);
       filtered.push(c);
@@ -546,7 +558,7 @@ function renderShop() {
     listEl.innerHTML = dups.map(d => `
       <div class="fm-window" style="padding:6px 8px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div style="display:flex; align-items:center; gap:7px; min-width:0;">
-          <img src="https://images.ygoprodeck.com/images/cards_cropped/${d.card.id}.jpg" alt="" style="width:36px; height:36px; object-fit:cover; border:1px solid var(--gold-mid); flex-shrink:0;" />
+          <img src="${getCardArtUrl(d.card.id)}" alt="" style="width:36px; height:36px; object-fit:cover; border:1px solid var(--gold-mid); flex-shrink:0;" />
           <div style="min-width:0;">
             <div style="font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(d.card.name)}</div>
             <div class="tabular" style="font-size:10px; color:var(--text-muted);">
@@ -658,9 +670,11 @@ function renderDeckBuilder() {
   } else {
     currentEl.innerHTML = deckIds.map((cid, idx) => {
       const card = cardPool.find(c => c.id === cid) || FALLBACK_CARDS[0];
+      const hasFx = typeof getDuelMonsterEffect === 'function' && Boolean(getDuelMonsterEffect(card));
       return `
-        <div class="deck-remove-btn" data-deck-remove-idx="${idx}" style="flex:0 0 44px; position:relative; border:1px solid var(--gold-bright); background:#0b0805; cursor:pointer;">
-          <img src="https://images.ygoprodeck.com/images/cards_cropped/${card.id}.jpg" alt="" style="width:42px; height:42px; object-fit:cover; display:block;" />
+        <div class="deck-remove-btn" data-deck-remove-idx="${idx}" data-card-id="${card.id}" style="flex:0 0 44px; position:relative; border:1px solid var(--gold-bright); background:#0b0805; cursor:pointer;">
+          ${hasFx ? `<span style="position:absolute; top:1px; left:1px; z-index:4; padding:0 2px; font-size:7px; font-weight:900; background:rgba(88,28,135,0.92); color:#f5d0fe; border:1px solid #e879f9; line-height:10px; pointer-events:none;">⚡</span>` : ''}
+          <img src="${getCardArtUrl(card.id)}" alt="" style="width:42px; height:42px; object-fit:cover; display:block;" />
           <div style="font-size:7.5px; font-weight:800; color:#fca5a5; text-align:center; background:#190c0c; line-height:11px;">- REM</div>
         </div>
       `;
@@ -702,7 +716,7 @@ function renderDeckBuilder() {
   for (const c of cardPool) {
     if (!c || seenIds.has(c.id)) continue;
     if ((state.owned[c.id] || 0) <= 0) continue;
-    if (searchQ && !String(c.name || '').toLowerCase().includes(searchQ)) continue;
+    if (searchQ && !`${c.name || ''} ${c.nameEn || ''}`.toLowerCase().includes(searchQ)) continue;
     const cardType = String(c.type || '');
     const isMon = cardType.includes('Monster');
     if (filterType === 'MONSTER' && !isMon) continue;
@@ -750,20 +764,14 @@ function renderDeckBuilder() {
     const defVal = Number(card.def) || 0;
     const lvlVal = Number(card.level) || 0;
     const pwrVal = getCardPower(card);
-    return `
-      <div class="deck-pool-card deck-add-btn" data-deck-add-id="${card.id}" style="cursor:${canAdd ? 'pointer' : 'not-allowed'}; opacity:${canAdd ? '1' : '0.55'};">
-        <div style="position:relative; width:100%; height:72px; flex-shrink:0; overflow:hidden; border-radius:4px; border:1px solid var(--gold-mid); background:#0d0a07;">
-          <img src="https://images.ygoprodeck.com/images/cards_cropped/${card.id}.jpg" alt="" loading="lazy" style="width:100%; height:100%; object-fit:cover; display:block;" />
-          <span class="tabular" style="position:absolute; top:2px; right:2px; background:rgba(10,7,4,0.9); border:1px solid var(--gold-mid); border-radius:3px; color:var(--gold-bright); font-size:8px; font-weight:800; padding:0 3px;">${inDeck}/${maxCanUse}</span>
-          <span class="tabular" style="position:absolute; top:2px; left:2px; background:rgba(14,23,42,0.9); border:1px solid #38bdf8; border-radius:3px; color:#7dd3fc; font-size:7.5px; font-weight:800; padding:0 3px;">${pwrVal}</span>
-          ${isMon ? `<span class="tabular" style="position:absolute; bottom:2px; left:2px; background:rgba(10,7,4,0.88); border-radius:3px; color:#fde047; font-size:8px; font-weight:800; padding:0 3px;">★${lvlVal}</span>` : ''}
-        </div>
-        <div style="width:100%; font-size:8.5px; font-weight:700; line-height:1.15; color:#fff; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(card.name)}</div>
-        <div class="tabular" style="width:100%; text-align:center; font-size:8px; font-weight:800; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:${isMon ? '#fde047' : '#7dd3fc'};">
-          ${isMon ? `${atkVal} / ${defVal}` : (cardType.includes('Trap') ? 'ARMADILHA' : 'MAGIA')}
-        </div>
-      </div>
-    `;
+    return buildAnimeCardHtml(card, {
+      mode: 'deck',
+      dpBadge: pwrVal,
+      countBadge: `${inDeck}/${maxCanUse}`,
+      extraClass: 'deck-add-btn',
+      extraAttrs: `data-deck-add-id="${card.id}"`,
+      extraStyle: `cursor:${canAdd ? 'pointer' : 'not-allowed'}; opacity:${canAdd ? '1' : '0.5'};`
+    });
   }).join('');
   poolEl.scrollTop = prevScrollTop;
 }
@@ -1138,7 +1146,7 @@ function loadNextQuizQuestion() {
   const target = choices[Math.floor(Math.random() * choices.length)];
   currentQuizAnswerId = target.id;
 
-  document.getElementById('quiz-card-img').src = `https://images.ygoprodeck.com/images/cards_cropped/${target.id}.jpg`;
+  document.getElementById('quiz-card-img').src = getCardArtUrl(target.id);
   document.getElementById('quiz-options-grid').innerHTML = choices.map(ch => `
     <button type="button" class="fm-btn quiz-choice-btn" data-choice-id="${ch.id}" style="padding:9px 6px; font-size:11px; line-height:1.2; min-height:44px;">
       ${escapeHtml(ch.name)}
@@ -1427,7 +1435,7 @@ function renderTrophies() {
         if (hasOne) ownedInDeck++;
         return `
           <div class="deck-mini-card ${hasOne ? 'owned' : 'missing'}" data-inspect-deck-card="${card.id}">
-            <img src="https://images.ygoprodeck.com/images/cards_cropped/${card.id}.jpg" alt="${escapeHtml(req.name)}" style="width:36px; height:36px; max-width:100%; object-fit:cover; display:block; border:1px solid ${hasOne ? 'var(--gold-mid)' : 'rgba(156,114,36,0.2)'};" />
+            <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(req.name)}" style="width:36px; height:36px; max-width:100%; object-fit:cover; display:block; border:1px solid ${hasOne ? 'var(--gold-mid)' : 'rgba(156,114,36,0.2)'};" />
             <div style="font-size:6.8px; font-weight:700; line-height:1.1; color:${hasOne ? '#fef08a' : 'var(--text-muted)'}; width:100%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">
               ${escapeHtml(req.name)}
             </div>

@@ -27,7 +27,85 @@ const SCREEN_HELP_CONTENT = {
   }
 };
 
+let lastHandTapIdx = null;
+let lastHandTapAt = 0;
+let suppressNextDuelClick = false;
+let duelLongPressTimer = null;
+let duelLongPressStart = null;
+
+function resolveDuelCardFromTarget(target) {
+  if (!target) return null;
+  if (target.closest('.pos-toggle-btn')) return null;
+
+  // Deck Builder cards (pool & active deck strip)
+  const deckAddEl = target.closest('.deck-add-btn[data-deck-add-id]');
+  if (deckAddEl) {
+    const cid = Number(deckAddEl.dataset.deckAddId);
+    return cardPool.find(c => c.id === cid) || null;
+  }
+  const deckRemEl = target.closest('.deck-remove-btn[data-card-id]');
+  if (deckRemEl) {
+    const cid = Number(deckRemEl.dataset.cardId);
+    return cardPool.find(c => c.id === cid) || null;
+  }
+
+  if (!duel) return null;
+  const handEl = target.closest('[data-hand-idx]');
+  if (handEl) {
+    const idx = Number(handEl.dataset.handIdx);
+    return duel.plrHand[idx] || null;
+  }
+  const slotEl = target.closest('[data-slot-zone]');
+  if (slotEl) {
+    const zone = slotEl.dataset.slotZone;
+    const idx = Number(slotEl.dataset.slotIdx);
+    if (zone === 'plr-mon' && duel.plrMon[idx]) return duel.plrMon[idx].card;
+    if (zone === 'opp-mon' && duel.oppMon[idx]) return duel.oppMon[idx].card;
+    if (zone === 'plr-st' && duel.plrST[idx]) return duel.plrST[idx].card;
+  }
+  return null;
+}
+
+document.addEventListener('pointerdown', (e) => {
+  const card = resolveDuelCardFromTarget(e.target);
+  if (!card) return;
+  clearTimeout(duelLongPressTimer);
+  duelLongPressStart = { x: e.clientX, y: e.clientY };
+  duelLongPressTimer = setTimeout(() => {
+    duelLongPressTimer = null;
+    suppressNextDuelClick = true;
+    openCardInspection(card.id, 'normal');
+  }, 420);
+});
+
+document.addEventListener('pointermove', (e) => {
+  if (!duelLongPressTimer || !duelLongPressStart) return;
+  if (Math.hypot(e.clientX - duelLongPressStart.x, e.clientY - duelLongPressStart.y) > 10) {
+    clearTimeout(duelLongPressTimer);
+    duelLongPressTimer = null;
+  }
+});
+
+['pointerup', 'pointercancel', 'pointerleave'].forEach(evName => {
+  document.addEventListener(evName, () => {
+    if (duelLongPressTimer) {
+      clearTimeout(duelLongPressTimer);
+      duelLongPressTimer = null;
+    }
+  });
+});
+
+document.addEventListener('contextmenu', (e) => {
+  if (resolveDuelCardFromTarget(e.target)) {
+    e.preventDefault();
+  }
+});
+
 document.addEventListener('click', (e) => {
+  if (suppressNextDuelClick) {
+    suppressNextDuelClick = false;
+    return;
+  }
   const helpBtn = e.target.closest('.screen-help-btn');
   if (helpBtn) {
     const info = SCREEN_HELP_CONTENT[helpBtn.dataset.helpScreen];
@@ -229,9 +307,26 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (suppressNextDuelClick) {
+    suppressNextDuelClick = false;
+    return;
+  }
+
   const handEl = e.target.closest('[data-hand-idx]');
   if (handEl && duel && duel.isPlayerTurn) {
     const idx = Number(handEl.dataset.handIdx);
+    const now = Date.now();
+    if (lastHandTapIdx === idx && (now - lastHandTapAt) < 420) {
+      // Double-tap on a hand card: quick play to field (ATK / Activate Spell / Set Trap)
+      lastHandTapIdx = null;
+      lastHandTapAt = 0;
+      duel.selectedHandIdx = idx;
+      duel.attackerSlotIdx = null;
+      playerPlaySelectedCard('ATK');
+      return;
+    }
+    lastHandTapIdx = idx;
+    lastHandTapAt = now;
     duel.selectedHandIdx = duel.selectedHandIdx === idx ? null : idx;
     duel.attackerSlotIdx = null;
     renderDuelBoard();
@@ -255,7 +350,7 @@ document.addEventListener('click', (e) => {
   if (posToggle && duel && duel.isPlayerTurn && !duel.pendingTribute) {
     const idx = Number(posToggle.dataset.togglePosIdx);
     const mon = duel.plrMon[idx];
-    if (mon && !mon.changedPos && !mon.attacked) {
+    if (mon && !mon.changedPos && (duel.turn === 1 || !mon.attacked)) {
       mon.pos = mon.pos === 'ATK' ? 'DEF' : 'ATK';
       mon.changedPos = true;
       if (duel.attackerSlotIdx === idx) duel.attackerSlotIdx = null;
@@ -614,6 +709,14 @@ document.getElementById('deck-builder-def').addEventListener('change', renderDec
 document.getElementById('btn-duel-summon-atk').addEventListener('click', () => playerPlaySelectedCard('ATK'));
 document.getElementById('btn-duel-summon-def').addEventListener('click', () => playerPlaySelectedCard('DEF'));
 document.getElementById('btn-duel-discard').addEventListener('click', playerDiscardSelectedCard);
+const cancelSelBtn = document.getElementById('btn-duel-cancel-sel');
+if (cancelSelBtn) {
+  cancelSelBtn.addEventListener('click', () => {
+    if (!duel) return;
+    duel.selectedHandIdx = null;
+    renderDuelBoard();
+  });
+}
 document.getElementById('btn-duel-battle').addEventListener('click', () => {
   if (!duel || !duel.isPlayerTurn) return;
   if (duel.pendingTribute) {

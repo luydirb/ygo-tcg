@@ -767,3 +767,174 @@ html, body {
   gap: 7px;
   align-content: start;
 }
+
+/* ==================== 4KIDS ANIME-STYLE CARDS (DECK BUILDER & BATTLE) ==================== */
+.ygo-anime-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 0.68;
+  display: flex;
+  flex-direction: column;
+  background: #1c202c;
+  border: 2px solid #7d8699;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.16s ease, filter 0.12s ease, box-shadow 0.14s ease;
+}
+.ygo-anime-card:active { transform: scale(0.97); }
+
+.ygo-anime-art {
+  position: relative;
+  flex: 1 1 68%;
+  min-height: 0;
+  border: 1.5px solid #596275;
+  border-bottom: 1.5px solid #2b3140;
+  background: #090e1c;
+  overflow: hidden;
+}
+.ygo-anime-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ygo-anime-panel {
+  flex: 0 0 32%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 3px 3px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+.ygo-anime-card.k-normal .ygo-anime-panel {
+  background: linear-gradient(180deg, #cdb64e 0%, #a38c2c 100%);
+}
+.ygo-anime-card.k-effect .ygo-anime-panel {
+  background: linear-gradient(180deg, #cf7432 0%, #994715 100%);
+}
+.ygo-anime-card.k-fusion .ygo-anime-panel {
+  background: linear-gradient(180deg, #8f5dc2 0%, #5b3186 100%);
+}
+.ygo-anime-card.k-ritual .ygo-anime-panel {
+  background: linear-gradient(180deg, #4e80cc 0%, #2a4f8e 100%);
+}
+.ygo-anime-card.k-spell .ygo-anime-panel {
+  background: linear-gradient(180deg, #1b9e79 0%, #0d634b 100%);
+  justify-content: center;
+  align-items: center;
+}
+.ygo-anime-card.k-trap .ygo-anime-panel {
+  background: linear-gradient(180deg, #bc3e80 0%, #7a1c4e 100%);
+  justify-content: center;
+  align-items: center;
+}
+
+.ygo-anime-meta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 15px;
+  min-height: 13px;
+}
+.ygo-star-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5px;
+  max-width: 100%;
+  overflow: hidden;
+}
+.ygo-star-icon {
+  width: 7.5px;
+  height: 7.5px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+.ygo-attr-orb {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 7.5px;
+  font-weight: 900;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  line-height: 1;
+}
+.ygo-stat-boxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+.ygo-stat-box {
+  background: linear-gradient(180deg, #faf3df 0%, #e7d9b5 100%);
+  border: 1.5px solid #9a5a1a;
+  box-shadow: inset 0 0 0 1px #d6a452, 0 1px 2px rgba(0, 0, 0, 0.55);
+  color: #0b0a08;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 900;
+  font-size: 9.5px;
+  line-height: 1.18;
+  text-align: center;
+  padding: 0.5px 0;
+  letter-spacing: -0.03em;
+}
+.ygo-st-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #faf3df 0%, #e7d9b5 100%);
+  border: 1.5px solid #9a5a1a;
+  padding: 1px 5px;
+  color: #160c02;
+  font-family: Georgia, serif;
+  font-weight: 900;
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* Compact adjustments for battle field & hand */
+.ygo-anime-card.is-battle {
+  height: min(94cqh, 94cqw);
+  width: calc(min(94cqh, 94cqw) * 0.68);
+  aspect-ratio: 0.68;
+  border-width: 1.5px;
+  flex-shrink: 0;
+}
+.ygo-anime-card.is-battle.is-def {
+  transform: rotate(90deg);
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.65), 0 3px 10px rgba(0, 0, 0, 0.8);
+}
+.ygo-anime-card.is-battle .ygo-anime-meta { padding: 0 12px; min-height: 11px; }
+.ygo-anime-card.is-battle .ygo-star-icon { width: 6px; height: 6px; }
+.ygo-anime-card.is-battle .ygo-attr-orb { width: 11px; height: 11px; font-size: 6.5px; }
+.ygo-anime-card.is-battle .ygo-stat-box { font-size: 8.2px; border-width: 1px; }
+.ygo-anime-card.is-battle .ygo-anime-panel { padding: 1.5px 2px 2px; }
+.ygo-anime-card.is-battle .ygo-st-badge { font-size: 7.5px; padding: 1px 4px; border-width: 1px; }
+
+.ygo-anime-card.is-hand {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-width: 1.5px;
+}
+.ygo-anime-card.is-hand .ygo-anime-meta { padding: 0 11px; min-height: 10px; }
+.ygo-anime-card.is-hand .ygo-star-icon { width: 5.5px; height: 5.5px; }
+.ygo-anime-card.is-hand .ygo-attr-orb { width: 10px; height: 10px; font-size: 6px; }
+.ygo-anime-card.is-hand .ygo-stat-box { font-size: 8px; border-width: 1px; }
+.ygo-anime-card.is-hand .ygo-anime-panel { padding: 1.5px 2px 2px; }
+.ygo-anime-card.is-hand .ygo-st-badge { font-size: 7px; padding: 1px 3px; border-width: 1px; }

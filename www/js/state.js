@@ -258,7 +258,7 @@ function showFmDialog(title, message, opts = {}) {
   const dropBox = document.getElementById('dialog-drop-box');
   if (opts.dropCard) {
     dropBox.style.display = 'flex';
-    document.getElementById('dialog-drop-img').src = `https://images.ygoprodeck.com/images/cards_cropped/${opts.dropCard.id}.jpg`;
+    document.getElementById('dialog-drop-img').src = getCardArtUrl(opts.dropCard.id);
     document.getElementById('dialog-drop-name').textContent = opts.dropCard.name;
     document.getElementById('dialog-drop-sub').textContent = `${formatCardNum(opts.dropCard.num, opts.dropCard.set)} • ${opts.dropCard.rarity}`;
   } else {
@@ -343,13 +343,15 @@ function getCardPower(card) {
   if (!card) return 100;
   const typeStr = String(card.type || '');
   if (typeStr.includes('Monster')) {
+    if (card.id === 33396948) return 500; // Exodia, o Proibido (Cabeça)
+    if (card.id === 7902349 || card.id === 70903634 || card.id === 44519536 || card.id === 8124921) return 450; // Membros do Exodia (Kit total = 2.300 DP)
     if (card.id === 64631466 || card.id === 63519819) return 400; // Relinquished / Thousand-Eyes
     const atk = Number(card.atk) || 0;
     const def = Number(card.def) || 0;
     return Math.max(50, Math.round((atk + def) / 10));
   }
-  const name = String(card.name || '');
-  if (POWER_STAPLE_KEYWORDS.some(kw => name.includes(kw))) return 350;
+  const nameAll = `${card.name || ''} ${card.nameEn || ''}`;
+  if (POWER_STAPLE_KEYWORDS.some(kw => nameAll.includes(kw))) return 350;
   return 200;
 }
 

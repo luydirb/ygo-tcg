@@ -18,14 +18,14 @@ const ICONIC_SPECIAL_IDS = new Set([
   72989439, 82301904, 40737112
 ]);
 
-// As 3 cartas mais populares de cada coleção recebem variação Gold 24K (#XXXG)
+// As 3 cartas mais populares de cada coleção recebem variação Gold 24K (#XXXG) — SOMENTE MONSTROS
 const GOLD_TOP3_BY_SET = {
-  LOB: [89631139, 46986414, 74677422], // Blue-Eyes White Dragon, Dark Magician, Red-Eyes B. Dragon
-  MRD: [70781052, 44095762, 71625222], // Summoned Skull, Mirror Force, Time Wizard
-  MRL: [64631466, 53183600, 5318639],  // Relinquished, Blue-Eyes Toon Dragon, Mystical Space Typhoon
-  PSV: [77585513, 78193831, 63519819], // Jinzo, Buster Blader, Thousand-Eyes Restrict
-  LON: [31829185, 69140098, 53582587], // Dark Necrofear, Gemini Elf, Torrential Tribute
-  IOC: [72989439, 82301904, 40737112]  // Black Luster Soldier, Chaos Emperor Dragon, Dark Magician of Chaos
+  LOB: [89631139, 46986414, 74677422], // Dragão Branco de Olhos Azuis, Mago Negro, Dragão Negro de Olhos Vermelhos
+  MRD: [70781052, 11901678, 71625222], // Caveira Invocada, Dragão Caveira Negro, Mago do Tempo
+  MRL: [64631466, 53183600, 66516792], // Renunciado, Dragão Toon de Olhos Azuis, Dragão-Serpente da Noite
+  PSV: [77585513, 78193831, 63519819], // Jinzo, Blader Notável, Restrição dos Mil Olhos
+  LON: [31829185, 69140098, 49064413], // Necrofear das Trevas, Elfas Gêmeas, Demônio Mascarado
+  IOC: [72989439, 82301904, 40737112]  // Soldado do Lustro Negro, Dragão Imperador do Caos, Mago Negro do Caos
 };
 
 const RARITY_CONFIG = {
@@ -314,16 +314,22 @@ const PRESTIGE_MILESTONES = [
 ];
 
 const CAMPAIGN_BOSSES = [
-  { id: 0, name: 'Simon Muran', title: 'Guardião do Palácio', reward: 180, lp: 3000, maxDeckPower: 3800, portrait: 'assets/bosses/boss_0.png', aceIds: [91152256, 5053103, 19523799] },
-  { id: 1, name: 'Rex & Weevil', title: 'Duelistas da Floresta', reward: 240, lp: 3500, maxDeckPower: 4300, portrait: 'assets/bosses/boss_1.png', aceIds: [5053103, 28279543, 4206964] },
-  { id: 2, name: 'Mai & Keith', title: 'Mestres da Arena', reward: 320, lp: 4000, maxDeckPower: 4800, portrait: 'assets/bosses/boss_2.png', aceIds: [6368038, 70781052, 5318639] },
-  { id: 3, name: 'Shadi & Bakura', title: 'Portadores das Relíquias', reward: 400, lp: 4000, maxDeckPower: 5400, portrait: 'assets/bosses/boss_3.png', aceIds: [64631466, 31829185, 4031928] },
-  { id: 4, name: 'Isis & Priest Seto', title: 'Sacerdotes Reais', reward: 500, lp: 4500, maxDeckPower: 6000, portrait: 'assets/bosses/boss_4.png', aceIds: [46986414, 78193831, 44095762] },
-  { id: 5, name: 'Mago da Floresta & Oceano', title: 'Alta Ordem I', reward: 620, lp: 4500, maxDeckPower: 6600, portrait: 'assets/bosses/boss_5.png', aceIds: [69140098, 53582587, 56747793] },
-  { id: 6, name: 'Mago da Montanha & Deserto', title: 'Alta Ordem II', reward: 750, lp: 5000, maxDeckPower: 7200, portrait: 'assets/bosses/boss_6.png', aceIds: [74677422, 77585513, 12580477] },
-  { id: 7, name: 'Mago das Trevas (Kepura)', title: 'Grão-Mago', reward: 900, lp: 5500, maxDeckPower: 7800, portrait: 'assets/bosses/boss_7.png', aceIds: [40737112, 63519819, 53129443] },
-  { id: 8, name: 'Heishin', title: 'Supremo Sacerdote Sombrio', reward: 1200, lp: 6000, maxDeckPower: 8500, portrait: 'assets/bosses/boss_8.png', aceIds: [72989439, 89631139, 44095762] },
-  { id: 9, name: 'Seto 3rd & DarkNite', title: 'Imperador Final', reward: 2000, lp: 8000, maxDeckPower: 9500, portrait: 'assets/bosses/boss_9.png', aceIds: [89631139, 82301904, 72989439] }
+  { id: 0,  name: 'Simon Muran',         title: 'Guardião do Palácio',        reward: 160,  lp: 2800, maxDeckPower: 3600, portrait: 'assets/bosses/boss_0.png',        aceIds: [91152256, 5053103, 19523799] },
+  { id: 1,  name: 'Rex Raptor',          title: 'Mestre dos Dinossauros',     reward: 200,  lp: 3200, maxDeckPower: 3900, portrait: 'assets/bosses/boss_1.png',        aceIds: [5053103, 28279543, 66788016] },
+  { id: 2,  name: 'Weevil Underwood',    title: 'Senhor dos Insetos',         reward: 230,  lp: 3400, maxDeckPower: 4200, portrait: 'assets/bosses/boss_weevil.png',   aceIds: [54652250, 4206964, 12607053] },
+  { id: 3,  name: 'Mai Valentine',       title: 'Rainha das Harpias',         reward: 270,  lp: 3600, maxDeckPower: 4500, portrait: 'assets/bosses/boss_2.png',        aceIds: [76812113, 12206212, 18144506] },
+  { id: 4,  name: 'Bandit Keith',        title: 'Mestre das Máquinas',        reward: 310,  lp: 3900, maxDeckPower: 4800, portrait: 'assets/bosses/boss_keith.png',    aceIds: [70781052, 5318639, 6368038] },
+  { id: 5,  name: 'Shadi',               title: 'Guardião das Relíquias',     reward: 350,  lp: 4100, maxDeckPower: 5100, portrait: 'assets/bosses/boss_3.png',        aceIds: [64631466, 4031928, 31560081] },
+  { id: 6,  name: 'Bakura',              title: 'Portador do Anel',           reward: 390,  lp: 4300, maxDeckPower: 5400, portrait: 'assets/bosses/boss_bakura.png',   aceIds: [31829185, 34124316, 26202165] },
+  { id: 7,  name: 'Isis',                title: 'Sacerdotisa da Água',        reward: 440,  lp: 4500, maxDeckPower: 5700, portrait: 'assets/bosses/boss_isis.png',     aceIds: [23771716, 13429800, 44095762] },
+  { id: 8,  name: 'Priest Seto',         title: 'Sacerdote Real',             reward: 500,  lp: 4800, maxDeckPower: 6100, portrait: 'assets/bosses/boss_4.png',        aceIds: [89631139, 30113682, 97590747] },
+  { id: 9,  name: 'High Mage Anubisius', title: 'Mago da Floresta',           reward: 560,  lp: 5000, maxDeckPower: 6500, portrait: 'assets/bosses/boss_5.png',        aceIds: [69140098, 56747793, 78193831] },
+  { id: 10, name: 'High Mage Secmeton',  title: 'Mago do Oceano',             reward: 620,  lp: 5200, maxDeckPower: 6900, portrait: 'assets/bosses/boss_secmeton.png', aceIds: [53582587, 65458948, 83764718] },
+  { id: 11, name: 'High Mage Atenza',    title: 'Mago da Montanha',           reward: 700,  lp: 5500, maxDeckPower: 7300, portrait: 'assets/bosses/boss_6.png',        aceIds: [74677422, 62340868, 12580477] },
+  { id: 12, name: 'High Mage Martis',    title: 'Mago do Deserto',            reward: 780,  lp: 5800, maxDeckPower: 7700, portrait: 'assets/bosses/boss_martis.png',   aceIds: [77585513, 25955164, 97077563] },
+  { id: 13, name: 'High Mage Kepura',    title: 'Grão-Mago das Trevas',       reward: 900,  lp: 6200, maxDeckPower: 8200, portrait: 'assets/bosses/boss_7.png',        aceIds: [40737112, 63519819, 53129443] },
+  { id: 14, name: 'Heishin',             title: 'Supremo Sacerdote Sombrio',  reward: 1250, lp: 6800, maxDeckPower: 8800, portrait: 'assets/bosses/boss_8.png',        aceIds: [72989439, 89631139, 44095762] },
+  { id: 15, name: 'DarkNite',            title: 'Imperador das Trevas',       reward: 2000, lp: 8000, maxDeckPower: 9600, portrait: 'assets/bosses/boss_9.png',        aceIds: [82301904, 89631139, 72989439] }
 ];
 
 const ARENA_CHALLENGES = [
@@ -458,3 +464,38 @@ const DUPLICATE_DUST_GAIN = {
 const SAVE_KEY = 'ygo_tcg_fm_save_v25';
 const ENERGY_MAX = 10;
 const ENERGY_REGEN_MS = 5 * 60 * 1000;
+
+function getCardArtUrl(cardId) {
+  return `assets/cards/${cardId}.jpg`;
+}
+function getCardFullUrl(cardId) {
+  return `assets/cards-full/${cardId}.jpg`;
+}
+
+const DUEL_MONSTER_EFFECTS = {
+  33396948: 'Reúna as 5 partes do Exodia na mão para vencer instantaneamente!',
+  7902349:  'Parte do Exodia: reúna as 5 peças na mão para vitória instantânea!',
+  70903634: 'Parte do Exodia: reúna as 5 peças na mão para vitória instantânea!',
+  44519536: 'Parte do Exodia: reúna as 5 peças na mão para vitória instantânea!',
+  8124921:  'Parte do Exodia: reúna as 5 peças na mão para vitória instantânea!',
+  77585513: 'Enquanto estiver no campo, bloqueia e nega todas as Armadilhas.',
+  40640057: 'Na mão, descarta-se automaticamente para anular dano letal ou ≥ 1200 LP.',
+  38033121: 'Ganha +300 ATK para cada Dark Magician / DMoC nos Cemitérios.',
+  78193831: 'Ganha +500 ATK para cada Dragão no campo ou Cemitério rival.',
+  64631466: 'Ao invocar, absorve o monstro rival mais forte e soma seu ATK/DEF.',
+  63519819: 'Ao invocar, absorve o monstro rival mais forte e soma seu ATK/DEF.',
+  71625222: 'Ao invocar, joga a moeda: 50% destrói todos os rivais; 50% se destrói (-500 LP).',
+  54652250: 'VIRE (DEF): ao ser destruído em defesa, destrói o monstro atacante mais forte.',
+  34124316: 'VIRE (DEF): ao ser destruído em defesa, destrói todos os monstros no campo.'
+};
+
+function getDuelMonsterEffect(card) {
+  if (!card) return '';
+  if (DUEL_MONSTER_EFFECTS[card.id]) return DUEL_MONSTER_EFFECTS[card.id];
+  const n = String(card.name || '');
+  if (n === 'Jinzo') return DUEL_MONSTER_EFFECTS[77585513];
+  if (n === 'Kuriboh') return DUEL_MONSTER_EFFECTS[40640057];
+  if (n === 'Dark Magician Girl') return DUEL_MONSTER_EFFECTS[38033121];
+  if (n === 'Buster Blader') return DUEL_MONSTER_EFFECTS[78193831];
+  return '';
+}

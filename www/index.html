@@ -7,10 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=30" />
+  <link rel="stylesheet" href="css/base.css?v=41" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=26" />
+  <link rel="stylesheet" href="css/arena.css?v=40" />
 </head>
 <body>
   <div id="app-shell">
@@ -346,7 +346,7 @@
 
           <div class="fm-window-lapis" style="flex:1 1 auto; min-height:0; padding:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;">
             <div style="font-size:11px; color:var(--text-muted);">Qual é o nome oficial desta carta?</div>
-            <img id="quiz-card-img" src="https://images.ygoprodeck.com/images/cards_cropped/89631139.jpg" alt="Quiz" style="width:136px; height:136px; object-fit:cover; border:2px solid var(--gold-bright); box-shadow:0 6px 18px rgba(0,0,0,0.85);" />
+            <img id="quiz-card-img" src="assets/cards/89631139.jpg" alt="Quiz" style="width:136px; height:136px; object-fit:cover; border:2px solid var(--gold-bright); box-shadow:0 6px 18px rgba(0,0,0,0.85);" />
             <div id="quiz-feedback" style="font-size:12px; font-weight:800; min-height:18px; color:var(--gold-bright);"></div>
           </div>
 
@@ -378,7 +378,10 @@
               <div style="min-width:0;">
                 <div id="duel-opp-name" class="font-cinzel" style="font-size:10px; font-weight:800; color:#fca5a5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:96px;">OPONENTE</div>
                 <div class="tabular" style="font-size:13.5px; font-weight:900; color:#f87171; line-height:1.1;">LP <span id="duel-opp-lp">4000</span></div>
-                <div class="tabular" style="font-size:10px; font-weight:800; color:#fde047;">★ <span id="duel-opp-stars">4/4</span></div>
+                <div class="tabular" style="font-size:10px; font-weight:800; color:#fde047; display:flex; align-items:center; gap:3px;">
+                  <img src="assets/icons/star.png" alt="★" style="width:11px; height:11px; object-fit:contain;" draggable="false" />
+                  <span id="duel-opp-stars">4/4</span>
+                </div>
               </div>
             </div>
             <div style="text-align:center; min-width:0; flex:1;">
@@ -388,7 +391,10 @@
             <div style="text-align:right;">
               <div class="font-cinzel" style="font-size:10px; font-weight:800; color:#93c5fd;">VOCÊ</div>
               <div class="tabular" style="font-size:13.5px; font-weight:900; color:#60a5fa; line-height:1.1;">LP <span id="duel-player-lp">5000</span></div>
-              <div class="tabular" style="font-size:10px; font-weight:800; color:#fde047;">★ <span id="duel-plr-stars">4/4</span></div>
+              <div class="tabular" style="font-size:10px; font-weight:800; color:#fde047; display:flex; align-items:center; justify-content:flex-end; gap:3px;">
+                <img src="assets/icons/star.png" alt="★" style="width:11px; height:11px; object-fit:contain;" draggable="false" />
+                <span id="duel-plr-stars">4/4</span>
+              </div>
             </div>
           </div>
 
@@ -399,15 +405,21 @@
               <div id="row-opp-mon" class="board-row"></div>
               <div id="row-plr-mon" class="board-row"></div>
               <div id="row-plr-st" class="board-row"></div>
+              <div id="duel-fx-layer"></div>
             </div>
 
-            <!-- Action Controls -->
-            <div style="flex:0 0 auto; display:grid; grid-template-columns:1fr 1fr 0.92fr 1fr 0.62fr; gap:4px;">
-              <button type="button" id="btn-duel-summon-atk" class="fm-btn-gold" style="padding:5px 2px; font-size:9px;" disabled>INVOCAR ATK</button>
-              <button type="button" id="btn-duel-summon-def" class="fm-btn" style="padding:5px 2px; font-size:9px;" disabled>INVOCAR DEF</button>
-              <button type="button" id="btn-duel-discard" class="fm-btn" style="padding:5px 2px; font-size:9px;" disabled>DESCARTAR</button>
-              <button type="button" id="btn-duel-battle" class="fm-btn" style="padding:5px 2px; font-size:9px;">PASSAR</button>
-              <button type="button" id="btn-duel-surrender" class="fm-btn-crimson" style="padding:5px 2px; font-size:9px;">SAIR</button>
+            <!-- Contextual Action Controls (Clean 2-button default; card actions only when selected) -->
+            <div style="flex:0 0 auto;">
+              <div id="duel-bar-default" style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+                <button type="button" id="btn-duel-battle" class="fm-btn-gold" style="padding:7px 10px; font-size:10.5px;">PASSAR TURNO</button>
+                <button type="button" id="btn-duel-surrender" class="fm-btn-crimson" style="padding:7px 12px; font-size:10.5px;">SAIR</button>
+              </div>
+              <div id="duel-bar-card" style="display:none; grid-template-columns:1fr 1fr 0.9fr auto; gap:5px;">
+                <button type="button" id="btn-duel-summon-atk" class="fm-btn-gold" style="padding:7px 4px; font-size:10px;" disabled>INVOCAR ATK</button>
+                <button type="button" id="btn-duel-summon-def" class="fm-btn" style="padding:7px 4px; font-size:10px;" disabled>INVOCAR DEF</button>
+                <button type="button" id="btn-duel-discard" class="fm-btn" style="padding:7px 4px; font-size:10px;" disabled>DESCARTAR</button>
+                <button type="button" id="btn-duel-cancel-sel" class="fm-btn-crimson" style="padding:7px 9px; font-size:10px;" title="Cancelar seleção">✕</button>
+              </div>
             </div>
 
             <!-- Player Hand -->
@@ -820,13 +832,13 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=31"></script>
-  <script src="js/state.js?v=31"></script>
-  <script src="js/api.js?v=26"></script>
-  <script src="js/cards-ui.js?v=26"></script>
+  <script src="js/data.js?v=42"></script>
+  <script src="js/state.js?v=38"></script>
+  <script src="js/api.js?v=38"></script>
+  <script src="js/cards-ui.js?v=39"></script>
   <script src="js/pack-opening.js?v=32"></script>
-  <script src="js/views.js?v=32"></script>
-  <script src="js/duel.js?v=32"></script>
-  <script src="js/main.js?v=32"></script>
+  <script src="js/views.js?v=42"></script>
+  <script src="js/duel.js?v=43"></script>
+  <script src="js/main.js?v=37"></script>
 </body>
 </html>
