@@ -3,7 +3,7 @@
 const SCREEN_HELP_CONTENT = {
   temple: {
     title: '🏛️ AJUDA — TEMPLO DE BOOSTERS',
-    body: '• Você ganha 3 Pacotes Grátis por dia (ou mais selando Baralhos e vencendo Desafios).\n• Escolha qualquer coleção clássica (LOB a IOC) nas abas acima.\n• Cada pacote contém 9 cartas: 6 Comuns, 2 Raras e 1 Super/Ultra/Secreta.\n• A 9ª carta pode vir em edição especial: Holo (H), Foil (F) ou Gold 24K (G), além da chance rara de Lucky Pack!'
+    body: '• Sempre que estiver com menos de 3 Boosters Grátis, o contador de 12 horas inicia e, ao zerar, recarrega de volta para 3/3 (não cumulativo).\n• Escolha qualquer coleção clássica (LOB a IOC) nas setas ou bolinhas.\n• Cada pacote contém 9 cartas: 6 Comuns, 2 Raras e 1 Super/Ultra/Secreta.\n• A 9ª carta pode vir em edição especial: Holo (H), Foil (F) ou Gold 24K (G), além da chance rara de Lucky Pack!'
   },
   collection: {
     title: '📖 AJUDA — COLEÇÃO',
@@ -237,6 +237,30 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const tradeAddBtn = e.target.closest('.trade-add-card-btn');
+  if (tradeAddBtn && typeof trade !== 'undefined' && trade.connected) {
+    const tid = Number(tradeAddBtn.dataset.tid);
+    const tierMeta = getTradeTierMeta(trade.myTier);
+    const card = cardPool.find(c => c.id === tid);
+    if (!card || trade.myOffer.length >= 5) return;
+    const ownedCnt = getOwnedCountForTrade(tid, tierMeta.variant);
+    const usedCnt = trade.myOffer.filter(it => it.id === tid && it.variant === tierMeta.variant).length;
+    if (usedCnt >= ownedCnt) return;
+    trade.myOffer.push({ id: tid, variant: tierMeta.variant, tierKey: tierMeta.key, name: card.name });
+    syncMyOfferToPeer();
+    return;
+  }
+
+  const tradeRemBtn = e.target.closest('[data-trade-rem]');
+  if (tradeRemBtn && typeof trade !== 'undefined' && trade.connected) {
+    const idx = Number(tradeRemBtn.dataset.tradeRem);
+    if (idx >= 0 && idx < trade.myOffer.length) {
+      trade.myOffer.splice(idx, 1);
+      syncMyOfferToPeer();
+    }
+    return;
+  }
+
   const bossBtn = e.target.closest('.start-boss-btn');
   if (bossBtn) {
     const boss = CAMPAIGN_BOSSES[Number(bossBtn.dataset.bossId)];
@@ -367,6 +391,7 @@ document.addEventListener('click', (e) => {
   if (avatarPick) {
     state.avatar = avatarPick.dataset.avatarUrl;
     saveState();
+    updateHUD();
     if (typeof syncProfileToCloud === 'function') syncProfileToCloud();
     if (typeof renderAuthModal === 'function') renderAuthModal();
     return;
@@ -644,12 +669,51 @@ document.getElementById('btn-finish-pack').addEventListener('click', closePackOp
 document.getElementById('shop-subtab-buy').addEventListener('click', () => { activeShopSubtab = 'buy'; renderShop(); });
 document.getElementById('shop-subtab-sell').addEventListener('click', () => { activeShopSubtab = 'sell'; renderShop(); });
 document.getElementById('shop-subtab-fusion').addEventListener('click', () => { activeShopSubtab = 'fusion'; renderShop(); });
+document.getElementById('shop-subtab-trade').addEventListener('click', () => { activeShopSubtab = 'trade'; renderShop(); });
 document.getElementById('shop-set-filter').addEventListener('change', renderShop);
 document.getElementById('shop-search-input').addEventListener('input', renderShop);
 document.getElementById('fusion-rarity-select').addEventListener('change', () => { fusionSelection = {}; renderFusionLab(); });
 document.getElementById('btn-fusion-auto').addEventListener('click', autoSelectFusionCards);
 document.getElementById('btn-fusion-clear').addEventListener('click', () => { fusionSelection = {}; renderFusionLab(); });
 document.getElementById('btn-fusion-execute').addEventListener('click', executeFusion);
+
+document.getElementById('btn-trade-create').addEventListener('click', () => {
+  if (typeof tradeCreateRoom === 'function') tradeCreateRoom();
+});
+document.getElementById('btn-trade-join').addEventListener('click', () => {
+  const code = document.getElementById('trade-room-input').value || '';
+  if (typeof tradeJoinRoom === 'function') tradeJoinRoom(code);
+});
+document.getElementById('btn-trade-copy').addEventListener('click', () => {
+  if (typeof trade === 'undefined' || !trade.roomCode) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(trade.roomCode).catch(() => {});
+  setTradeStatus(`Código ${trade.roomCode} copiado! Mande pro seu amigo.`, '#4ade80');
+});
+document.getElementById('btn-trade-cancel').addEventListener('click', () => {
+  if (typeof leaveTradeRoom === 'function') leaveTradeRoom(false);
+});
+document.getElementById('btn-trade-leave').addEventListener('click', () => {
+  if (typeof leaveTradeRoom === 'function') leaveTradeRoom(false);
+});
+document.getElementById('trade-tier-select').addEventListener('change', (e) => {
+  if (typeof trade === 'undefined') return;
+  trade.myTier = e.target.value || 'Comum';
+  trade.myOffer = [];
+  syncMyOfferToPeer();
+});
+document.getElementById('btn-trade-confirm').addEventListener('click', () => {
+  if (typeof trade === 'undefined' || !trade.connected) return;
+  const check = evaluateTradeOffer(trade.myOffer, trade.peerOffer);
+  if (!check.valid) return;
+  const dustCost = getMyTradeDustCost();
+  if ((Number(state.fusionDust) || 0) < dustCost) return;
+  trade.myReady = !trade.myReady;
+  sendTradeMsg({ kind: 'READY', ready: trade.myReady });
+  renderTradePanel();
+  if (trade.myReady && trade.peerReady) {
+    executeLocalTradeSwap();
+  }
+});
 
 document.getElementById('btn-sell-all-dups').addEventListener('click', () => {
   let sold = 0;

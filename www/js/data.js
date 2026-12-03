@@ -314,22 +314,22 @@ const PRESTIGE_MILESTONES = [
 ];
 
 const CAMPAIGN_BOSSES = [
-  { id: 0,  name: 'Simon Muran',         title: 'Guardião do Palácio',        reward: 160,  lp: 2800, maxDeckPower: 3600, portrait: 'assets/bosses/boss_0.png',        aceIds: [91152256, 5053103, 19523799] },
-  { id: 1,  name: 'Rex Raptor',          title: 'Mestre dos Dinossauros',     reward: 200,  lp: 3200, maxDeckPower: 3900, portrait: 'assets/bosses/boss_1.png',        aceIds: [5053103, 28279543, 66788016] },
-  { id: 2,  name: 'Weevil Underwood',    title: 'Senhor dos Insetos',         reward: 230,  lp: 3400, maxDeckPower: 4200, portrait: 'assets/bosses/boss_weevil.png',   aceIds: [54652250, 4206964, 12607053] },
-  { id: 3,  name: 'Mai Valentine',       title: 'Rainha das Harpias',         reward: 270,  lp: 3600, maxDeckPower: 4500, portrait: 'assets/bosses/boss_2.png',        aceIds: [76812113, 12206212, 18144506] },
-  { id: 4,  name: 'Bandit Keith',        title: 'Mestre das Máquinas',        reward: 310,  lp: 3900, maxDeckPower: 4800, portrait: 'assets/bosses/boss_keith.png',    aceIds: [70781052, 5318639, 6368038] },
-  { id: 5,  name: 'Shadi',               title: 'Guardião das Relíquias',     reward: 350,  lp: 4100, maxDeckPower: 5100, portrait: 'assets/bosses/boss_3.png',        aceIds: [64631466, 4031928, 31560081] },
-  { id: 6,  name: 'Bakura',              title: 'Portador do Anel',           reward: 390,  lp: 4300, maxDeckPower: 5400, portrait: 'assets/bosses/boss_bakura.png',   aceIds: [31829185, 34124316, 26202165] },
-  { id: 7,  name: 'Isis',                title: 'Sacerdotisa da Água',        reward: 440,  lp: 4500, maxDeckPower: 5700, portrait: 'assets/bosses/boss_isis.png',     aceIds: [23771716, 13429800, 44095762] },
-  { id: 8,  name: 'Priest Seto',         title: 'Sacerdote Real',             reward: 500,  lp: 4800, maxDeckPower: 6100, portrait: 'assets/bosses/boss_4.png',        aceIds: [89631139, 30113682, 97590747] },
-  { id: 9,  name: 'High Mage Anubisius', title: 'Mago da Floresta',           reward: 560,  lp: 5000, maxDeckPower: 6500, portrait: 'assets/bosses/boss_5.png',        aceIds: [69140098, 56747793, 78193831] },
-  { id: 10, name: 'High Mage Secmeton',  title: 'Mago do Oceano',             reward: 620,  lp: 5200, maxDeckPower: 6900, portrait: 'assets/bosses/boss_secmeton.png', aceIds: [53582587, 65458948, 83764718] },
-  { id: 11, name: 'High Mage Atenza',    title: 'Mago da Montanha',           reward: 700,  lp: 5500, maxDeckPower: 7300, portrait: 'assets/bosses/boss_6.png',        aceIds: [74677422, 62340868, 12580477] },
-  { id: 12, name: 'High Mage Martis',    title: 'Mago do Deserto',            reward: 780,  lp: 5800, maxDeckPower: 7700, portrait: 'assets/bosses/boss_martis.png',   aceIds: [77585513, 25955164, 97077563] },
-  { id: 13, name: 'High Mage Kepura',    title: 'Grão-Mago das Trevas',       reward: 900,  lp: 6200, maxDeckPower: 8200, portrait: 'assets/bosses/boss_7.png',        aceIds: [40737112, 63519819, 53129443] },
-  { id: 14, name: 'Heishin',             title: 'Supremo Sacerdote Sombrio',  reward: 1250, lp: 6800, maxDeckPower: 8800, portrait: 'assets/bosses/boss_8.png',        aceIds: [72989439, 89631139, 44095762] },
-  { id: 15, name: 'DarkNite',            title: 'Imperador das Trevas',       reward: 2000, lp: 8000, maxDeckPower: 9600, portrait: 'assets/bosses/boss_9.png',        aceIds: [82301904, 89631139, 72989439] }
+  { id: 0,  name: 'Simon Muran',         title: 'Guardião do Palácio',        reward: 160,  lp: 5500,  maxDeckPower: 3600, portrait: 'assets/bosses/boss_0.png',        aceIds: [91152256, 5053103, 19523799] },
+  { id: 1,  name: 'Rex Raptor',          title: 'Mestre dos Dinossauros',     reward: 200,  lp: 6000,  maxDeckPower: 3900, portrait: 'assets/bosses/boss_1.png',        aceIds: [5053103, 28279543, 66788016] },
+  { id: 2,  name: 'Weevil Underwood',    title: 'Senhor dos Insetos',         reward: 230,  lp: 6500,  maxDeckPower: 4200, portrait: 'assets/bosses/boss_weevil.png',   aceIds: [54652250, 4206964, 12607053] },
+  { id: 3,  name: 'Mai Valentine',       title: 'Rainha das Harpias',         reward: 270,  lp: 7000,  maxDeckPower: 4500, portrait: 'assets/bosses/boss_2.png',        aceIds: [76812113, 12206212, 18144506] },
+  { id: 4,  name: 'Bandit Keith',        title: 'Mestre das Máquinas',        reward: 310,  lp: 7200,  maxDeckPower: 4800, portrait: 'assets/bosses/boss_keith.png',    aceIds: [70781052, 5318639, 6368038] },
+  { id: 5,  name: 'Shadi',               title: 'Guardião das Relíquias',     reward: 350,  lp: 7500,  maxDeckPower: 5100, portrait: 'assets/bosses/boss_3.png',        aceIds: [64631466, 4031928, 31560081] },
+  { id: 6,  name: 'Bakura',              title: 'Portador do Anel',           reward: 390,  lp: 7800,  maxDeckPower: 5400, portrait: 'assets/bosses/boss_bakura.png',   aceIds: [31829185, 34124316, 26202165] },
+  { id: 7,  name: 'Isis',                title: 'Sacerdotisa da Água',        reward: 440,  lp: 8000,  maxDeckPower: 5700, portrait: 'assets/bosses/boss_isis.png',     aceIds: [23771716, 13429800, 44095762] },
+  { id: 8,  name: 'Priest Seto',         title: 'Sacerdote Real',             reward: 500,  lp: 8000,  maxDeckPower: 6100, portrait: 'assets/bosses/boss_4.png',        aceIds: [89631139, 30113682, 97590747] },
+  { id: 9,  name: 'High Mage Anubisius', title: 'Mago da Floresta',           reward: 560,  lp: 8500,  maxDeckPower: 6500, portrait: 'assets/bosses/boss_5.png',        aceIds: [69140098, 56747793, 78193831] },
+  { id: 10, name: 'High Mage Secmeton',  title: 'Mago do Oceano',             reward: 620,  lp: 8500,  maxDeckPower: 6900, portrait: 'assets/bosses/boss_secmeton.png', aceIds: [53582587, 65458948, 83764718] },
+  { id: 11, name: 'High Mage Atenza',    title: 'Mago da Montanha',           reward: 700,  lp: 9000,  maxDeckPower: 7300, portrait: 'assets/bosses/boss_6.png',        aceIds: [74677422, 62340868, 12580477] },
+  { id: 12, name: 'High Mage Martis',    title: 'Mago do Deserto',            reward: 780,  lp: 9000,  maxDeckPower: 7700, portrait: 'assets/bosses/boss_martis.png',   aceIds: [77585513, 25955164, 97077563] },
+  { id: 13, name: 'High Mage Kepura',    title: 'Grão-Mago das Trevas',       reward: 900,  lp: 9500,  maxDeckPower: 8200, portrait: 'assets/bosses/boss_7.png',        aceIds: [40737112, 63519819, 53129443] },
+  { id: 14, name: 'Heishin',             title: 'Supremo Sacerdote Sombrio',  reward: 1250, lp: 10000, maxDeckPower: 8800, portrait: 'assets/bosses/boss_8.png',        aceIds: [72989439, 89631139, 44095762] },
+  { id: 15, name: 'DarkNite',            title: 'Imperador das Trevas',       reward: 2000, lp: 12000, maxDeckPower: 9600, portrait: 'assets/bosses/boss_9.png',        aceIds: [82301904, 89631139, 72989439] }
 ];
 
 const ARENA_CHALLENGES = [
@@ -342,7 +342,7 @@ const ARENA_CHALLENGES = [
     requiredAttr: null,
     minAttrCount: 0,
     maxStars: null,
-    lp: 3500,
+    lp: 6000,
     aiAtkCap: 1500,
     rewardGold: 350,
     rewardPacks: 1
@@ -356,7 +356,7 @@ const ARENA_CHALLENGES = [
     requiredAttr: 'FIRE',
     minAttrCount: 8,
     maxStars: null,
-    lp: 4000,
+    lp: 6500,
     aiAtkCap: 1850,
     rewardGold: 450,
     rewardPacks: 1
@@ -370,7 +370,7 @@ const ARENA_CHALLENGES = [
     requiredAttr: 'WATER',
     minAttrCount: 8,
     maxStars: null,
-    lp: 4000,
+    lp: 6500,
     aiAtkCap: 1850,
     rewardGold: 450,
     rewardPacks: 1
@@ -384,7 +384,7 @@ const ARENA_CHALLENGES = [
     requiredAttr: 'EARTH',
     minAttrCount: 8,
     maxStars: null,
-    lp: 4500,
+    lp: 7000,
     aiAtkCap: 2100,
     rewardGold: 500,
     rewardPacks: 1
@@ -398,7 +398,7 @@ const ARENA_CHALLENGES = [
     requiredAttr: 'WIND',
     minAttrCount: 8,
     maxStars: null,
-    lp: 4500,
+    lp: 7000,
     aiAtkCap: 2100,
     rewardGold: 500,
     rewardPacks: 1
@@ -412,7 +412,7 @@ const ARENA_CHALLENGES = [
     requiredAttr: 'LIGHT',
     minAttrCount: 8,
     maxStars: null,
-    lp: 5000,
+    lp: 8000,
     aiAtkCap: 2450,
     rewardGold: 600,
     rewardPacks: 2
@@ -426,7 +426,7 @@ const ARENA_CHALLENGES = [
     requiredAttr: 'DARK',
     minAttrCount: 8,
     maxStars: null,
-    lp: 5000,
+    lp: 8000,
     aiAtkCap: 2450,
     rewardGold: 600,
     rewardPacks: 2
@@ -440,7 +440,7 @@ const ARENA_CHALLENGES = [
     requiredAttr: null,
     minAttrCount: 0,
     maxStars: 4,
-    lp: 4500,
+    lp: 7000,
     aiAtkCap: 1950,
     rewardGold: 800,
     rewardPacks: 2
@@ -464,6 +464,8 @@ const DUPLICATE_DUST_GAIN = {
 const SAVE_KEY = 'ygo_tcg_fm_save_v25';
 const ENERGY_MAX = 10;
 const ENERGY_REGEN_MS = 5 * 60 * 1000;
+const FREE_PACK_MAX = 3;
+const FREE_PACK_REGEN_MS = 12 * 60 * 60 * 1000;
 
 function getCardArtUrl(cardId) {
   return `assets/cards/${cardId}.jpg`;

@@ -210,7 +210,11 @@ function startBoosterOpening(isFree, packCount = 1) {
   if (state.coins < totalCost) return;
 
   if (freeUsed > 0) {
+    const wasAtOrAboveMax = availFree >= FREE_PACK_MAX;
     state.freePacksLeft = Math.max(0, availFree - freeUsed);
+    if (wasAtOrAboveMax && state.freePacksLeft < FREE_PACK_MAX) {
+      state.freePacksUpdatedAt = Date.now();
+    }
     state.stats.freePacksOpened += freeUsed;
   }
   if (paidQty > 0) {

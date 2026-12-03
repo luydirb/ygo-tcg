@@ -3,7 +3,22 @@
 function updateHUD() {
   updateEnergyDisplays();
   document.getElementById('hud-coins').textContent = state.coins.toLocaleString('pt-BR');
-  document.getElementById('hud-user-tag').textContent = `Duelista: ${state.username}`;
+  document.getElementById('hud-user-tag').textContent = state.username || 'Visitante';
+  const hudAvatar = document.getElementById('hud-profile-avatar');
+  if (hudAvatar) {
+    if (state.loggedIn && state.avatar) {
+      hudAvatar.src = state.avatar;
+      hudAvatar.style.objectFit = 'cover';
+      hudAvatar.style.objectPosition = 'top center';
+      hudAvatar.style.border = '1.5px solid #d8bc74';
+      hudAvatar.style.background = '#090f20';
+    } else {
+      hudAvatar.src = 'assets/icons/logo.png';
+      hudAvatar.style.objectFit = 'contain';
+      hudAvatar.style.border = 'none';
+      hudAvatar.style.background = 'transparent';
+    }
+  }
 
   const freeLeft = Math.max(0, Number(state.freePacksLeft) || 0);
   const freeLabelEl = document.getElementById('temple-free-packs-label');
@@ -482,10 +497,14 @@ function renderShop() {
   document.getElementById('shop-subtab-buy').className = activeShopSubtab === 'buy' ? 'fm-btn-gold' : 'fm-btn';
   document.getElementById('shop-subtab-sell').className = activeShopSubtab === 'sell' ? 'fm-btn-gold' : 'fm-btn';
   document.getElementById('shop-subtab-fusion').className = activeShopSubtab === 'fusion' ? 'fm-btn-gold' : 'fm-btn';
+  const tradeTabBtn = document.getElementById('shop-subtab-trade');
+  if (tradeTabBtn) tradeTabBtn.className = activeShopSubtab === 'trade' ? 'fm-btn-gold' : 'fm-btn';
 
   document.getElementById('shop-buy-panel').style.display = activeShopSubtab === 'buy' ? 'flex' : 'none';
   document.getElementById('shop-sell-panel').style.display = activeShopSubtab === 'sell' ? 'flex' : 'none';
   document.getElementById('shop-fusion-panel').style.display = activeShopSubtab === 'fusion' ? 'flex' : 'none';
+  const tradePanel = document.getElementById('shop-trade-panel');
+  if (tradePanel) tradePanel.style.display = activeShopSubtab === 'trade' ? 'flex' : 'none';
 
   if (activeShopSubtab === 'buy') {
     const setF = document.getElementById('shop-set-filter').value;
@@ -581,6 +600,8 @@ function renderShop() {
     `).join('');
   } else if (activeShopSubtab === 'fusion') {
     renderFusionLab();
+  } else if (activeShopSubtab === 'trade') {
+    if (typeof renderTradePanel === 'function') renderTradePanel();
   }
 }
 

@@ -497,8 +497,8 @@ function startDuel(mode, targetObj = null) {
   const plrDeck = buildPlayerDuelDeck(activeMaxPower);
   const aiDeck = buildAIDuelDeck(bossObj, challengeObj);
   const oppStartLP = challengeObj
-    ? (challengeObj.lp || 4000)
-    : (bossObj && bossObj.lp) ? bossObj.lp : 5000;
+    ? (challengeObj.lp || 7000)
+    : (bossObj && bossObj.lp) ? bossObj.lp : 8000;
   const initStars = getTurnMaxStars(1);
 
   duel = {
@@ -515,7 +515,7 @@ function startDuel(mode, targetObj = null) {
     attackerSlotIdx: null,
     pendingTribute: null,
     endReason: '',
-    plrLP: 5000,
+    plrLP: 8000,
     oppLP: oppStartLP,
     plrDeck,
     oppDeck: aiDeck,

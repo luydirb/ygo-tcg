@@ -13,6 +13,7 @@ function createDefaultState() {
     energyUpdatedAt: Date.now(),
     freePacksDate: getTodayStr(),
     freePacksLeft: 3,
+    freePacksUpdatedAt: Date.now(),
     quizDate: getTodayStr(),
     quizLeftToday: 10,
     quizStreak: 0,
@@ -107,6 +108,7 @@ function normalizeStateObject(parsed) {
     fusionDust: Number.isFinite(Number(parsed.fusionDust)) ? Math.max(0, Math.floor(Number(parsed.fusionDust))) : def.fusionDust,
     energy: parsedEnergy,
     energyUpdatedAt: parsedEnergyAt,
+    freePacksUpdatedAt: Number.isFinite(Number(parsed.freePacksUpdatedAt)) ? Number(parsed.freePacksUpdatedAt) : Date.now(),
     quizDate: parsed.quizDate || getTodayStr(),
     quizLeftToday: Number.isFinite(Number(parsed.quizLeftToday)) ? Math.max(0, Math.min(10, Math.floor(Number(parsed.quizLeftToday)))) : 10,
     quizStreak: Number.isFinite(Number(parsed.quizStreak)) ? Math.max(0, Math.floor(Number(parsed.quizStreak))) : 0,
@@ -150,10 +152,6 @@ function loadState() {
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw);
     const merged = normalizeStateObject(parsed);
-    if (merged.freePacksDate !== getTodayStr()) {
-      merged.freePacksDate = getTodayStr();
-      merged.freePacksLeft = Math.max(3, Number(merged.freePacksLeft) || 0);
-    }
     if (merged.quizDate !== getTodayStr()) {
       merged.quizDate = getTodayStr();
       merged.quizLeftToday = 10;
@@ -206,8 +204,58 @@ function getEnergyCountdownText() {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+function syncFreePacks() {
+  if (!state) return false;
+  if (typeof state.freePacksLeft !== 'number' || Number.isNaN(state.freePacksLeft)) state.freePacksLeft = FREE_PACK_MAX;
+  if (typeof state.freePacksUpdatedAt !== 'number' || Number.isNaN(state.freePacksUpdatedAt)) state.freePacksUpdatedAt = Date.now();
+
+  const now = Date.now();
+  // Só recarrega se tiver menos de 3 boosters (não cumulativo acima de 3)
+  if (state.freePacksLeft >= FREE_PACK_MAX) {
+    state.freePacksUpdatedAt = now;
+    return false;
+  }
+  const elapsed = now - state.freePacksUpdatedAt;
+  if (elapsed >= FREE_PACK_REGEN_MS) {
+    // Após 12h com menos de 3 boosters, preenche direto para 3/3 (não cumulativo)
+    state.freePacksLeft = FREE_PACK_MAX;
+    state.freePacksUpdatedAt = now;
+    saveState();
+    return true;
+  }
+  return false;
+}
+
+function getFreePackCountdownText() {
+  if (!state || state.freePacksLeft >= FREE_PACK_MAX) return '';
+  const remMs = Math.max(0, FREE_PACK_REGEN_MS - (Date.now() - (state.freePacksUpdatedAt || Date.now())));
+  const totalSec = Math.ceil(remMs / 1000);
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function updateFreePackDisplays() {
+  const gained = syncFreePacks();
+  const timerEl = document.getElementById('temple-free-packs-timer');
+  const countdown = getFreePackCountdownText();
+  if (timerEl) {
+    if (countdown) {
+      timerEl.style.display = 'inline';
+      timerEl.textContent = `• ${countdown}`;
+    } else {
+      timerEl.style.display = 'none';
+    }
+  }
+  if (gained && typeof updateHUD === 'function') {
+    updateHUD();
+  }
+}
+
 function updateEnergyDisplays() {
   syncEnergy();
+  updateFreePackDisplays();
   const hudEnergy = document.getElementById('hud-energy');
   const hudTimer = document.getElementById('hud-energy-timer');
   const arenaEnergy = document.getElementById('arena-energy-text');
