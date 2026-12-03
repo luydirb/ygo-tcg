@@ -2,13 +2,13 @@
 
 /* ==================== MULTIPLAYER CARD TRADE (SUPABASE REALTIME) ==================== */
 const TRADE_TIERS = [
-  { key: 'Comum',        label: 'Comum',        variant: 'normal', dustCost: 0 },
-  { key: 'Rara',         label: 'Rara',         variant: 'normal', dustCost: 0 },
-  { key: 'Super Rara',   label: 'Super Rara',   variant: 'normal', dustCost: 0 },
-  { key: 'Ultra Rara',   label: 'Ultra Rara',   variant: 'normal', dustCost: 0 },
-  { key: 'Secreta Rara', label: 'Secreta Rara', variant: 'normal', dustCost: 0 },
-  { key: 'Holo',         label: '✧ Holo',       variant: 'holo',   dustCost: 300 },
-  { key: 'Foil',         label: '✦ Foil',       variant: 'foil',   dustCost: 600 }
+  { key: 'Comum',        label: 'Comum',        variant: 'normal', dustCost: 50  },
+  { key: 'Rara',         label: 'Rara',         variant: 'normal', dustCost: 75  },
+  { key: 'Super Rara',   label: 'Super Rara',   variant: 'normal', dustCost: 100 },
+  { key: 'Ultra Rara',   label: 'Ultra Rara',   variant: 'normal', dustCost: 150 },
+  { key: 'Secreta Rara', label: 'Secreta Rara', variant: 'normal', dustCost: 200 },
+  { key: 'Holo',         label: '✧ Holo',       variant: 'holo',   dustCost: 250 },
+  { key: 'Foil',         label: '✦ Foil',       variant: 'foil',   dustCost: 300 }
 ];
 
 let trade = {
@@ -42,41 +42,56 @@ function getOwnedCountForTrade(cardId, variant) {
 
 function evaluateTradeOffer(offerA, offerB) {
   if (!offerA.length || !offerB.length) {
-    return { valid: false, reason: 'Os dois duelistas precisam oferecer cartas.' };
+    return { valid: false, reason: 'Os dois duelistas precisam oferecer ao menos 1 carta (máx. 5).' };
   }
-  const tierA = offerA[0].tierKey;
-  const tierB = offerB[0].tierKey;
-  if (offerA.some(x => x.tierKey !== tierA) || offerB.some(x => x.tierKey !== tierB)) {
-    return { valid: false, reason: 'Cada lado deve oferecer cartas da mesma categoria.' };
+  if (offerA.length > 5 || offerB.length > 5) {
+    return { valid: false, reason: 'Máximo de 5 cartas por oferta.' };
   }
-  const idxA = getTradeTierIndex(tierA);
-  const idxB = getTradeTierIndex(tierB);
-  const cntA = offerA.length;
-  const cntB = offerB.length;
-
-  // 1:1 same tier
-  if (idxA === idxB && cntA === 1 && cntB === 1) {
-    return { valid: true, label: `Troca 1:1 (${tierA})` };
+  const hasGold = [...offerA, ...offerB].some(x => x.variant === 'gold' || x.tierKey === 'Gold');
+  if (hasGold) {
+    return { valid: false, reason: 'Cartas Gold 24K estão bloqueadas para troca.' };
   }
-  // 5:1 one tier up (A gives 5, B gives 1)
-  if (idxA === idxB - 1 && cntA === 5 && cntB === 1) {
-    return { valid: true, label: `5x ${tierA} ➔ 1x ${tierB}` };
-  }
-  // 1:5 one tier up (A gives 1, B gives 5)
-  if (idxB === idxA - 1 && cntB === 5 && cntA === 1) {
-    return { valid: true, label: `1x ${tierA} ➔ 5x ${tierB}` };
-  }
-
   return {
-    valid: false,
-    reason: 'Regra: 1:1 mesma categoria ou 5:1 para o nível acima (Comum→Rara→Super→Ultra→Secreta→Holo→Foil).'
+    valid: true,
+    label: `Troca Livre (${offerA.length}x ⇄ ${offerB.length}x)`
   };
 }
 
+function getOfferDustCost(offerArr) {
+  if (!Array.isArray(offerArr) || !offerArr.length) return 0;
+  return offerArr.reduce((sum, item) => sum + (getTradeTierMeta(item.tierKey).dustCost || 0), 0);
+}
+
 function getMyTradeDustCost() {
-  if (!trade.peerOffer.length) return 0;
-  // Cobra Pó somente quando VOCÊ recebe cartas Especiais (Holo = 300, Foil = 600)
-  return trade.peerOffer.reduce((sum, item) => sum + (getTradeTierMeta(item.tierKey).dustCost || 0), 0);
+  // Cada duelista paga a taxa de Pó pelas cartas que VAI RECEBER (oferta do amigo)
+  return getOfferDustCost(trade.peerOffer);
+}
+
+function getPeerTradeDustCost() {
+  // O amigo paga a taxa de Pó pelas cartas que ELE vai receber (sua oferta)
+  return getOfferDustCost(trade.myOffer);
+}
+
+function canCommitMyTradeOffer() {
+  const check = evaluateTradeOffer(trade.myOffer, trade.peerOffer);
+  if (!check.valid) return { ok: false, reason: check.reason };
+  const dustCost = getMyTradeDustCost();
+  const curDust = Math.max(0, Number(state.fusionDust) || 0);
+  if (curDust < dustCost) {
+    return { ok: false, reason: `Você precisa de ${dustCost} Pó de Fusão para receber estas cartas.` };
+  }
+  const reqMap = {};
+  trade.myOffer.forEach(item => {
+    const k = `${item.variant}_${item.id}`;
+    reqMap[k] = (reqMap[k] || 0) + 1;
+  });
+  for (const [k, qty] of Object.entries(reqMap)) {
+    const [variant, idStr] = k.split('_');
+    if (getOwnedCountForTrade(Number(idStr), variant) < qty) {
+      return { ok: false, reason: 'Você não possui mais cópias suficientes para concluir a troca.' };
+    }
+  }
+  return { ok: true, dustCost };
 }
 
 function setTradeStatus(msg, color = 'var(--text-muted)') {
@@ -131,32 +146,17 @@ function syncMyOfferToPeer() {
 
 function executeLocalTradeSwap() {
   if (trade.executed) return;
-  const check = evaluateTradeOffer(trade.myOffer, trade.peerOffer);
-  if (!check.valid) return;
-
-  const dustCost = getMyTradeDustCost();
-  const curDust = Math.max(0, Number(state.fusionDust) || 0);
-  if (curDust < dustCost) {
-    showFmDialog('✨ PÓ INSUFICIENTE', `Você precisa de ${dustCost} Pó de Fusão para receber esta carta Especial.`, { titleColor: '#f87171' });
+  const check = canCommitMyTradeOffer();
+  if (!check.ok) {
+    showFmDialog('⚠️ TROCA CANCELADA', check.reason, { titleColor: '#f87171' });
     trade.myReady = false;
     sendTradeMsg({ kind: 'READY', ready: false });
     renderTradePanel();
     return;
   }
 
-  // Verify local ownership before committing
-  const reqMap = {};
-  trade.myOffer.forEach(item => {
-    const k = `${item.variant}_${item.id}`;
-    reqMap[k] = (reqMap[k] || 0) + 1;
-  });
-  for (const [k, qty] of Object.entries(reqMap)) {
-    const [variant, idStr] = k.split('_');
-    if (getOwnedCountForTrade(Number(idStr), variant) < qty) {
-      showFmDialog('ERRO NA TROCA', 'Você não possui mais cópias suficientes para concluir a troca.', { titleColor: '#f87171' });
-      return;
-    }
-  }
+  const dustCost = check.dustCost;
+  const curDust = Math.max(0, Number(state.fusionDust) || 0);
 
   trade.executed = true;
   if (dustCost > 0) {
@@ -187,6 +187,7 @@ function executeLocalTradeSwap() {
     receivedNames.push(item.name || (card ? card.name : `#${item.id}`));
   });
 
+  if (typeof sanitizeCustomDeck === 'function') sanitizeCustomDeck();
   saveState();
   updateHUD();
 
@@ -346,13 +347,13 @@ function renderTradePanel() {
 
   const check = evaluateTradeOffer(trade.myOffer, trade.peerOffer);
   const dustCost = getMyTradeDustCost();
+  const peerDustCost = getPeerTradeDustCost();
   const hasDust = (Number(state.fusionDust) || 0) >= dustCost;
 
   const ruleEl = document.getElementById('trade-rule-banner');
   if (ruleEl) {
     if (check.valid) {
-      const dustTxt = dustCost > 0 ? ` • Custo: ✨ ${dustCost} Pó` : ' • Grátis (0 Pó)';
-      ruleEl.textContent = `✓ ${check.label}${dustTxt}`;
+      ruleEl.textContent = `✓ ${check.label} • Você paga: ✨ ${dustCost} Pó | Amigo paga: ✨ ${peerDustCost} Pó`;
       ruleEl.style.color = hasDust ? '#4ade80' : '#f87171';
     } else {
       ruleEl.textContent = check.reason;
@@ -373,6 +374,12 @@ function renderTradePanel() {
       confirmBtn.textContent = trade.peerReady ? '🤝 ACEITAR TROCA!' : 'CONFIRMAR TROCA';
       confirmBtn.className = 'fm-btn-gold';
     }
+  }
+
+  // Sync category dropdown UI with trade.myTier
+  const tierSel = document.getElementById('trade-tier-select');
+  if (tierSel && tierSel.value !== trade.myTier) {
+    tierSel.value = trade.myTier;
   }
 
   // Render owned cards for selected trade tier

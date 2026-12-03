@@ -198,6 +198,7 @@ function triggerSealTearOff() {
 }
 
 function startBoosterOpening(isFree, packCount = 1) {
+  if (typeof syncFreePacks === 'function') syncFreePacks();
   enableGyroscope(false);
   recalibrateGyro();
   const qty = Math.max(1, Number(packCount) || 1);

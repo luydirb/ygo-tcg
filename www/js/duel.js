@@ -188,18 +188,22 @@ function getDynamicAtk(slotObj, side) {
   if (!duel) return atk;
 
   // Dark Magician Girl: +300 ATK per Dark Magician / DMoC in both GYs
-  if (slotObj.card.id === 38033121 || slotObj.card.name === 'Dark Magician Girl') {
+  if (slotObj.card.id === 38033121 || hasCardName(slotObj.card, 'Dark Magician Girl')) {
     const dmCount = [...duel.plrGY, ...duel.oppGY].filter(c =>
-      c && (c.id === 46986414 || c.id === 40737112 || String(c.name || '').includes('Dark Magician'))
+      c && (c.id === 46986414 || c.id === 40737112 || hasCardName(c, 'Dark Magician') || hasCardName(c, 'Mago Negro'))
     ).length;
     atk += dmCount * 300;
   }
 
-  // Buster Blader: +500 ATK per Dragon on opponent's field or GY
-  if (slotObj.card.id === 78193831 || slotObj.card.name === 'Buster Blader') {
+  // Buster Blader: +500 ATK per Dragon on opponent's field or GY (PT-BR & EN)
+  if (slotObj.card.id === 78193831 || hasCardName(slotObj.card, 'Buster Blader')) {
     const oppField = (side === 'plr' ? duel.oppMon : duel.plrMon).filter(Boolean).map(m => m.card);
     const oppGy = side === 'plr' ? duel.oppGY : duel.plrGY;
-    const dragons = [...oppField, ...oppGy].filter(c => c && String(c.name || '').toLowerCase().includes('dragon')).length;
+    const dragons = [...oppField, ...oppGy].filter(c => {
+      if (!c) return false;
+      const n = `${c.name || ''} ${c.nameEn || ''}`.toLowerCase();
+      return n.includes('dragon') || n.includes('dragão') || n.includes('dragao');
+    }).length;
     atk += dragons * 500;
   }
   return atk;
@@ -316,7 +320,7 @@ function tryTriggerPlayerKuriboh(incomingDamage) {
 
 function buildPlayerDuelDeck(maxDeckPower = null) {
   sanitizeCustomDeck();
-  if (state.useCustomDeck && state.customDeck.length >= 15 && state.customDeck.length <= 20) {
+  if (state.useCustomDeck && state.customDeck.length >= 15 && state.customDeck.length <= 30) {
     const customCards = state.customDeck.map(cid => {
       const found = cardPool.find(c => c.id === cid) || FALLBACK_CARDS[0];
       return { ...found };
@@ -347,7 +351,7 @@ function buildPlayerDuelDeck(maxDeckPower = null) {
     return sB - sA;
   });
   const deck = [];
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 30; i++) {
     deck.push({ ...sorted[i % sorted.length] });
   }
   return deck.sort(() => Math.random() - 0.5);
@@ -422,16 +426,16 @@ function buildAIDuelDeck(bossObj, challengeObj = null) {
     .map(c => ({ ...c }));
 
   const deck = [
-    ...pickMany(lowMons.length ? lowMons : cardPool, 11),
-    ...pickMany(highMons.length ? highMons : (lowMons.length ? lowMons : cardPool), 4),
-    ...pickMany(spellsTraps, 3),
-    ...aces.slice(0, 2)
+    ...pickMany(lowMons.length ? lowMons : cardPool, 16),
+    ...pickMany(highMons.length ? highMons : (lowMons.length ? lowMons : cardPool), 6),
+    ...pickMany(spellsTraps, 5),
+    ...aces.slice(0, 3)
   ];
-  while (deck.length < 20) {
+  while (deck.length < 30) {
     const fb = lowMons.length ? lowMons : cardPool;
     deck.push({ ...fb[Math.floor(Math.random() * fb.length)] });
   }
-  return deck.slice(0, 20).sort(() => Math.random() - 0.5);
+  return deck.slice(0, 30).sort(() => Math.random() - 0.5);
 }
 
 function startDuel(mode, targetObj = null) {
@@ -466,7 +470,7 @@ function startDuel(mode, targetObj = null) {
     if (!state.useCustomDeck) {
       showFmDialog(
         '🃏 DECK PERSONALIZADO NECESSÁRIO',
-        `Desafios exigem um Deck Custom ativo (15–20 cartas) que cumpra as regras:\n${challengeObj.desc}\n\nAbra o Construtor de Deck (🃏 no topo) para montar e ativar um dos seus 3 decks!`,
+        `Desafios exigem um Deck Custom ativo (15–30 cartas) que cumpra as regras:\n${challengeObj.desc}\n\nAbra o Construtor de Deck (🃏 no topo) para montar e ativar um dos seus 3 decks!`,
         { titleColor: '#fde047' }
       );
       return;

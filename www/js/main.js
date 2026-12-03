@@ -23,7 +23,7 @@ const SCREEN_HELP_CONTENT = {
   },
   deck: {
     title: '🃏 AJUDA — CONSTRUTOR DE DECKS',
-    body: '• Crie, renomeie e salve até 3 Decks diferentes (15 a 20 cartas cada, máx. 3 cópias por carta).\n• Cada carta tem um Poder (DP) exibido no canto azul — cartas de ATK menor custam menos DP e ajudam a cumprir os limites da Campanha e Desafios!\n• Use a busca por nome e filtros de Elemento/Estrelas/DP para montar estratégias rapidamente.'
+    body: '• Crie, renomeie e salve até 3 Decks diferentes (15 a 30 cartas cada, máx. 3 cópias por carta).\n• Cada carta tem um Poder (DP) exibido no canto azul — cartas de ATK menor custam menos DP e ajudam a cumprir os limites da Campanha e Desafios!\n• Use a busca por nome e filtros de Elemento/Estrelas/DP para montar estratégias rapidamente.'
   }
 };
 
@@ -502,7 +502,7 @@ document.addEventListener('click', (e) => {
     sanitizeCustomDeck();
     const ownedCnt = state.owned[cid] || 0;
     const inDeck = state.customDeck.filter(id => id === cid).length;
-    if (inDeck < Math.min(ownedCnt, 3) && state.customDeck.length < 20) {
+    if (inDeck < Math.min(ownedCnt, 3) && state.customDeck.length < 30) {
       state.customDeck.push(cid);
       saveState();
       renderDeckBuilder();
@@ -698,15 +698,17 @@ document.getElementById('btn-trade-leave').addEventListener('click', () => {
 document.getElementById('trade-tier-select').addEventListener('change', (e) => {
   if (typeof trade === 'undefined') return;
   trade.myTier = e.target.value || 'Comum';
-  trade.myOffer = [];
-  syncMyOfferToPeer();
+  renderTradePanel();
 });
 document.getElementById('btn-trade-confirm').addEventListener('click', () => {
   if (typeof trade === 'undefined' || !trade.connected) return;
-  const check = evaluateTradeOffer(trade.myOffer, trade.peerOffer);
-  if (!check.valid) return;
-  const dustCost = getMyTradeDustCost();
-  if ((Number(state.fusionDust) || 0) < dustCost) return;
+  if (!trade.myReady) {
+    const check = canCommitMyTradeOffer();
+    if (!check.ok) {
+      showFmDialog('⚠️ TROCA INDISPONÍVEL', check.reason, { titleColor: '#f87171' });
+      return;
+    }
+  }
   trade.myReady = !trade.myReady;
   sendTradeMsg({ kind: 'READY', ready: trade.myReady });
   renderTradePanel();
@@ -776,7 +778,7 @@ document.getElementById('deck-name-input').addEventListener('input', (e) => {
 document.getElementById('btn-deck-toggle-mode').addEventListener('click', () => {
   sanitizeCustomDeck();
   if (!state.useCustomDeck && state.customDeck.length < 15) {
-    showFmDialog('DECK INCOMPLETO', 'Adicione entre 15 e 20 cartas ao deck personalizado (ou clique em AUTO (20)) antes de ativá-lo.');
+    showFmDialog('DECK INCOMPLETO', 'Adicione entre 15 e 30 cartas ao deck personalizado (ou clique em MONTAR AUTO) antes de ativá-lo.');
     return;
   }
   state.useCustomDeck = !state.useCustomDeck;

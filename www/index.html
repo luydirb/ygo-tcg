@@ -285,8 +285,8 @@
                 <button type="button" id="btn-trade-join" class="fm-btn" style="padding:7px 12px; font-size:10px;">ENTRAR</button>
               </div>
               <div class="fm-window" style="padding:7px 8px; font-size:10px; color:var(--text-muted); text-align:left; line-height:1.4;">
-                <strong style="color:var(--gold-bright);">Regras de Troca:</strong> <strong>1:1</strong> mesma categoria ou <strong>5:1</strong> para o nível acima (Comum ➔ Rara ➔ Super ➔ Ultra ➔ Secreta ➔ ✧ Holo ➔ ✦ Foil).<br>
-                <strong style="color:#f0abfc;">Taxa de Pó:</strong> Grátis até Secreta • <strong style="color:#f0abfc;">300 Pó</strong> ao receber ✧ Holo • <strong style="color:#7dd3fc;">600 Pó</strong> ao receber ✦ Foil • <strong style="color:#fbbf24;">Gold 24K bloqueada</strong>.
+                <strong style="color:var(--gold-bright);">Troca Livre (1 a 5 cartas):</strong> combine qualquer raridade ou quantidade! Cada duelista paga Pó de Fusão pelas cartas que <strong>receber</strong>:<br>
+                Comum <strong>50</strong> • Rara <strong>75</strong> • Super <strong>100</strong> • Ultra <strong>150</strong> • Secreta <strong>200</strong> • <strong style="color:#f0abfc;">✧ Holo 250</strong> • <strong style="color:#7dd3fc;">✦ Foil 300</strong> Pó/carta • <strong style="color:#fbbf24;">Gold 24K bloqueada</strong>.
               </div>
             </div>
 
@@ -335,13 +335,13 @@
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
               <span style="font-size:10px; font-weight:800; color:var(--text-muted); white-space:nowrap;">SUAS CARTAS:</span>
               <select id="trade-tier-select" style="flex:1; background:#140e08; color:var(--text-parchment); border:1px solid var(--gold-mid); padding:5px; font-family:'Rajdhani',sans-serif; font-size:11.5px; font-weight:700;">
-                <option value="Comum">Comum</option>
-                <option value="Rara">Rara</option>
-                <option value="Super Rara">Super Rara</option>
-                <option value="Ultra Rara">Ultra Rara</option>
-                <option value="Secreta Rara">Secreta Rara</option>
-                <option value="Holo">✧ Holo (Especial)</option>
-                <option value="Foil">✦ Foil (Especial)</option>
+                <option value="Comum">Comum (50 Pó)</option>
+                <option value="Rara">Rara (75 Pó)</option>
+                <option value="Super Rara">Super Rara (100 Pó)</option>
+                <option value="Ultra Rara">Ultra Rara (150 Pó)</option>
+                <option value="Secreta Rara">Secreta Rara (200 Pó)</option>
+                <option value="Holo">✧ Holo (250 Pó)</option>
+                <option value="Foil">✦ Foil (300 Pó)</option>
               </select>
             </div>
 
@@ -407,7 +407,7 @@
           </div>
 
           <div class="fm-window" style="padding:9px 10px; font-size:10.5px; color:var(--text-muted); line-height:1.38;">
-            <strong style="color:var(--gold-bright);">Regras (Sistema de Estrelas ★):</strong> 8.000 LP, deck de 15–20 cartas, sem tributos! Você começa com <strong>4 ★</strong> no Turno 1 e ganha <strong>+1 ★</strong> por turno (até 12 ★). Limite de <strong>5 cartas na mão</strong> — descarte cartas indesejadas para recomprar até 5 no próximo turno.
+            <strong style="color:var(--gold-bright);">Regras (Sistema de Estrelas ★):</strong> 8.000 LP, deck de 15–30 cartas, sem tributos! Você começa com <strong>4 ★</strong> no Turno 1 e ganha <strong>+1 ★</strong> por turno (até 12 ★). Limite de <strong>5 cartas na mão</strong> — descarte cartas indesejadas para recomprar até 5 no próximo turno.
           </div>
 
           <button type="button" id="btn-start-ranked" class="fm-btn-gold" style="padding:12px; font-size:13px;">
@@ -598,7 +598,7 @@
             <span class="font-cinzel" style="font-size:11.5px; font-weight:900; color:var(--gold-bright);">🃏 CONSTRUTOR DE DECKS</span>
             <div class="tabular" style="display:flex; align-items:center; gap:6px; font-size:10.5px; font-weight:800;">
               <span id="deck-power-badge" style="color:#7dd3fc;">0 DP</span>
-              <span id="deck-builder-count" style="color:#fde047;">0 / 20 (Mín. 15)</span>
+              <span id="deck-builder-count" style="color:#fde047;">0 / 30 (Mín. 15)</span>
               <button type="button" class="screen-help-btn" data-help-screen="deck" title="Ajuda do Construtor de Decks">?</button>
             </div>
           </div>
@@ -982,15 +982,15 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/data.js?v=51"></script>
-  <script src="js/state.js?v=47"></script>
+  <script src="js/state.js?v=52"></script>
   <script src="js/supabase-client.js?v=44"></script>
   <script src="js/api.js?v=51"></script>
   <script src="js/cards-ui.js?v=39"></script>
-  <script src="js/pack-opening.js?v=46"></script>
-  <script src="js/views.js?v=50"></script>
-  <script src="js/duel.js?v=48"></script>
+  <script src="js/pack-opening.js?v=52"></script>
+  <script src="js/views.js?v=53"></script>
+  <script src="js/duel.js?v=52"></script>
   <script src="js/pvp.js?v=48"></script>
-  <script src="js/trade.js?v=50"></script>
-  <script src="js/main.js?v=50"></script>
+  <script src="js/trade.js?v=52"></script>
+  <script src="js/main.js?v=52"></script>
 </body>
 </html>

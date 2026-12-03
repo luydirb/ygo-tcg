@@ -440,8 +440,8 @@ function evaluateDeckForChallenge(challenge, cardIds) {
   const power = getDeckPower(cards);
   const reasons = [];
 
-  if (count < 15 || count > 20) {
-    reasons.push(`Deck precisa ter 15–20 cartas (atual: ${count})`);
+  if (count < 15 || count > 30) {
+    reasons.push(`Deck precisa ter 15–30 cartas (atual: ${count})`);
   }
   if (challenge.maxDeckPower && power > challenge.maxDeckPower) {
     reasons.push(`Poder ${power.toLocaleString('pt-BR')} DP excede ${challenge.maxDeckPower.toLocaleString('pt-BR')} DP`);

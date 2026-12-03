@@ -605,7 +605,7 @@ function renderShop() {
   }
 }
 
-/* ==================== DECK BUILDER (3 SLOTS • 15 A 20 CARTAS) ==================== */
+/* ==================== DECK BUILDER (3 SLOTS • 15 A 30 CARTAS) ==================== */
 function sanitizeCustomDeck() {
   const activeSlot = ensureDeckSlots();
   // Sanitize all 3 slots against current owned counts
@@ -616,7 +616,7 @@ function sanitizeCustomDeck() {
       const cid = Number(rawId);
       const ownedCnt = state.owned[cid] || 0;
       const used = counts[cid] || 0;
-      if (ownedCnt > used && used < 3 && valid.length < 20) {
+      if (ownedCnt > used && used < 3 && valid.length < 30) {
         counts[cid] = used + 1;
         valid.push(cid);
       }
@@ -631,11 +631,11 @@ function renderDeckBuilder() {
   const activeSlot = ensureDeckSlots();
   const deckIds = state.customDeck;
   const count = deckIds.length;
-  const isValid = count >= 15 && count <= 20;
+  const isValid = count >= 15 && count <= 30;
   const deckPower = getDeckPower(deckIds);
 
   document.getElementById('deck-power-badge').textContent = `${deckPower.toLocaleString('pt-BR')} DP`;
-  document.getElementById('deck-builder-count').textContent = `${count} / 20 (Mín. 15)`;
+  document.getElementById('deck-builder-count').textContent = `${count} / 30 (Mín. 15)`;
 
   // Render 3 saved deck slot buttons
   const slotsBar = document.getElementById('deck-slots-bar');
@@ -646,7 +646,7 @@ function renderDeckBuilder() {
       return `
         <button type="button" class="${isAct ? 'fm-btn-gold' : 'fm-btn'} deck-slot-btn tabular" data-deck-slot="${idx}" style="padding:4px 3px; font-size:8.5px; line-height:1.15; display:flex; flex-direction:column; align-items:center;">
           <span style="max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(slot.name || `Deck ${idx + 1}`)}</span>
-          <span style="font-size:7.5px; opacity:0.88;">${slot.cards.length}/20 • ${pwr} DP</span>
+          <span style="font-size:7.5px; opacity:0.88;">${slot.cards.length}/30 • ${pwr} DP</span>
         </button>
       `;
     }).join('');
@@ -688,7 +688,7 @@ function renderDeckBuilder() {
 
   const currentEl = document.getElementById('deck-builder-current');
   if (!count) {
-    currentEl.innerHTML = `<span style="font-size:10.5px; color:var(--text-muted); padding:4px;">Nenhuma carta neste slot. Use AUTO (20) ou toque abaixo.</span>`;
+    currentEl.innerHTML = `<span style="font-size:10.5px; color:var(--text-muted); padding:4px;">Nenhuma carta neste slot. Use MONTAR AUTO ou toque abaixo.</span>`;
   } else {
     currentEl.innerHTML = deckIds.map((cid, idx) => {
       const card = cardPool.find(c => c.id === cid) || FALLBACK_CARDS[0];
@@ -828,7 +828,8 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
   const usedCounts = {};
   const deck = [];
 
-  const canTake = (c) => (usedCounts[c.id] || 0) < maxCopiesOf(c) && deck.length < 20;
+  const DECK_MAX_SIZE = 30;
+  const canTake = (c) => (usedCounts[c.id] || 0) < maxCopiesOf(c) && deck.length < DECK_MAX_SIZE;
   const addCard = (c) => {
     if (!canTake(c)) return false;
     usedCounts[c.id] = (usedCounts[c.id] || 0) + 1;
@@ -863,9 +864,9 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
   const fillFrom = (list, quota, perCardLimit = 2) => {
     let added = 0;
     for (const c of list) {
-      if (added >= quota || deck.length >= 20) break;
+      if (added >= quota || deck.length >= DECK_MAX_SIZE) break;
       const cap = Math.min(maxCopiesOf(c), perCardLimit);
-      while ((usedCounts[c.id] || 0) < cap && added < quota && deck.length < 20) {
+      while ((usedCounts[c.id] || 0) < cap && added < quota && deck.length < DECK_MAX_SIZE) {
         addCard(c);
         added++;
       }
@@ -873,8 +874,8 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
     return added;
   };
 
-  // 1. Minimum 5 Non-Monster cards (Spells & Traps)
-  fillFrom(allSpellsTraps, 5, 2);
+  // 1. Minimum 7 Non-Monster cards (Spells & Traps)
+  fillFrom(allSpellsTraps, 7, 2);
 
   // 2. If Element focus is selected, prioritize 10 monsters of that element with balanced star curve
   if (focusAttr) {
@@ -901,18 +902,18 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
   const midPool = sortBucket(validMons.filter(c => lvlOf(c) >= 5 && lvlOf(c) <= 6));
   const highPool = sortBucket(validMons.filter(c => lvlOf(c) >= 7));
 
-  const targetLow = lowStarOnly ? 15 : 9;
-  const targetMid = lowStarOnly ? 0 : 3;
-  const targetHigh = lowStarOnly ? 0 : (maxDP > 0 && maxDP <= 4000 ? 1 : 2);
+  const targetLow = lowStarOnly ? 23 : 14;
+  const targetMid = lowStarOnly ? 0 : 5;
+  const targetHigh = lowStarOnly ? 0 : (maxDP > 0 && maxDP <= 4000 ? 1 : 4);
 
   if (countStars(1, 4) < targetLow) fillFrom(lowPool, targetLow - countStars(1, 4), 2);
   if (targetMid > 0 && countStars(5, 6) < targetMid) fillFrom(midPool, targetMid - countStars(5, 6), 2);
-  if (targetHigh > 0 && countStars(7, 12) < targetHigh) fillFrom(highPool, targetHigh - countStars(7, 12), 1);
+  if (targetHigh > 0 && countStars(7, 12) < targetHigh) fillFrom(highPool, targetHigh - countStars(7, 12), 2);
 
-  // 4. Fill remaining slots up to 20 (prefer low-star monsters, then spells/traps, then any valid)
-  if (deck.length < 20) fillFrom(lowPool, 20 - deck.length, 3);
-  if (deck.length < 20) fillFrom(allSpellsTraps, 20 - deck.length, 3);
-  if (deck.length < 20) fillFrom(sortBucket(validMons), 20 - deck.length, 3);
+  // 4. Fill remaining slots up to 30 (prefer low-star monsters, then spells/traps, then any valid)
+  if (deck.length < DECK_MAX_SIZE) fillFrom(lowPool, DECK_MAX_SIZE - deck.length, 3);
+  if (deck.length < DECK_MAX_SIZE) fillFrom(allSpellsTraps, DECK_MAX_SIZE - deck.length, 3);
+  if (deck.length < DECK_MAX_SIZE) fillFrom(sortBucket(validMons), DECK_MAX_SIZE - deck.length, 3);
 
   // 5. Enforce maxDP budget if specified!
   if (maxDP > 0 && getDeckPower(deck) > maxDP) {
@@ -1035,7 +1036,7 @@ function renderArenaChallenges() {
     const cleared = Boolean(state.challengeFirstClear && state.challengeFirstClear[ch.id]);
     const check = state.useCustomDeck
       ? evaluateDeckForChallenge(ch, state.customDeck)
-      : { ok: false, reasons: ['Ative um Deck Custom (15–20 cartas) em 🃏 Decks'] };
+      : { ok: false, reasons: ['Ative um Deck Custom (15–30 cartas) em 🃏 Decks'] };
     const rewardLabel = cleared
       ? 'Revanche: +220 G'
       : `1ª Vitória: +${ch.rewardGold} G + 🎁 ${ch.rewardPacks} Booster${ch.rewardPacks > 1 ? 's' : ''}`;
