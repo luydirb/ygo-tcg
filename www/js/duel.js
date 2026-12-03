@@ -931,6 +931,9 @@ function completePlayerSummon(card, pos, handIdx) {
   if (!checkReactiveTraps('ON_SUMMON', 'plr', emptyIdx)) {
     applyOnSummonEffect(emptyIdx, 'plr');
   }
+  if (duel.mode === 'pvp' && pvp.role === 'host') {
+    broadcastPvpState({ type: 'SUMMON', byGuest: false, slotIdx: emptyIdx, card });
+  }
   checkDuelEnd();
   renderDuelBoard();
   if (duel && duel.plrMon[emptyIdx]) {
@@ -941,6 +944,12 @@ function completePlayerSummon(card, pos, handIdx) {
 function playerPlaySelectedCard(actionMode) {
   if (!duel || !duel.isPlayerTurn || duel.selectedHandIdx === null) return;
   const handIdx = duel.selectedHandIdx;
+  if (duel.mode === 'pvp' && pvp.role === 'guest') {
+    duel.selectedHandIdx = null;
+    renderDuelBoard();
+    sendPvpMsg({ kind: 'ACTION', action: { type: 'PLAY_HAND', handIdx, actionMode } });
+    return;
+  }
   const card = duel.plrHand[handIdx];
 
   if (!card.type.includes('Monster')) {
@@ -955,6 +964,7 @@ function playerPlaySelectedCard(actionMode) {
       duel.plrHand.splice(handIdx, 1);
       duel.selectedHandIdx = null;
       setDuelLog(`${card.name} baixada na zona M/A!`);
+      if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
       renderDuelBoard();
       return;
     }
@@ -966,6 +976,9 @@ function playerPlaySelectedCard(actionMode) {
     const msg = applyCardEffect(card, 'plr');
     setDuelLog(msg);
     duelFxSpellOrTrap(card, false);
+    if (duel.mode === 'pvp' && pvp.role === 'host') {
+      broadcastPvpState({ type: 'SPELL', card, isTrap: false });
+    }
     if (checkExodiaWin()) return;
     checkDuelEnd();
     renderDuelBoard();
@@ -978,18 +991,31 @@ function playerPlaySelectedCard(actionMode) {
 function playerDiscardSelectedCard() {
   if (!duel || !duel.isPlayerTurn || duel.selectedHandIdx === null) return;
   const handIdx = duel.selectedHandIdx;
+  if (duel.mode === 'pvp' && pvp.role === 'guest') {
+    duel.selectedHandIdx = null;
+    renderDuelBoard();
+    sendPvpMsg({ kind: 'ACTION', action: { type: 'DISCARD', handIdx } });
+    return;
+  }
   const [discarded] = duel.plrHand.splice(handIdx, 1);
   duel.selectedHandIdx = null;
   if (discarded) {
     duel.plrGY.push(discarded);
     setDuelLog(`Descartou ${discarded.name} (compra até 2 cartas no próximo turno).`);
   }
+  if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
   renderDuelBoard();
 }
 
 function executePlayerAttack(attackerIdx, targetIdx) {
   const atkSlot = duel.plrMon[attackerIdx];
   if (!atkSlot || atkSlot.pos !== 'ATK' || atkSlot.attacked) return;
+  if (duel.mode === 'pvp' && pvp.role === 'guest') {
+    duel.attackerSlotIdx = null;
+    renderDuelBoard();
+    sendPvpMsg({ kind: 'ACTION', action: { type: 'ATTACK', attackerIdx, targetIdx } });
+    return;
+  }
 
   atkSlot.attacked = true;
   duel.attackerSlotIdx = null;
@@ -1069,6 +1095,23 @@ function executePlayerAttack(attackerIdx, targetIdx) {
   }
 
   duelFxImpact(fxTargetRow, fxTargetIdx, fxDmgText, fxDestroyed, fxDirect);
+
+  if (duel.mode === 'pvp' && pvp.role === 'host') {
+    broadcastPvpState({
+      type: 'IMPACT',
+      targetIsGuest: fxTargetRow === 'row-opp-mon',
+      targetIdx: fxTargetIdx,
+      dmgText: fxDmgText,
+      destroyed: fxDestroyed,
+      isDirect: fxDirect
+    });
+    if (checkDuelEnd()) return;
+    renderDuelBoard();
+    const plrRow = document.getElementById('row-plr-mon');
+    const atkBox = plrRow && plrRow.children[attackerIdx] ? plrRow.children[attackerIdx].querySelector('.ygo-anime-card, .field-card-box') : null;
+    if (atkBox) atkBox.classList.add('duel-anim-dash-up');
+    return;
+  }
 
   if (checkDuelEnd()) return;
   // Auto-end player turn only once all eligible ATK monsters on board have attacked
@@ -1262,6 +1305,14 @@ function runTacticalAITurn() {
 
 function checkDuelEnd() {
   if (!duel) return true;
+  if (duel.mode === 'pvp') {
+    if (duel.oppLP <= 0 || duel.plrLP <= 0) {
+      if (pvp.role === 'host') broadcastPvpState();
+      finishPvpDuel(duel.oppLP <= 0, duel.endReason);
+      return true;
+    }
+    return false;
+  }
   if (duel.oppLP <= 0) {
     state.stats.duelsWon++;
     let reward = 200;

@@ -38,6 +38,7 @@ function createDefaultState() {
     rankedWinStreak: 0,
     rankedLossStreak: 0,
     username: 'Visitante',
+    avatar: 'assets/bosses/boss_4.png',
     loggedIn: false,
     rates: { holo: 3.5, foil: 1.5, gold: 0.3, luckyPack: 0.2 },
     stats: {
@@ -57,6 +58,7 @@ function createDefaultState() {
       goldSpent: 0,
       duelsWon: 0,
       duelsLost: 0,
+      pvpWon: 0,
       quizCorrect: 0,
       pulledByAttr: { FIRE: 0, DARK: 0, LIGHT: 0, EARTH: 0, WATER: 0, WIND: 0 },
       pulledByType: { SPELL: 0, TRAP: 0 }
@@ -162,10 +164,13 @@ function loadState() {
   }
 }
 
-function saveState() {
+function saveState(skipCloud = false) {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   } catch (e) {}
+  if (!skipCloud && typeof scheduleCloudSave === 'function') {
+    scheduleCloudSave();
+  }
 }
 
 function syncEnergy() {

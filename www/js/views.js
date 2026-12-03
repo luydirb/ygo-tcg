@@ -87,6 +87,7 @@ function switchMainScreen(screenKey) {
       document.getElementById('arena-panel-campaign').style.display = 'none';
       document.getElementById('arena-panel-challenges').style.display = 'none';
       document.getElementById('arena-panel-ranked').style.display = 'none';
+      document.getElementById('arena-panel-pvp').style.display = 'none';
       document.getElementById('arena-panel-quiz').style.display = 'none';
       document.getElementById('arena-duel-screen').style.display = 'flex';
       renderDuelBoard();
@@ -1051,11 +1052,13 @@ function renderArenaHub() {
   document.getElementById('arena-panel-campaign').style.display = activeArenaTab === 'campaign' ? 'flex' : 'none';
   document.getElementById('arena-panel-challenges').style.display = activeArenaTab === 'challenges' ? 'flex' : 'none';
   document.getElementById('arena-panel-ranked').style.display = activeArenaTab === 'ranked' ? 'flex' : 'none';
+  document.getElementById('arena-panel-pvp').style.display = activeArenaTab === 'pvp' ? 'flex' : 'none';
   document.getElementById('arena-panel-quiz').style.display = activeArenaTab === 'quiz' ? 'flex' : 'none';
 
   document.getElementById('arena-tab-campaign').className = activeArenaTab === 'campaign' ? 'fm-btn-gold' : 'fm-btn';
   document.getElementById('arena-tab-challenges').className = activeArenaTab === 'challenges' ? 'fm-btn-gold' : 'fm-btn';
   document.getElementById('arena-tab-ranked').className = activeArenaTab === 'ranked' ? 'fm-btn-gold' : 'fm-btn';
+  document.getElementById('arena-tab-pvp').className = activeArenaTab === 'pvp' ? 'fm-btn-gold' : 'fm-btn';
   document.getElementById('arena-tab-quiz').className = activeArenaTab === 'quiz' ? 'fm-btn-gold' : 'fm-btn';
 
   if (activeArenaTab === 'campaign') {

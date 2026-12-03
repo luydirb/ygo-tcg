@@ -128,9 +128,7 @@ document.addEventListener('click', (e) => {
     const modalId = menuBtn.dataset.menuModal;
     if (modalId === 'modal-stats') renderStatsModal();
     if (modalId === 'modal-auth') {
-      document.getElementById('auth-status-desc').textContent = state.loggedIn
-        ? `Conectado localmente como: ${state.username}`
-        : 'Você está jogando localmente como Visitante.';
+      if (typeof renderAuthModal === 'function') renderAuthModal();
     }
     document.getElementById(modalId).classList.add('open');
     return;
@@ -351,12 +349,26 @@ document.addEventListener('click', (e) => {
     const idx = Number(posToggle.dataset.togglePosIdx);
     const mon = duel.plrMon[idx];
     if (mon && !mon.changedPos && (duel.turn === 1 || !mon.attacked)) {
+      if (duel.mode === 'pvp' && pvp.role === 'guest') {
+        sendPvpMsg({ kind: 'ACTION', action: { type: 'CHANGE_POS', slotIdx: idx } });
+        return;
+      }
       mon.pos = mon.pos === 'ATK' ? 'DEF' : 'ATK';
       mon.changedPos = true;
       if (duel.attackerSlotIdx === idx) duel.attackerSlotIdx = null;
       setDuelLog(`${mon.card.name} mudou para posição de ${mon.pos}!`);
+      if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
       renderDuelBoard();
     }
+    return;
+  }
+
+  const avatarPick = e.target.closest('.profile-avatar-pick');
+  if (avatarPick) {
+    state.avatar = avatarPick.dataset.avatarUrl;
+    saveState();
+    if (typeof syncProfileToCloud === 'function') syncProfileToCloud();
+    if (typeof renderAuthModal === 'function') renderAuthModal();
     return;
   }
 
@@ -668,8 +680,26 @@ document.getElementById('btn-sell-all-dups').addEventListener('click', () => {
 document.getElementById('arena-tab-campaign').addEventListener('click', () => { activeArenaTab = 'campaign'; renderArenaHub(); });
 document.getElementById('arena-tab-challenges').addEventListener('click', () => { activeArenaTab = 'challenges'; renderArenaHub(); });
 document.getElementById('arena-tab-ranked').addEventListener('click', () => { activeArenaTab = 'ranked'; renderArenaHub(); });
+document.getElementById('arena-tab-pvp').addEventListener('click', () => { activeArenaTab = 'pvp'; renderArenaHub(); if (typeof updatePvpLobbyUI === 'function') updatePvpLobbyUI(); });
 document.getElementById('arena-tab-quiz').addEventListener('click', () => { activeArenaTab = 'quiz'; renderArenaHub(); });
 document.getElementById('btn-start-ranked').addEventListener('click', () => startDuel('ranked', null));
+
+document.getElementById('btn-pvp-create').addEventListener('click', () => {
+  if (typeof pvpCreateRoom === 'function') pvpCreateRoom();
+});
+document.getElementById('btn-pvp-join').addEventListener('click', () => {
+  const code = document.getElementById('pvp-room-input').value;
+  if (typeof pvpJoinRoom === 'function') pvpJoinRoom(code);
+});
+document.getElementById('btn-pvp-copy').addEventListener('click', () => {
+  if (pvp && pvp.roomCode && navigator.clipboard) {
+    navigator.clipboard.writeText(pvp.roomCode);
+    setPvpStatus(`Código ${pvp.roomCode} copiado! Mande no WhatsApp pro seu amigo.`, '#4ade80');
+  }
+});
+document.getElementById('btn-pvp-cancel').addEventListener('click', () => {
+  if (typeof leavePvpRoom === 'function') leavePvpRoom(false);
+});
 
 document.getElementById('deck-name-input').addEventListener('input', (e) => {
   const activeSlot = ensureDeckSlots();
@@ -727,6 +757,9 @@ document.getElementById('btn-duel-battle').addEventListener('click', () => {
     duel.attackerSlotIdx = null;
     setDuelLog('Ataque cancelado.');
     renderDuelBoard();
+  } else if (duel.mode === 'pvp') {
+    if (pvp.role === 'host') hostEndTurn('plr');
+    else sendPvpMsg({ kind: 'ACTION', action: { type: 'END_TURN' } });
   } else {
     runTacticalAITurn();
   }
@@ -741,6 +774,11 @@ document.getElementById('btn-duel-surrender').addEventListener('click', () => {
     confirm: true,
     onConfirm: () => {
       if (!duel) return;
+      if (duel.mode === 'pvp' && pvp.role === 'guest') {
+        sendPvpMsg({ kind: 'ACTION', action: { type: 'SURRENDER' } });
+        finishPvpDuel(false, 'Você desistiu do duelo PvP.');
+        return;
+      }
       duel.plrLP = 0;
       duel.endReason = 'Você desistiu do duelo.';
       checkDuelEnd();
@@ -935,20 +973,44 @@ document.getElementById('btn-debug-reset-progress').addEventListener('click', ()
 });
 
 document.getElementById('btn-auth-login').addEventListener('click', () => {
-  const val = document.getElementById('auth-username-input').value.trim();
-  state.username = val || 'Duelista_Pro';
-  state.loggedIn = true;
+  const email = (document.getElementById('auth-email-input').value || '').trim();
+  const pass = document.getElementById('auth-password-input').value || '';
+  if (!email || !pass) {
+    setAuthFeedback('Preencha e-mail e senha para entrar.', true);
+    return;
+  }
+  supabaseSignIn(email, pass);
+});
+
+document.getElementById('btn-auth-signup').addEventListener('click', () => {
+  const email = (document.getElementById('auth-email-input').value || '').trim();
+  const pass = document.getElementById('auth-password-input').value || '';
+  const uname = (document.getElementById('auth-username-input').value || '').trim();
+  if (!email || !pass) {
+    setAuthFeedback('Preencha e-mail e senha (mín. 6 caracteres) para criar conta.', true);
+    return;
+  }
+  supabaseSignUp(email, pass, uname);
+});
+
+document.getElementById('btn-profile-save').addEventListener('click', async () => {
+  const uname = (document.getElementById('profile-username-input').value || '').trim().slice(0, 18);
+  if (!uname) return;
+  state.username = uname;
   saveState();
   updateHUD();
-  document.getElementById('auth-status-desc').textContent = `Conectado localmente como: ${state.username}`;
+  await syncProfileToCloud();
+  setAuthFeedback('Perfil atualizado na nuvem!', false);
+});
+
+document.getElementById('btn-profile-sync').addEventListener('click', async () => {
+  setAuthFeedback('Sincronizando com a nuvem...', false);
+  const ok = await syncSaveToCloudNow();
+  setAuthFeedback(ok ? 'Progresso sincronizado com sucesso!' : 'Falha ao sincronizar.', !ok);
 });
 
 document.getElementById('btn-auth-logoff').addEventListener('click', () => {
-  state.username = 'Visitante';
-  state.loggedIn = false;
-  saveState();
-  updateHUD();
-  document.getElementById('auth-status-desc').textContent = 'Sessão encerrada. Modo Visitante ativo.';
+  supabaseSignOut();
 });
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -958,4 +1020,5 @@ window.addEventListener('DOMContentLoaded', () => {
   requestAnimationFrame(continuousCardShineLoop);
   enableGyroscope(true);
   syncClassicSetsFromAPI();
+  if (typeof initSupabaseAuth === 'function') initSupabaseAuth();
 });
