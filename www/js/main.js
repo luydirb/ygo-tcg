@@ -335,7 +335,7 @@ document.addEventListener('click', (e) => {
   }
 
   const handEl = e.target.closest('[data-hand-idx]');
-  if (handEl && duel && duel.isPlayerTurn) {
+  if (handEl && duel && !duel.busy && duel.isPlayerTurn) {
     const idx = Number(handEl.dataset.handIdx);
     const now = Date.now();
     if (lastHandTapIdx === idx && (now - lastHandTapAt) < 420) {
@@ -399,7 +399,7 @@ document.addEventListener('click', (e) => {
   }
 
   const slotEl = e.target.closest('[data-slot-zone]');
-  if (slotEl && duel && duel.isPlayerTurn) {
+  if (slotEl && duel && !duel.busy && duel.isPlayerTurn) {
     const zone = slotEl.dataset.slotZone;
     const idx = Number(slotEl.dataset.slotIdx);
 
@@ -818,20 +818,24 @@ document.getElementById('deck-builder-stars').addEventListener('change', renderD
 document.getElementById('deck-builder-atk').addEventListener('change', renderDeckBuilder);
 document.getElementById('deck-builder-def').addEventListener('change', renderDeckBuilder);
 
-document.getElementById('btn-duel-summon-atk').addEventListener('click', () => playerPlaySelectedCard('ATK'));
-document.getElementById('btn-duel-summon-def').addEventListener('click', () => playerPlaySelectedCard('DEF'));
-document.getElementById('btn-duel-discard').addEventListener('click', playerDiscardSelectedCard);
+document.getElementById('btn-duel-summon-atk').addEventListener('click', () => { if (!duel || duel.busy) return; playerPlaySelectedCard('ATK'); });
+document.getElementById('btn-duel-summon-def').addEventListener('click', () => { if (!duel || duel.busy) return; playerPlaySelectedCard('DEF'); });
+document.getElementById('btn-duel-discard').addEventListener('click', () => { if (!duel || duel.busy) return; playerDiscardSelectedCard(); });
 const cancelSelBtn = document.getElementById('btn-duel-cancel-sel');
 if (cancelSelBtn) {
   cancelSelBtn.addEventListener('click', () => {
-    if (!duel) return;
+    if (!duel || duel.busy) return;
     duel.selectedHandIdx = null;
     renderDuelBoard();
   });
 }
 document.getElementById('btn-duel-battle').addEventListener('click', () => {
-  if (!duel || !duel.isPlayerTurn) return;
-  if (duel.pendingTribute) {
+  if (!duel || !duel.isPlayerTurn || duel.busy) return;
+  if (duel.pendingEquip) {
+    duel.pendingEquip = null;
+    setDuelLog('Seleção de equipamento cancelada.');
+    renderDuelBoard();
+  } else if (duel.pendingTribute) {
     duel.pendingTribute = null;
     setDuelLog('Invocação com tributo cancelada.');
     renderDuelBoard();
@@ -1095,7 +1099,26 @@ document.getElementById('btn-auth-logoff').addEventListener('click', () => {
   supabaseSignOut();
 });
 
-window.addEventListener('DOMContentLoaded', () => {
+  const sfxBtn = document.getElementById('btn-duel-sfx');
+  if (sfxBtn) {
+    sfxBtn.addEventListener('click', () => {
+      if (typeof DuelVFX === 'undefined') return;
+      const on = DuelVFX.toggleSfx();
+      sfxBtn.textContent = on ? '🔊' : '🔇';
+      sfxBtn.classList.toggle('active', on);
+    });
+  }
+  const speedBtn = document.getElementById('btn-duel-speed');
+  if (speedBtn) {
+    speedBtn.addEventListener('click', () => {
+      if (typeof DuelVFX === 'undefined') return;
+      const spd = DuelVFX.toggleSpeed();
+      speedBtn.textContent = `${spd}x`;
+      speedBtn.classList.toggle('active', spd === 2);
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
   syncEnergy();
   renderAllViews();
   setInterval(updateEnergyDisplays, 1000);

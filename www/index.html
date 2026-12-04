@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/base.css?v=41" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=40" />
+  <link rel="stylesheet" href="css/arena.css?v=55" />
 </head>
 <body>
   <div id="app-shell">
@@ -493,41 +493,110 @@
 
         <!-- D) ACTIVE DUEL BOARD OVERLAY INSIDE ARENA -->
         <div id="arena-duel-screen" style="display:none; flex:1 1 auto; min-height:0; flex-direction:column;">
-          <!-- LP & Stars Header -->
-          <div class="fm-window" style="padding:4px 8px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-              <img id="duel-opp-portrait" src="" alt="" draggable="false" style="display:none; width:36px; height:36px; object-fit:cover; object-position:top center; flex-shrink:0; background:radial-gradient(circle at 50% 35%, #233769, #080d1c); border-top:1.5px solid #d8bc74; border-left:1.5px solid #ba9848; border-right:1.5px solid #4e3914; border-bottom:1.5px solid #36250a;" />
-              <div style="min-width:0;">
-                <div id="duel-opp-name" class="font-cinzel" style="font-size:10px; font-weight:800; color:#fca5a5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:96px;">OPONENTE</div>
-                <div class="tabular" style="font-size:13.5px; font-weight:900; color:#f87171; line-height:1.1;">LP <span id="duel-opp-lp">4000</span></div>
-                <div class="tabular" style="font-size:10px; font-weight:800; color:#fde047; display:flex; align-items:center; gap:3px;">
-                  <img src="assets/icons/star.png" alt="★" style="width:11px; height:11px; object-fit:contain;" draggable="false" />
-                  <span id="duel-opp-stars">4/4</span>
+          <!-- Compact LP Bars, Stars & Speed/SFX Header -->
+          <div class="fm-window duel-top-hud">
+            <div class="duel-hud-side">
+              <img id="duel-opp-portrait" src="" alt="" draggable="false" class="duel-hud-avatar" style="display:none;" />
+              <div class="duel-hud-lpcol">
+                <div id="duel-opp-name" class="font-cinzel duel-hud-name" style="color:#fca5a5;">OPONENTE</div>
+                <div class="duel-hud-numrow tabular">
+                  <span style="font-size:13px; font-weight:900; color:#f87171;">LP <span id="duel-opp-lp">8000</span></span>
+                  <span class="duel-hud-stars"><img src="assets/icons/star.png" alt="★" draggable="false" /><span id="duel-opp-stars">4/4</span></span>
                 </div>
+                <div class="duel-lp-bar"><div id="duel-opp-lp-ghost" class="duel-lp-ghost"></div><div id="duel-opp-lp-fill" class="duel-lp-fill"></div></div>
               </div>
             </div>
-            <div style="text-align:center; min-width:0; flex:1;">
-              <div id="duel-turn-badge" class="font-cinzel" style="font-size:10px; font-weight:900; color:var(--gold-bright);">TURNO 1 • SEU TURNO</div>
-              <div id="duel-log-line" style="font-size:9.5px; color:var(--text-muted); max-width:220px; margin:0 auto; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">Selecione uma carta da mão</div>
+
+            <div class="duel-hud-mid">
+              <div id="duel-turn-badge" class="font-cinzel" style="font-size:8.5px; font-weight:900; color:var(--gold-bright); line-height:1.1;">T1</div>
+              <div style="display:flex; gap:3px; margin-top:2px;">
+                <button type="button" id="btn-duel-sfx" class="duel-mini-toggle active" title="Som">🔊</button>
+                <button type="button" id="btn-duel-speed" class="duel-mini-toggle" title="Velocidade 1x / 2x">1x</button>
+              </div>
             </div>
-            <div style="text-align:right;">
-              <div class="font-cinzel" style="font-size:10px; font-weight:800; color:#93c5fd;">VOCÊ</div>
-              <div class="tabular" style="font-size:13.5px; font-weight:900; color:#60a5fa; line-height:1.1;">LP <span id="duel-player-lp">5000</span></div>
-              <div class="tabular" style="font-size:10px; font-weight:800; color:#fde047; display:flex; align-items:center; justify-content:flex-end; gap:3px;">
-                <img src="assets/icons/star.png" alt="★" style="width:11px; height:11px; object-fit:contain;" draggable="false" />
-                <span id="duel-plr-stars">4/4</span>
+
+            <div class="duel-hud-side right">
+              <div class="duel-hud-lpcol">
+                <div class="font-cinzel duel-hud-name" style="color:#86efac;">VOCÊ</div>
+                <div class="duel-hud-numrow tabular">
+                  <span class="duel-hud-stars"><img src="assets/icons/star.png" alt="★" draggable="false" /><span id="duel-plr-stars">4/4</span></span>
+                  <span style="font-size:13px; font-weight:900; color:#4ade80;">LP <span id="duel-player-lp">8000</span></span>
+                </div>
+                <div class="duel-lp-bar"><div id="duel-plr-lp-ghost" class="duel-lp-ghost"></div><div id="duel-plr-lp-fill" class="duel-lp-fill plr"></div></div>
               </div>
             </div>
           </div>
 
-          <!-- 4-Row Proportional Board + Hand -->
+          <div id="duel-log-line" class="duel-log-banner">Selecione uma carta da mão</div>
+
+          <!-- Real Egyptian Hieroglyphic 5x4 Playmat + Hand + Controls -->
           <div id="duel-arena-wrap">
             <div id="duel-board-grid">
-              <div id="row-opp-st" class="board-row"></div>
-              <div id="row-opp-mon" class="board-row"></div>
-              <div id="row-plr-mon" class="board-row"></div>
-              <div id="row-plr-st" class="board-row"></div>
+              <!-- Rival Face-Down Hand -->
+              <div id="duel-opp-hand-strip"></div>
+
+              <!-- Row 1: Rival Deck + 3 Rival Spell/Trap + Empty -->
+              <div class="duel-mat-row st-row">
+                <div class="duel-side-tile z-deck" title="Baralho Rival">
+                  <span class="duel-zone-sub">DECK</span>
+                  <span class="duel-zone-tag tabular" id="duel-opp-deck-cnt">25</span>
+                </div>
+                <div id="row-opp-st" class="board-row"></div>
+                <div class="duel-side-tile z-empty"></div>
+              </div>
+
+              <!-- Row 2: Rival GY + 3 Rival Monsters + Empty -->
+              <div class="duel-mat-row mon-row">
+                <div class="duel-side-tile z-gy" title="Cemitério Rival">
+                  <span class="duel-zone-sub">GY</span>
+                  <span class="duel-zone-tag tabular" id="duel-opp-gy-cnt">0</span>
+                </div>
+                <div id="row-opp-mon" class="board-row"></div>
+                <div class="duel-side-tile z-empty"></div>
+              </div>
+
+              <!-- Center Phase Divider -->
+              <div class="duel-phase-row">
+                <div></div>
+                <div class="duel-phase-strip" id="duel-phase-strip">
+                  <span class="duel-phase-pill" data-ph="DP">DP</span>→
+                  <span class="duel-phase-pill active" data-ph="M1">M1</span>→
+                  <span class="duel-phase-pill" data-ph="BP">BP</span>→
+                  <span class="duel-phase-pill" data-ph="EP">EP</span>
+                </div>
+                <div></div>
+              </div>
+
+              <!-- Row 3: 1 SHARED Field Zone + 3 Player Monsters + Player GY -->
+              <div class="duel-mat-row mon-row">
+                <div class="duel-side-tile z-field" id="duel-shared-field" title="Terreno (Compartilhado)">
+                  <span class="duel-zone-sub" style="color:#86efac;">TERRENO</span>
+                </div>
+                <div id="row-plr-mon" class="board-row"></div>
+                <div class="duel-side-tile z-gy" title="Seu Cemitério">
+                  <span class="duel-zone-sub">GY</span>
+                  <span class="duel-zone-tag tabular" id="duel-plr-gy-cnt">0</span>
+                </div>
+              </div>
+
+              <!-- Row 4: Empty + 3 Player Spell/Trap + Player Deck -->
+              <div class="duel-mat-row st-row">
+                <div class="duel-side-tile z-empty"></div>
+                <div id="row-plr-st" class="board-row"></div>
+                <div class="duel-side-tile z-deck" title="Seu Baralho">
+                  <span class="duel-zone-sub">DECK</span>
+                  <span class="duel-zone-tag tabular" id="duel-plr-deck-cnt">25</span>
+                </div>
+              </div>
+
+              <!-- FX, WebGL Shader Canvas & Forbidden Memories Clash Overlay -->
               <div id="duel-fx-layer"></div>
+              <canvas id="duel-webgl-vfx"></canvas>
+              <div id="fm-clash-overlay">
+                <div id="clash-sub" class="clash-sub-banner">CONFRONTO DE MONSTROS</div>
+                <div id="clash-stage" class="clash-stage"></div>
+                <div id="clash-dmg" class="clash-dmg-banner tabular"></div>
+              </div>
             </div>
 
             <!-- Contextual Action Controls (Clean 2-button default; card actions only when selected) -->
@@ -988,9 +1057,10 @@
   <script src="js/cards-ui.js?v=39"></script>
   <script src="js/pack-opening.js?v=52"></script>
   <script src="js/views.js?v=53"></script>
-  <script src="js/duel.js?v=54"></script>
+  <script src="js/duel-vfx.js?v=55"></script>
+  <script src="js/duel.js?v=55"></script>
   <script src="js/pvp.js?v=48"></script>
   <script src="js/trade.js?v=52"></script>
-  <script src="js/main.js?v=54"></script>
+  <script src="js/main.js?v=55"></script>
 </body>
 </html>
