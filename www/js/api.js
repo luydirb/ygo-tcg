@@ -29,7 +29,7 @@ async function syncClassicSetsFromAPI() {
 
   let loadedLocal = false;
   try {
-    const localRes = await fetch('assets/cards-db.json?v=51');
+    const localRes = await fetch('assets/cards-db.json?v=53');
     if (localRes.ok) {
       const localList = await localRes.json();
       if (Array.isArray(localList) && localList.length > 0) {

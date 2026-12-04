@@ -370,6 +370,17 @@ function getTurnMaxStars(turnNum) {
 }
 
 function buildAIDuelDeck(bossObj, challengeObj = null) {
+  // Campanha Forbidden Memories: usa o deck fixo autêntico de 30 cartas do chefe!
+  if (bossObj && !challengeObj && typeof CAMPAIGN_BOSS_DECKS !== 'undefined' && Array.isArray(CAMPAIGN_BOSS_DECKS[bossObj.id])) {
+    const fixedCards = CAMPAIGN_BOSS_DECKS[bossObj.id]
+      .map(id => cardPool.find(c => c.id === id))
+      .filter(Boolean)
+      .map(c => ({ ...c }));
+    if (fixedCards.length >= 20) {
+      return fixedCards.sort(() => Math.random() - 0.5);
+    }
+  }
+
   const bossAtkCaps = [1250, 1450, 1600, 1750, 1900, 2050, 2200, 2350, 2500, 2600, 2700, 2800, 2900, 3000, 3200, 9999];
   const rankedAtkCaps = [1450, 1750, 2050, 2350, 2650, 2950, 9999];
   const maxAtk = challengeObj
@@ -557,10 +568,169 @@ function setDuelLog(msg) {
   document.getElementById('duel-log-line').textContent = msg;
 }
 
+const RACE_PT_LABELS = {
+  'Dragon': 'Dragão',
+  'Spellcaster': 'Mago',
+  'Warrior': 'Guerreiro',
+  'Beast': 'Besta',
+  'Beast-Warrior': 'Besta-Guerreira',
+  'Winged Beast': 'Besta Alada',
+  'Fiend': 'Demônio',
+  'Fairy': 'Anjo/Fada',
+  'Zombie': 'Zumbi',
+  'Machine': 'Máquina',
+  'Insect': 'Inseto',
+  'Dinosaur': 'Dinossauro',
+  'Aqua': 'Aqua',
+  'Fish': 'Peixe',
+  'Sea Serpent': 'Serpente Marinha',
+  'Thunder': 'Trovão',
+  'Plant': 'Planta',
+  'Rock': 'Rocha',
+  'Pyro': 'Piro',
+  'Reptile': 'Réptil'
+};
+
+const MAX_EQUIPS_PER_MONSTER = 2;
+
+// Regras oficiais de Equipamento (Tipo/Raça + bônus exato)
+const EQUIP_SPELL_RULES = {
+  61854111: { races: ['Warrior'],        atk: 300,  def: 300  }, // Espada Lendária
+  46009906: { races: ['Beast'],          atk: 300,  def: 300  }, // Presas de Besta
+  15052462: { races: ['Zombie'],         atk: 300,  def: 300  }, // Cristal Violeta
+  91595718: { races: ['Spellcaster'],    atk: 300,  def: 300  }, // Livro das Artes Secretas
+  77027445: { races: ['Aqua'],           atk: 300,  def: 300  }, // Poder de Kaishin
+  4614116:  { races: ['Fiend'],          atk: 300,  def: 300  }, // Energia das Trevas
+  77007920: { races: ['Insect'],         atk: 300,  def: 300  }, // Armadura Canhão Laser
+  39774685: { races: ['Plant'],          atk: 300,  def: 300  }, // Germes Vis
+  1557499:  { races: ['Fairy'],          atk: 300,  def: 300  }, // Arco e Flecha de Prata
+  1435851:  { races: ['Dragon'],         atk: 300,  def: 300  }, // Tesouro do Dragão
+  37820550: { races: ['Thunder'],        atk: 300,  def: 300  }, // Chicote Elétrico
+  36607978: { races: ['Beast-Warrior'],  atk: 300,  def: 300  }, // Lua Mística
+  25769732: { races: ['Machine'],        atk: 300,  def: 300  }, // Fábrica de Conversão de Máquina
+  51267887: { races: ['Dinosaur'],       atk: 300,  def: 300  }, // Aumentar a Temperatura Corporal
+  98252586: { races: ['Winged Beast'],   atk: 300,  def: 300  }, // Vento Seguidor
+  86198326: { races: ['Machine'],        atk: 700,  def: 0    }, // 7 Completados
+  55226821: { races: ['Warrior'],        atk: 800,  def: 0, debuffAttr: 'WATER', debuffAtk: -400 }, // Lâmina Relâmpago
+  32437102: { races: ['Warrior'],        atk: 500,  def: 500  }, // Ataque Dracônico
+  9373534:  { races: ['Warrior'],        atk: 700,  def: 0    }, // Fuhma Shuriken
+  5494820:  { races: ['Machine'],        atk: 300,  def: 0    }, // Laser Cyclon
+  // Equipamentos universais (qualquer tipo, exigem monstro próprio em campo, máx. 2 equips/monstro)
+  98495314: { races: null, atk: 500,  def: 500  }, // Espada dos Enraizados
+  83225447: { races: null, atk: 700,  def: 0    }, // Poção de Estimulação
+  40619825: { races: null, atk: 1000, def: 0    }, // Machado do Desespero
+  65169794: { races: null, atk: 500,  def: 0    }, // Pendente Negro
+  38552107: { races: null, atk: 0,    def: 800  }, // Chifre de Luz
+  99597615: { races: null, atk: 700,  def: 0    }, // Nuzzler Maléfica
+  64047146: { races: null, atk: 700,  def: 700  }, // Chifre do Unicórnio
+  82432018: { races: null, atk: 1000, def: -1000 }, // Máscara da Brutalidade
+  97687912: { races: null, atk: 300,  def: 0    }, // Queda do Meteoro Angelical
+  22046459: { races: null, special: 'megamorph' }, // Megamorfo
+  56747793: { races: null, special: 'united'    }, // Juntos Resistiremos
+  83746708: { races: null, special: 'mage'      }, // Poder de Mago
+  // Equipamentos de debuff no inimigo
+  24668830: { target: 'foe', excludeRaces: ['Machine'], atk: -300, def: 0 }, // Infecção de Germes
+  50152549: { target: 'foe', excludeRaces: ['Machine'], atk: -500, def: 0 }, // Poção Paralisante
+  56948373: { target: 'foe', atk: -500, def: 0 }, // Máscara dos Amaldiçoados
+  69954399: { target: 'foe', atk: -500, def: 0 }, // Ekibyo Drakmord
+  20436034: { target: 'foe', atk: -500, def: -500 } // Anel do Magnetismo
+};
+
+// Magias de Campo oficiais (afetam monstros compatíveis em ambos os lados do campo)
+const FIELD_SPELL_RULES = {
+  87430998: { races: ['Insect', 'Beast', 'Plant', 'Beast-Warrior'], atk: 200, def: 200 }, // Floresta
+  23424603: { races: ['Dinosaur', 'Zombie', 'Rock'],                atk: 200, def: 200 }, // Terra Árida
+  50913601: { races: ['Dragon', 'Winged Beast', 'Thunder'],         atk: 200, def: 200 }, // Montanha
+  86318356: { races: ['Warrior', 'Beast-Warrior'],                  atk: 200, def: 200 }, // Sogen
+  22702055: { races: ['Fish', 'Sea Serpent', 'Thunder', 'Aqua'],    atk: 200, def: 200, debuffRaces: ['Machine', 'Pyro'], debuffAtk: -200, debuffDef: -200 }, // Umi
+  59197169: { races: ['Fiend', 'Spellcaster'],                      atk: 200, def: 200, debuffRaces: ['Fairy'], debuffAtk: -200, debuffDef: -200 }, // Yami
+  81380218: { defPosOnly: true,                                     atk: 0,   def: 500 }, // Coro do Santuário
+  56594520: { attrs: ['EARTH'],                                     atk: 500, def: -400 }, // Poder de Gaia
+  82999629: { attrs: ['WATER'],                                     atk: 500, def: -400 }, // Umiiruka
+  19384334: { attrs: ['FIRE'],                                      atk: 500, def: -400 }, // Destruição por Derretimento
+  45778932: { attrs: ['WIND'],                                      atk: 500, def: -400 }, // Corrente de Ar Ascendente
+  81777047: { attrs: ['LIGHT'],                                     atk: 500, def: -400 }, // Faísca Luminosa
+  18161786: { attrs: ['DARK'],                                      atk: 500, def: -400 }  // Zona de Plasma Mística
+};
+
+function findEligibleEquipTarget(monArr, side, rule) {
+  let bestIdx = -1;
+  let bestAtk = -1;
+  monArr.forEach((m, idx) => {
+    if (!m || !m.card) return;
+    if (rule.target !== 'foe' && (m.equipCount || 0) >= MAX_EQUIPS_PER_MONSTER) return;
+    const race = String(m.card.race || '');
+    if (rule.races && !rule.races.includes(race)) return;
+    if (rule.excludeRaces && rule.excludeRaces.includes(race)) return;
+    const dynAtk = getDynamicAtk(m, side);
+    if (dynAtk > bestAtk) { bestAtk = dynAtk; bestIdx = idx; }
+  });
+  return bestIdx;
+}
+
+function canActivateSpell(card, side) {
+  if (!duel || !card) return { ok: false, reason: 'Carta inválida.' };
+  const isPlr = side === 'plr';
+  const ownMon = isPlr ? duel.plrMon : duel.oppMon;
+  const foeMon = isPlr ? duel.oppMon : duel.plrMon;
+  const foeSide = isPlr ? 'opp' : 'plr';
+
+  // Snatch Steal / Premature Burial handled specifically
+  if (card.id === 70828912 || hasCardName(card, 'Premature Burial')) {
+    const ownGY = isPlr ? duel.plrGY : duel.oppGY;
+    const ownLP = isPlr ? duel.plrLP : duel.oppLP;
+    if (ownLP <= 800) return { ok: false, reason: `${card.name}: LP insuficiente (custa 800 LP).` };
+    if (!ownMon.some(s => s === null) || !ownGY.some(c => c.type.includes('Monster'))) {
+      return { ok: false, reason: `${card.name}: precisa de espaço livre e monstro no Cemitério.` };
+    }
+    return { ok: true };
+  }
+
+  const eqRule = EQUIP_SPELL_RULES[card.id];
+  if (eqRule && !hasCardName(card, 'Snatch Steal')) {
+    const targetArr = eqRule.target === 'foe' ? foeMon : ownMon;
+    const targetSide = eqRule.target === 'foe' ? foeSide : side;
+    const idx = findEligibleEquipTarget(targetArr, targetSide, eqRule);
+    if (idx === -1) {
+      if (eqRule.races && eqRule.races.length) {
+        const ptNames = eqRule.races.map(r => RACE_PT_LABELS[r] || r).join('/');
+        return { ok: false, reason: `${card.name} só pode equipar monstros do tipo ${ptNames} (máx. ${MAX_EQUIPS_PER_MONSTER} equips/monstro)!` };
+      }
+      if (eqRule.target === 'foe') {
+        return { ok: false, reason: `${card.name}: nenhum monstro rival compatível no campo!` };
+      }
+      return { ok: false, reason: `${card.name}: precisa de um monstro seu no campo (máx. ${MAX_EQUIPS_PER_MONSTER} equips/monstro)!` };
+    }
+    return { ok: true };
+  }
+
+  const fldRule = FIELD_SPELL_RULES[card.id];
+  if (fldRule) {
+    const allMons = [...duel.plrMon, ...duel.oppMon].filter(Boolean);
+    const hasAnyMatch = allMons.some(m => {
+      if (fldRule.defPosOnly) return m.pos === 'DEF';
+      if (fldRule.races && fldRule.races.includes(m.card.race)) return true;
+      if (fldRule.debuffRaces && fldRule.debuffRaces.includes(m.card.race)) return true;
+      if (fldRule.attrs && fldRule.attrs.includes(String(m.card.attribute || '').toUpperCase())) return true;
+      return false;
+    });
+    if (!hasAnyMatch) {
+      const lbl = fldRule.races
+        ? fldRule.races.map(r => RACE_PT_LABELS[r] || r).join(', ')
+        : fldRule.attrs ? fldRule.attrs.join(', ') : 'em Defesa';
+      return { ok: false, reason: `${card.name}: nenhum monstro compatível (${lbl}) em campo!` };
+    }
+    return { ok: true };
+  }
+
+  return { ok: true };
+}
+
 function applyCardEffect(card, side) {
   const isPlr = side === 'plr';
   const ownMon = isPlr ? duel.plrMon : duel.oppMon;
   const foeMon = isPlr ? duel.oppMon : duel.plrMon;
+  const ownST = isPlr ? duel.plrST : duel.oppST;
   const foeST = isPlr ? duel.oppST : duel.plrST;
   const ownGY = isPlr ? duel.plrGY : duel.oppGY;
   const foeGY = isPlr ? duel.oppGY : duel.plrGY;
@@ -632,6 +802,19 @@ function applyCardEffect(card, side) {
     }
     return `${card.name}: Nenhuma M/A rival para destruir.`;
   }
+  if (card.id === 70828912 || hasCardName(card, 'Premature Burial')) {
+    const emptySlot = ownMon.findIndex(s => s === null);
+    const monInGY = ownGY.filter(c => c.type.includes('Monster')).sort((a, b) => b.atk - a.atk);
+    if (emptySlot !== -1 && monInGY.length > 0) {
+      if (isPlr) duel.plrLP = Math.max(0, duel.plrLP - 800); else duel.oppLP = Math.max(0, duel.oppLP - 800);
+      const revived = monInGY[0];
+      const gyIdx = ownGY.indexOf(revived);
+      if (gyIdx !== -1) ownGY.splice(gyIdx, 1);
+      ownMon[emptySlot] = { card: { ...revived }, pos: 'ATK', attacked: duel.turn === 1 && isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      return `${card.name}: Pagou 800 LP e reviveu ${revived.name}!`;
+    }
+    return `${card.name}: Sem monstros no Cemitério ou espaço livre.`;
+  }
   if (hasCardName(card, 'Monster Reborn') || hasCardName(card, 'Call of the Haunted')) {
     const emptySlot = ownMon.findIndex(s => s === null);
     const monInGY = ownGY.filter(c => c.type.includes('Monster')).sort((a, b) => b.atk - a.atk);
@@ -639,7 +822,7 @@ function applyCardEffect(card, side) {
       const revived = monInGY[0];
       const gyIdx = ownGY.indexOf(revived);
       if (gyIdx !== -1) ownGY.splice(gyIdx, 1);
-      ownMon[emptySlot] = { card: { ...revived }, pos: 'ATK', attacked: duel.turn === 1 && isPlr, changedPos: false, atkMod: 0, defMod: 0 };
+      ownMon[emptySlot] = { card: { ...revived }, pos: 'ATK', attacked: duel.turn === 1 && isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${card.name}: Reviveu ${revived.name}!`;
     }
     return `${card.name}: Sem monstros no Cemitério ou espaço livre.`;
@@ -663,15 +846,17 @@ function applyCardEffect(card, side) {
     }
     return `${card.name}: Sem alvo ou espaço livre no campo.`;
   }
-  if (hasCardName(card, 'United We Stand') || hasCardName(card, 'Toon World')) {
-    const boost = hasCardName(card, 'United We Stand') ? 800 : 500;
+  if (hasCardName(card, 'Toon World')) {
     let boostedAny = false;
     ownMon.forEach(m => {
-      if (m) { m.atkMod = (m.atkMod || 0) + boost; boostedAny = true; }
+      if (m && String(m.card.type || '').includes('Toon')) {
+        m.atkMod = (m.atkMod || 0) + 500;
+        boostedAny = true;
+      }
     });
     return boostedAny
-      ? `${card.name}: +${boost} ATK aos monstros!`
-      : `${card.name}: Nenhum monstro seu no campo para fortalecer.`;
+      ? `${card.name}: +500 ATK aos monstros Toon!`
+      : `${card.name}: Nenhum monstro Toon seu em campo.`;
   }
   if (hasCardName(card, 'Stop Defense')) {
     let flipped = 0;
@@ -683,19 +868,89 @@ function applyCardEffect(card, side) {
       : `${card.name}: Nenhum monstro rival em Defesa.`;
   }
 
-  // Balanced fallback for generic/unmapped spells: +300 ATK to strongest own monster, or 300 direct burn
-  let ownBestIdx = -1;
-  let ownBestAtk = -1;
-  ownMon.forEach((m, idx) => {
-    if (m) {
-      const dynAtk = getDynamicAtk(m, side);
-      if (dynAtk > ownBestAtk) { ownBestAtk = dynAtk; ownBestIdx = idx; }
+  // Equip Spells com validação oficial de Tipo/Raça (máx. 2 equips por monstro)
+  const eqRule = EQUIP_SPELL_RULES[card.id];
+  if (eqRule) {
+    const foeSide = isPlr ? 'opp' : 'plr';
+    const targetArr = eqRule.target === 'foe' ? foeMon : ownMon;
+    const targetSide = eqRule.target === 'foe' ? foeSide : side;
+    const idx = findEligibleEquipTarget(targetArr, targetSide, eqRule);
+    if (idx === -1) {
+      return `${card.name}: nenhum monstro compatível em campo.`;
     }
-  });
-  if (ownBestIdx !== -1) {
-    ownMon[ownBestIdx].atkMod = (ownMon[ownBestIdx].atkMod || 0) + 300;
-    return `${card.name}: +300 ATK para ${ownMon[ownBestIdx].card.name}!`;
+    const target = targetArr[idx];
+    if (eqRule.target !== 'foe') {
+      target.equipCount = (target.equipCount || 0) + 1;
+    }
+
+    if (eqRule.special === 'megamorph') {
+      const ownLP = isPlr ? duel.plrLP : duel.oppLP;
+      const foeLP = isPlr ? duel.oppLP : duel.plrLP;
+      const baseAtk = Number(target.card.atk) || 0;
+      const delta = ownLP < foeLP ? baseAtk : -Math.floor(baseAtk / 2);
+      target.atkMod = (target.atkMod || 0) + delta;
+      return `${card.name}: ${target.card.name} ${delta >= 0 ? `+${delta}` : delta} ATK!`;
+    }
+    if (eqRule.special === 'united') {
+      const monCount = ownMon.filter(Boolean).length;
+      const bonus = monCount * 800;
+      target.atkMod = (target.atkMod || 0) + bonus;
+      target.defMod = (target.defMod || 0) + bonus;
+      return `${card.name}: +${bonus} ATK/DEF para ${target.card.name}!`;
+    }
+    if (eqRule.special === 'mage') {
+      const stCount = Math.max(1, ownST.filter(Boolean).length + 1);
+      const bonus = stCount * 500;
+      target.atkMod = (target.atkMod || 0) + bonus;
+      target.defMod = (target.defMod || 0) + bonus;
+      return `${card.name}: +${bonus} ATK/DEF para ${target.card.name}!`;
+    }
+
+    const dAtk = eqRule.atk || 0;
+    const dDef = eqRule.def || 0;
+    target.atkMod = (target.atkMod || 0) + dAtk;
+    target.defMod = (target.defMod || 0) + dDef;
+    if (eqRule.debuffAttr) {
+      [...duel.plrMon, ...duel.oppMon].forEach(m => {
+        if (m && String(m.card.attribute || '').toUpperCase() === eqRule.debuffAttr) {
+          m.atkMod = (m.atkMod || 0) + (eqRule.debuffAtk || 0);
+        }
+      });
+    }
+    const atkTxt = dAtk ? `${dAtk > 0 ? '+' : ''}${dAtk} ATK` : '';
+    const defTxt = dDef ? `${dDef > 0 ? '+' : ''}${dDef} DEF` : '';
+    const statTxt = [atkTxt, defTxt].filter(Boolean).join(' / ');
+    return `${card.name}: ${statTxt} em ${target.card.name}!`;
   }
+
+  // Field Spells com validação oficial de Tipo/Atributo (em ambos os campos)
+  const fldRule = FIELD_SPELL_RULES[card.id];
+  if (fldRule) {
+    let affected = 0;
+    [...duel.plrMon, ...duel.oppMon].forEach(m => {
+      if (!m || !m.card) return;
+      if (fldRule.defPosOnly) {
+        if (m.pos === 'DEF') { m.defMod = (m.defMod || 0) + (fldRule.def || 0); affected++; }
+        return;
+      }
+      const r = String(m.card.race || '');
+      const a = String(m.card.attribute || '').toUpperCase();
+      if ((fldRule.races && fldRule.races.includes(r)) || (fldRule.attrs && fldRule.attrs.includes(a))) {
+        m.atkMod = (m.atkMod || 0) + (fldRule.atk || 0);
+        m.defMod = (m.defMod || 0) + (fldRule.def || 0);
+        affected++;
+      } else if (fldRule.debuffRaces && fldRule.debuffRaces.includes(r)) {
+        m.atkMod = (m.atkMod || 0) + (fldRule.debuffAtk || 0);
+        m.defMod = (m.defMod || 0) + (fldRule.debuffDef || 0);
+        affected++;
+      }
+    });
+    return affected > 0
+      ? `${card.name}: campo ativado (${affected} monstro(s) afetado(s))!`
+      : `${card.name}: nenhum monstro compatível em campo.`;
+  }
+
+  // Fallback para magias genéricas (sem empilhar ATK grátis em monstros!)
   if (isPlr) duel.oppLP -= 300; else duel.plrLP -= 300;
   return `${card.name}: causou 300 de dano direto!`;
 }
@@ -973,7 +1228,12 @@ function playerPlaySelectedCard(actionMode) {
       return;
     }
 
-    // Activate Spell immediately from hand
+    // Activate Spell immediately from hand (validate type/target requirements first!)
+    const spellCheck = canActivateSpell(card, 'plr');
+    if (!spellCheck.ok) {
+      setDuelLog(spellCheck.reason);
+      return;
+    }
     duel.plrHand.splice(handIdx, 1);
     duel.selectedHandIdx = null;
     duel.plrGY.push(card);
@@ -1158,37 +1418,72 @@ function runTacticalAITurn() {
       }
     }
 
-    // 1. AI Sets Trap Cards in oppST
-    for (let i = duel.oppHand.length - 1; i >= 0; i--) {
-      const c = duel.oppHand[i];
-      if (c.type.includes('Trap')) {
-        const stSlot = duel.oppST.findIndex(s => s === null);
-        if (stSlot !== -1) {
-          duel.oppST[stSlot] = { card: c, setTurn: duel.turn };
-          duel.oppHand.splice(i, 1);
-          break;
-        }
-      }
-    }
+    // Helper: decide se a IA deve ativar uma Magia agora (evita desperdiçar magias sem alvo!)
+    const shouldAiPlaySpell = (sp, phase) => {
+      const check = canActivateSpell(sp, 'opp');
+      if (!check.ok) return false;
+      const plrMons = duel.plrMon.filter(Boolean);
+      const oppMons = duel.oppMon.filter(Boolean);
+      const plrMax = Math.max(0, ...plrMons.map(m => getDynamicAtk(m, 'plr')));
+      const oppMax = Math.max(0, ...oppMons.map(m => getDynamicAtk(m, 'opp')));
 
-    // 2. AI Evaluates & Activates Spell Cards Tactically
-    const spellIdx = duel.oppHand.findIndex(c => c.type.includes('Spell'));
-    if (spellIdx !== -1) {
-      const sp = duel.oppHand[spellIdx];
-      const plrCount = duel.plrMon.filter(Boolean).length;
-      const oppCount = duel.oppMon.filter(Boolean).length;
-      const shouldUse = !hasCardName(sp, 'Dark Hole') || plrCount > oppCount;
-      if (shouldUse) {
-        duel.oppHand.splice(spellIdx, 1);
+      const isBuffOrEquip = Boolean(EQUIP_SPELL_RULES[sp.id] || FIELD_SPELL_RULES[sp.id] || hasCardName(sp, 'Toon World'));
+      if (phase === 'pre') {
+        if (isBuffOrEquip) return false;
+        if (hasCardName(sp, 'Pot of Greed') || hasCardName(sp, 'Jar of Greed')) return duel.oppHand.length < MAX_HAND_SIZE && duel.oppDeck.length > 0;
+        if (hasCardName(sp, 'Raigeki') || hasCardName(sp, 'Fissure')) return plrMons.length > 0;
+        if (hasCardName(sp, 'Dark Hole')) return plrMons.length > 0 && (plrMax > oppMax || plrMons.length > oppMons.length);
+        if (hasCardName(sp, "Harpie's Feather Duster") || hasCardName(sp, 'Heavy Storm') || hasCardName(sp, 'Mystical Space Typhoon')) {
+          return duel.plrST.some(s => s !== null);
+        }
+        if (hasCardName(sp, 'Monster Reborn') || hasCardName(sp, 'Premature Burial')) {
+          return duel.oppMon.some(s => s === null) && duel.oppGY.some(c => c.type.includes('Monster'));
+        }
+        if (hasCardName(sp, 'Change of Heart') || hasCardName(sp, 'Snatch Steal')) {
+          return plrMons.length > 0 && duel.oppMon.some(s => s === null);
+        }
+        if (hasCardName(sp, 'Stop Defense')) return plrMons.some(m => m.pos === 'DEF');
+        if (hasCardName(sp, 'Cure') || hasCardName(sp, 'Dian Keto')) return duel.oppLP < 7500;
+        return true;
+      } else {
+        // Post-summon phase: ativa Equipamentos e Magias de Campo nos monstros recém-invocados!
+        if (!isBuffOrEquip) return false;
+        // Não usar Megamorfo se a IA estiver com MAIS LP (senão corta o próprio ATK pela metade!)
+        if (sp.id === 22046459 && duel.oppLP >= duel.plrLP) return false;
+        // Para Field Spell, só ativa se beneficiar pelo menos 1 monstro da própria IA
+        const fld = FIELD_SPELL_RULES[sp.id];
+        if (fld) {
+          return oppMons.some(m =>
+            (fld.races && fld.races.includes(m.card.race)) ||
+            (fld.attrs && fld.attrs.includes(String(m.card.attribute || '').toUpperCase()))
+          );
+        }
+        return true;
+      }
+    };
+
+    const runAiSpells = (phase) => {
+      let guard = 0;
+      while (duel && guard < 4) {
+        guard++;
+        const idx = duel.oppHand.findIndex(c => c.type.includes('Spell') && shouldAiPlaySpell(c, phase));
+        if (idx === -1) break;
+        const sp = duel.oppHand[idx];
+        duel.oppHand.splice(idx, 1);
         duel.oppGY.push(sp);
         const msg = applyCardEffect(sp, 'opp');
+        duelFxSpellOrTrap(sp, false);
         aiLogs.push(`Rival: ${msg}`);
         setDuelLog(`Rival: ${msg}`);
-        if (checkDuelEnd()) return;
+        if (checkDuelEnd()) return true;
       }
-    }
+      return false;
+    };
 
-    // 3. AI Star-Mana Summoning (same rules as player)
+    // 1. Pre-Summon Tactical Spells (Draw, Raigeki, Dark Hole, Reborn, Steal, MST)
+    if (runAiSpells('pre')) return;
+
+    // 2. AI Star-Mana Summoning (same rules as player)
     duel.oppMaxStars = getTurnMaxStars(duel.turn);
     duel.oppStars = duel.oppMaxStars;
 
@@ -1208,7 +1503,7 @@ function runTacticalAITurn() {
         const maxPlrAtk = Math.max(0, ...duel.plrMon.filter(Boolean).map(m => getDynamicAtk(m, 'plr')));
         const pos = (maxPlrAtk > pick.c.atk && pick.c.def > pick.c.atk) ? 'DEF' : 'ATK';
         duel.oppStars -= pick.cost;
-        duel.oppMon[slot] = { card: pick.c, pos, attacked: false, changedPos: true, atkMod: 0, defMod: 0 };
+        duel.oppMon[slot] = { card: pick.c, pos, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
         duel.oppHand.splice(pick.idx, 1);
         if (!checkReactiveTraps('ON_SUMMON', 'opp', slot)) {
           applyOnSummonEffect(slot, 'opp');
@@ -1222,7 +1517,22 @@ function runTacticalAITurn() {
 
     if (checkDuelEnd()) return;
 
-    // 4. AI Battle Phase & Reactive Traps
+    // 3. Post-Summon Equip & Field Spells (equipa e fortalece os monstros que acabou de invocar!)
+    if (runAiSpells('post')) return;
+
+    // 4. AI Sets Trap Cards in ALL empty oppST slots
+    for (let i = duel.oppHand.length - 1; i >= 0; i--) {
+      const c = duel.oppHand[i];
+      if (c.type.includes('Trap')) {
+        const stSlot = duel.oppST.findIndex(s => s === null);
+        if (stSlot !== -1) {
+          duel.oppST[stSlot] = { card: c, setTurn: duel.turn };
+          duel.oppHand.splice(i, 1);
+        }
+      }
+    }
+
+    // 5. AI Battle Phase & Reactive Traps
     for (let aiIdx = 0; aiIdx < 3; aiIdx++) {
       const aiMon = duel.oppMon[aiIdx];
       if (!aiMon || aiMon.pos !== 'ATK' || !duel) continue;

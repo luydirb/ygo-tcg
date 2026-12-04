@@ -443,15 +443,22 @@ document.addEventListener('click', (e) => {
       if (!stObj) return;
       const c = stObj.card;
       const isReactiveTrap = c.type.includes('Trap') && (
-        c.name.includes('Mirror Force') ||
-        c.name.includes('Waboku') ||
-        c.name.includes('Trap Hole') ||
-        c.name.includes('Torrential Tribute')
+        hasCardName(c, 'Mirror Force') ||
+        hasCardName(c, 'Waboku') ||
+        hasCardName(c, 'Trap Hole') ||
+        hasCardName(c, 'Torrential')
       );
       if (!isReactiveTrap) {
         if (c.type.includes('Trap') && isJinzoOnField()) {
           setDuelLog('Jinzo em campo impede ativar Armadilhas!');
           return;
+        }
+        if (c.type.includes('Spell') && typeof canActivateSpell === 'function') {
+          const check = canActivateSpell(c, 'plr');
+          if (!check.ok) {
+            setDuelLog(check.reason);
+            return;
+          }
         }
         duel.plrST[idx] = null;
         duel.plrGY.push(c);
