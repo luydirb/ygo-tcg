@@ -653,19 +653,84 @@ const FIELD_SPELL_RULES = {
   18161786: { attrs: ['DARK'],                                      atk: 500, def: -400 }  // Zona de Plasma Mística
 };
 
-function findEligibleEquipTarget(monArr, side, rule) {
-  let bestIdx = -1;
-  let bestAtk = -1;
+function getEligibleEquipIndices(monArr, rule) {
+  const out = [];
   monArr.forEach((m, idx) => {
     if (!m || !m.card) return;
     if (rule.target !== 'foe' && (m.equipCount || 0) >= MAX_EQUIPS_PER_MONSTER) return;
     const race = String(m.card.race || '');
     if (rule.races && !rule.races.includes(race)) return;
     if (rule.excludeRaces && rule.excludeRaces.includes(race)) return;
-    const dynAtk = getDynamicAtk(m, side);
+    out.push(idx);
+  });
+  return out;
+}
+
+function findEligibleEquipTarget(monArr, side, rule) {
+  const indices = getEligibleEquipIndices(monArr, rule);
+  let bestIdx = -1;
+  let bestAtk = -1;
+  indices.forEach(idx => {
+    const dynAtk = getDynamicAtk(monArr[idx], side);
     if (dynAtk > bestAtk) { bestAtk = dynAtk; bestIdx = idx; }
   });
   return bestIdx;
+}
+
+function completeEquipActivation(card, source, sourceIdx, targetIdx) {
+  if (!duel) return;
+  if (source === 'hand') {
+    duel.plrHand.splice(sourceIdx, 1);
+  } else if (source === 'st') {
+    duel.plrST[sourceIdx] = null;
+  }
+  duel.pendingEquip = null;
+  duel.selectedHandIdx = null;
+  duel.plrGY.push(card);
+  const msg = applyCardEffect(card, 'plr', targetIdx);
+  setDuelLog(msg);
+  duelFxSpellOrTrap(card, false);
+  if (duel.mode === 'pvp' && pvp.role === 'host') {
+    broadcastPvpState({ type: 'SPELL', card, isTrap: false });
+  }
+  if (checkExodiaWin()) return;
+  checkDuelEnd();
+  renderDuelBoard();
+}
+
+function cancelPendingEquip() {
+  if (!duel || !duel.pendingEquip) return;
+  duel.pendingEquip = null;
+  setDuelLog('Seleção de equipamento cancelada.');
+  renderDuelBoard();
+}
+
+function tryStartEquipSelection(card, source, sourceIdx) {
+  const spellCheck = canActivateSpell(card, 'plr');
+  if (!spellCheck.ok) {
+    setDuelLog(spellCheck.reason);
+    return true;
+  }
+  const eqRule = EQUIP_SPELL_RULES[card.id];
+  if (!eqRule || hasCardName(card, 'Snatch Steal')) return false;
+
+  const targetSide = eqRule.target === 'foe' ? 'opp' : 'plr';
+  const targetArr = targetSide === 'opp' ? duel.oppMon : duel.plrMon;
+  const validIndices = getEligibleEquipIndices(targetArr, eqRule);
+  if (!validIndices.length) {
+    setDuelLog(`${card.name}: nenhum monstro compatível em campo.`);
+    return true;
+  }
+  if (validIndices.length === 1) {
+    completeEquipActivation(card, source, sourceIdx, validIndices[0]);
+    return true;
+  }
+  duel.pendingEquip = { card, source, sourceIdx, targetSide, validIndices };
+  duel.selectedHandIdx = null;
+  duel.attackerSlotIdx = null;
+  setDuelLog(`✨ Toque no monstro destacado em verde para equipar ${card.name}!`);
+  renderDuelBoard();
+  return true;
 }
 
 function canActivateSpell(card, side) {
@@ -726,7 +791,7 @@ function canActivateSpell(card, side) {
   return { ok: true };
 }
 
-function applyCardEffect(card, side) {
+function applyCardEffect(card, side, forcedTargetIdx = null) {
   const isPlr = side === 'plr';
   const ownMon = isPlr ? duel.plrMon : duel.oppMon;
   const foeMon = isPlr ? duel.oppMon : duel.plrMon;
@@ -874,7 +939,10 @@ function applyCardEffect(card, side) {
     const foeSide = isPlr ? 'opp' : 'plr';
     const targetArr = eqRule.target === 'foe' ? foeMon : ownMon;
     const targetSide = eqRule.target === 'foe' ? foeSide : side;
-    const idx = findEligibleEquipTarget(targetArr, targetSide, eqRule);
+    const validIds = getEligibleEquipIndices(targetArr, eqRule);
+    const idx = (forcedTargetIdx !== null && validIds.includes(forcedTargetIdx))
+      ? forcedTargetIdx
+      : findEligibleEquipTarget(targetArr, targetSide, eqRule);
     if (idx === -1) {
       return `${card.name}: nenhum monstro compatível em campo.`;
     }
@@ -1053,22 +1121,36 @@ function renderDuelBoard() {
     const isPlrST = zoneName === 'plr-st';
     const isOppST = zoneName === 'opp-st';
 
+    const pe = duel.pendingEquip;
+    const isEquipValidTarget = Boolean(
+      pe && isMon && (
+        (isPlrMon && pe.targetSide === 'plr' && pe.validIndices.includes(idx)) ||
+        (isOppMon && pe.targetSide === 'opp' && pe.validIndices.includes(idx))
+      )
+    );
+
     let extraClass = '';
     if (isOppMon && duel.attackerSlotIdx !== null) extraClass = 'targetable';
     if (isPlrMon && duel.pendingTribute) extraClass = 'tribute-target';
-    if (isPlrST && duel.isPlayerTurn && !duel.pendingTribute) extraClass = 'st-playable';
+    if (isEquipValidTarget) extraClass = 'targetable';
+    if (isPlrST && duel.isPlayerTurn && !duel.pendingTribute && !pe) extraClass = 'st-playable';
 
-    let inlineHighlight = '';
-    if (isPlrMon && duel.attackerSlotIdx === idx) {
-      inlineHighlight = 'style="border-color:#fde047; box-shadow:0 0 10px rgba(253,224,71,0.75);"';
+    let extraStyle = '';
+    if (isEquipValidTarget) {
+      extraStyle = 'border-color:#4ade80; box-shadow:0 0 12px rgba(74,222,128,0.95); cursor:pointer;';
+    } else if (pe && isMon) {
+      extraStyle = 'opacity:0.42;';
+    } else if (isPlrMon && duel.attackerSlotIdx === idx) {
+      extraStyle = 'border-color:#fde047; box-shadow:0 0 10px rgba(253,224,71,0.75);';
     } else if (isPlrMon && duel.pendingTribute && duel.pendingTribute.chosen.includes(idx)) {
-      inlineHighlight = 'style="border-color:#f97316; box-shadow:0 0 12px rgba(249,115,22,0.9); opacity:0.75;"';
+      extraStyle = 'border-color:#f97316; box-shadow:0 0 12px rgba(249,115,22,0.9); opacity:0.75;';
     }
+    const inlineHighlight = extraStyle ? `style="${extraStyle}"` : '';
 
     const slotSide = isPlrMon ? 'plr' : 'opp';
     const totalAtk = isMon ? getDynamicAtk(slotObj, slotSide) : 0;
     const totalDef = isMon ? getDynamicDef(slotObj) : 0;
-    const canChangePos = isPlrMon && isMon && duel.isPlayerTurn && !slotObj.changedPos && (duel.turn === 1 || !slotObj.attacked) && !duel.pendingTribute;
+    const canChangePos = isPlrMon && isMon && duel.isPlayerTurn && !slotObj.changedPos && (duel.turn === 1 || !slotObj.attacked) && !duel.pendingTribute && !pe;
 
     if (isOppST) {
       return `
@@ -1085,7 +1167,7 @@ function renderDuelBoard() {
 
     if (isMon) {
       return `
-        <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" ${inlineHighlight} style="overflow:visible;">
+        <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" style="overflow:visible; ${extraStyle}">
           ${canChangePos ? `<button type="button" class="pos-toggle-btn" data-toggle-pos-idx="${idx}" title="Mudar posição ATK/DEF">⇄</button>` : ''}
           ${buildAnimeCardHtml(c, {
             mode: 'battle',
@@ -1228,12 +1310,8 @@ function playerPlaySelectedCard(actionMode) {
       return;
     }
 
-    // Activate Spell immediately from hand (validate type/target requirements first!)
-    const spellCheck = canActivateSpell(card, 'plr');
-    if (!spellCheck.ok) {
-      setDuelLog(spellCheck.reason);
-      return;
-    }
+    // Activate Spell immediately from hand (Equip Spells allow choosing target monster!)
+    if (tryStartEquipSelection(card, 'hand', handIdx)) return;
     duel.plrHand.splice(handIdx, 1);
     duel.selectedHandIdx = null;
     duel.plrGY.push(card);
@@ -1398,6 +1476,7 @@ function runTacticalAITurn() {
   if (!duel) return;
   duel.isPlayerTurn = false;
   duel.pendingTribute = null;
+  duel.pendingEquip = null;
   renderDuelBoard();
   duelFxTurnBanner(false, duel.turn);
 

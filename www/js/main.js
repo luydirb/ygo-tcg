@@ -349,6 +349,7 @@ document.addEventListener('click', (e) => {
     }
     lastHandTapIdx = idx;
     lastHandTapAt = now;
+    duel.pendingEquip = null;
     duel.selectedHandIdx = duel.selectedHandIdx === idx ? null : idx;
     duel.attackerSlotIdx = null;
     renderDuelBoard();
@@ -402,6 +403,17 @@ document.addEventListener('click', (e) => {
     const zone = slotEl.dataset.slotZone;
     const idx = Number(slotEl.dataset.slotIdx);
 
+    if (duel.pendingEquip) {
+      const pe = duel.pendingEquip;
+      const rightZone = (pe.targetSide === 'plr' && zone === 'plr-mon') || (pe.targetSide === 'opp' && zone === 'opp-mon');
+      if (rightZone && pe.validIndices.includes(idx)) {
+        completeEquipActivation(pe.card, pe.source, pe.sourceIdx, idx);
+      } else {
+        cancelPendingEquip();
+      }
+      return;
+    }
+
     if (zone === 'plr-mon') {
       const mon = duel.plrMon[idx];
       if (!mon) return;
@@ -453,17 +465,14 @@ document.addEventListener('click', (e) => {
           setDuelLog('Jinzo em campo impede ativar Armadilhas!');
           return;
         }
-        if (c.type.includes('Spell') && typeof canActivateSpell === 'function') {
-          const check = canActivateSpell(c, 'plr');
-          if (!check.ok) {
-            setDuelLog(check.reason);
-            return;
-          }
+        if (c.type.includes('Spell') && typeof tryStartEquipSelection === 'function') {
+          if (tryStartEquipSelection(c, 'st', idx)) return;
         }
         duel.plrST[idx] = null;
         duel.plrGY.push(c);
         const msg = applyCardEffect(c, 'plr');
         setDuelLog(msg);
+        duelFxSpellOrTrap(c, false);
         if (checkExodiaWin()) return;
         checkDuelEnd();
         renderDuelBoard();
