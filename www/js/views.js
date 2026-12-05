@@ -96,6 +96,9 @@ function switchMainScreen(screenKey) {
 
   if (targetScreen === 'collection') renderCollection();
   if (targetScreen === 'shop') renderShop();
+  if (targetScreen !== 'arena') {
+    document.body.classList.remove('in-duel');
+  }
   if (targetScreen === 'arena') {
     if (duel) {
       document.getElementById('arena-energy-bar').style.display = 'none';
@@ -105,6 +108,7 @@ function switchMainScreen(screenKey) {
       document.getElementById('arena-panel-pvp').style.display = 'none';
       document.getElementById('arena-panel-quiz').style.display = 'none';
       document.getElementById('arena-duel-screen').style.display = 'flex';
+      document.body.classList.add('in-duel');
       renderDuelBoard();
     } else {
       renderArenaHub();
@@ -1066,6 +1070,7 @@ function renderArenaChallenges() {
 }
 
 function renderArenaHub() {
+  document.body.classList.remove('in-duel');
   document.getElementById('arena-duel-screen').style.display = 'none';
   document.getElementById('arena-energy-bar').style.display = 'flex';
   updateEnergyDisplays();

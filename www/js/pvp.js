@@ -189,6 +189,7 @@ function openPvpBoardUI(oppName, oppAvatar) {
   document.getElementById('arena-panel-pvp').style.display = 'none';
   document.getElementById('arena-panel-quiz').style.display = 'none';
   document.getElementById('arena-duel-screen').style.display = 'flex';
+  document.body.classList.add('in-duel');
 
   document.getElementById('duel-opp-name').textContent = pvp.oppName.toUpperCase();
   const oppPortraitEl = document.getElementById('duel-opp-portrait');

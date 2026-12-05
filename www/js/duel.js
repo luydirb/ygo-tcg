@@ -508,6 +508,7 @@ function startDuel(mode, targetObj = null) {
   document.getElementById('arena-panel-ranked').style.display = 'none';
   document.getElementById('arena-panel-quiz').style.display = 'none';
   document.getElementById('arena-duel-screen').style.display = 'flex';
+  document.body.classList.add('in-duel');
 
   const plrDeck = buildPlayerDuelDeck(activeMaxPower);
   const aiDeck = buildAIDuelDeck(bossObj, challengeObj);
