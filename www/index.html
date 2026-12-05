@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/base.css?v=41" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=55" />
+  <link rel="stylesheet" href="css/arena.css?v=56" />
 </head>
 <body>
   <div id="app-shell">
@@ -529,61 +529,64 @@
 
           <div id="duel-log-line" class="duel-log-banner">Selecione uma carta da mão</div>
 
-          <!-- Real Egyptian Hieroglyphic 5x4 Playmat + Hand + Controls -->
+          <!-- Real Egyptian Hieroglyphic Mirrored Playmat + Hand + Controls -->
           <div id="duel-arena-wrap">
             <div id="duel-board-grid">
-              <!-- Rival Face-Down Hand -->
-              <div id="duel-opp-hand-strip"></div>
-
-              <!-- Row 1: Rival Deck + 3 Rival Spell/Trap + Empty -->
-              <div class="duel-mat-row st-row">
-                <div class="duel-side-tile z-deck" title="Baralho Rival">
-                  <span class="duel-zone-sub">DECK</span>
-                  <span class="duel-zone-tag tabular" id="duel-opp-deck-cnt">25</span>
-                </div>
-                <div id="row-opp-st" class="board-row"></div>
-                <div class="duel-side-tile z-empty"></div>
-              </div>
-
-              <!-- Row 2: Rival GY + 3 Rival Monsters + Empty -->
-              <div class="duel-mat-row mon-row">
-                <div class="duel-side-tile z-gy" title="Cemitério Rival">
+              <!-- Top Edge: [Rival GY] --- [Rival Face-Down Hand] --- [Rival Deck] -->
+              <div class="duel-edge-strip">
+                <div class="duel-corner-pile z-gy rival-flip" title="Cemitério Rival">
                   <span class="duel-zone-sub">GY</span>
                   <span class="duel-zone-tag tabular" id="duel-opp-gy-cnt">0</span>
                 </div>
-                <div id="row-opp-mon" class="board-row"></div>
-                <div class="duel-side-tile z-empty"></div>
+                <div id="duel-opp-hand-strip"></div>
+                <div class="duel-corner-pile z-deck rival-flip" title="Baralho Rival">
+                  <span class="duel-zone-sub">DECK</span>
+                  <span class="duel-zone-tag tabular" id="duel-opp-deck-cnt">25</span>
+                </div>
               </div>
 
-              <!-- Center Phase Divider -->
-              <div class="duel-phase-row">
-                <div></div>
-                <div class="duel-phase-strip" id="duel-phase-strip">
-                  <span class="duel-phase-pill" data-ph="DP">DP</span>→
-                  <span class="duel-phase-pill active" data-ph="M1">M1</span>→
-                  <span class="duel-phase-pill" data-ph="BP">BP</span>→
-                  <span class="duel-phase-pill" data-ph="EP">EP</span>
+              <!-- Center Stage: Uniform 3x4 Mirrored Board + Shared Field pinned on right -->
+              <div class="duel-board-stage" id="duel-board-stage">
+                <div class="duel-main-grid">
+                  <div id="row-opp-st" class="board-row"></div>
+                  <div id="row-opp-mon" class="board-row"></div>
+                  <div class="duel-phase-strip" id="duel-phase-strip">
+                    <span class="duel-phase-pill" data-ph="DP">DP</span>→
+                    <span class="duel-phase-pill active" data-ph="M1">M1</span>→
+                    <span class="duel-phase-pill" data-ph="BP">BP</span>→
+                    <span class="duel-phase-pill" data-ph="EP">EP</span>
+                  </div>
+                  <div id="row-plr-mon" class="board-row"></div>
+                  <div id="row-plr-st" class="board-row"></div>
                 </div>
-                <div></div>
+
+                <!-- 1 SHARED Field Zone pinned to far right edge on center mirror axis -->
+                <div class="duel-corner-pile z-field duel-field-pin" id="duel-shared-field" title="Terreno (Compartilhado)">
+                  <span class="duel-zone-sub" style="color:#86efac;">TERR.</span>
+                </div>
               </div>
 
-              <!-- Row 3: 1 SHARED Field Zone + 3 Player Monsters + Player GY -->
-              <div class="duel-mat-row mon-row">
-                <div class="duel-side-tile z-field" id="duel-shared-field" title="Terreno (Compartilhado)">
-                  <span class="duel-zone-sub" style="color:#86efac;">TERRENO</span>
-                </div>
-                <div id="row-plr-mon" class="board-row"></div>
-                <div class="duel-side-tile z-gy" title="Seu Cemitério">
+              <!-- Bottom Edge: [Player GY] --- [Action Buttons] --- [Player Deck] -->
+              <div class="duel-edge-strip">
+                <div class="duel-corner-pile z-gy" title="Seu Cemitério">
                   <span class="duel-zone-sub">GY</span>
                   <span class="duel-zone-tag tabular" id="duel-plr-gy-cnt">0</span>
                 </div>
-              </div>
 
-              <!-- Row 4: Empty + 3 Player Spell/Trap + Player Deck -->
-              <div class="duel-mat-row st-row">
-                <div class="duel-side-tile z-empty"></div>
-                <div id="row-plr-st" class="board-row"></div>
-                <div class="duel-side-tile z-deck" title="Seu Baralho">
+                <div style="min-width:0;">
+                  <div id="duel-bar-default" style="display:grid; grid-template-columns:1fr auto; gap:5px;">
+                    <button type="button" id="btn-duel-battle" class="fm-btn-gold" style="padding:8px 8px; font-size:10px;">PASSAR TURNO</button>
+                    <button type="button" id="btn-duel-surrender" class="fm-btn-crimson" style="padding:8px 11px; font-size:10px;">SAIR</button>
+                  </div>
+                  <div id="duel-bar-card" style="display:none; grid-template-columns:1fr 1fr 0.85fr auto; gap:4px;">
+                    <button type="button" id="btn-duel-summon-atk" class="fm-btn-gold" style="padding:7px 2px; font-size:9px;" disabled>ATK</button>
+                    <button type="button" id="btn-duel-summon-def" class="fm-btn" style="padding:7px 2px; font-size:9px;" disabled>DEF</button>
+                    <button type="button" id="btn-duel-discard" class="fm-btn" style="padding:7px 2px; font-size:9px;" disabled>DESC.</button>
+                    <button type="button" id="btn-duel-cancel-sel" class="fm-btn-crimson" style="padding:7px 7px; font-size:9.5px;" title="Cancelar seleção">✕</button>
+                  </div>
+                </div>
+
+                <div class="duel-corner-pile z-deck" title="Seu Baralho">
                   <span class="duel-zone-sub">DECK</span>
                   <span class="duel-zone-tag tabular" id="duel-plr-deck-cnt">25</span>
                 </div>
@@ -596,20 +599,6 @@
                 <div id="clash-sub" class="clash-sub-banner">CONFRONTO DE MONSTROS</div>
                 <div id="clash-stage" class="clash-stage"></div>
                 <div id="clash-dmg" class="clash-dmg-banner tabular"></div>
-              </div>
-            </div>
-
-            <!-- Contextual Action Controls (Clean 2-button default; card actions only when selected) -->
-            <div style="flex:0 0 auto;">
-              <div id="duel-bar-default" style="display:grid; grid-template-columns:1fr auto; gap:6px;">
-                <button type="button" id="btn-duel-battle" class="fm-btn-gold" style="padding:7px 10px; font-size:10.5px;">PASSAR TURNO</button>
-                <button type="button" id="btn-duel-surrender" class="fm-btn-crimson" style="padding:7px 12px; font-size:10.5px;">SAIR</button>
-              </div>
-              <div id="duel-bar-card" style="display:none; grid-template-columns:1fr 1fr 0.9fr auto; gap:5px;">
-                <button type="button" id="btn-duel-summon-atk" class="fm-btn-gold" style="padding:7px 4px; font-size:10px;" disabled>INVOCAR ATK</button>
-                <button type="button" id="btn-duel-summon-def" class="fm-btn" style="padding:7px 4px; font-size:10px;" disabled>INVOCAR DEF</button>
-                <button type="button" id="btn-duel-discard" class="fm-btn" style="padding:7px 4px; font-size:10px;" disabled>DESCARTAR</button>
-                <button type="button" id="btn-duel-cancel-sel" class="fm-btn-crimson" style="padding:7px 9px; font-size:10px;" title="Cancelar seleção">✕</button>
               </div>
             </div>
 
@@ -1057,10 +1046,10 @@
   <script src="js/cards-ui.js?v=39"></script>
   <script src="js/pack-opening.js?v=52"></script>
   <script src="js/views.js?v=53"></script>
-  <script src="js/duel-vfx.js?v=55"></script>
-  <script src="js/duel.js?v=55"></script>
+  <script src="js/duel-vfx.js?v=56"></script>
+  <script src="js/duel.js?v=56"></script>
   <script src="js/pvp.js?v=48"></script>
   <script src="js/trade.js?v=52"></script>
-  <script src="js/main.js?v=55"></script>
+  <script src="js/main.js?v=56"></script>
 </body>
 </html>

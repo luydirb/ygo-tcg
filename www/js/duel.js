@@ -1166,12 +1166,15 @@ function renderDuelBoard() {
   if (sharedFieldEl) {
     if (duel.activeFieldCard) {
       sharedFieldEl.innerHTML = `
-        <img src="${getCardArtUrl(duel.activeFieldCard.id)}" alt="${escapeHtml(duel.activeFieldCard.name)}" style="width:84%; height:84%; object-fit:cover; border:1.5px solid #34d399; border-radius:2px; box-shadow:0 2px 8px #000;" />
-        <span class="duel-zone-sub" style="color:#86efac;">${escapeHtml(duel.activeFieldCard.name.slice(0, 10))}</span>
+        <img src="${getCardArtUrl(duel.activeFieldCard.id)}" alt="${escapeHtml(duel.activeFieldCard.name)}" style="width:86%; height:86%; object-fit:cover; border:1px solid #34d399; border-radius:2px; box-shadow:0 2px 6px #000;" />
+        <span class="duel-zone-sub" style="color:#86efac;">TERR.</span>
       `;
     } else {
-      sharedFieldEl.innerHTML = `<span class="duel-zone-sub" style="color:#86efac;">TERRENO</span>`;
+      sharedFieldEl.innerHTML = `<span class="duel-zone-sub" style="color:#86efac;">TERR.</span>`;
     }
+  }
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(sizeDuelBoardZones);
   }
 
   const phaseStrip = document.getElementById('duel-phase-strip');
@@ -2060,3 +2063,23 @@ function checkDuelEnd() {
   }
   return false;
 }
+
+// Uniform 62:86 card-ratio sizer for all 12 mirrored board zones
+function sizeDuelBoardZones() {
+  const stage = document.getElementById('duel-board-stage');
+  if (!stage) return;
+  const rect = stage.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const gap = 5;
+  const centerH = 20;
+  const ratio = 62 / 86;
+  // Keep breathing room so the pinned right-edge Field tile never overlaps column 3
+  const availW = Math.max(180, rect.width - 76);
+  const maxW = (availW - gap * 2) / 3;
+  const maxH = (rect.height - centerH - 16) / 4;
+  const zw = Math.max(44, Math.floor(Math.min(maxW, maxH * ratio)));
+  const zh = Math.floor(zw / ratio);
+  stage.style.setProperty('--zw', zw + 'px');
+  stage.style.setProperty('--zh', zh + 'px');
+}
+window.addEventListener('resize', sizeDuelBoardZones);
