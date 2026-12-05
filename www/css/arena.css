@@ -10,7 +10,7 @@ body.in-duel #view-arena {
   gap: 3px !important;
 }
 .duel-top-hud {
-  padding: 4px 7px;
+  padding: 2px 6px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -20,14 +20,14 @@ body.in-duel #view-arena {
 .duel-hud-side {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex: 1 1 0;
   min-width: 0;
 }
 .duel-hud-side.right { text-align: right; }
 .duel-hud-avatar {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   object-fit: cover;
   object-position: top center;
   flex-shrink: 0;
@@ -112,8 +112,8 @@ body.in-duel #view-arena {
 .duel-log-banner {
   background: rgba(6, 8, 14, 0.92);
   border-bottom: 1px solid rgba(212, 163, 56, 0.35);
-  padding: 3px 8px;
-  font-size: 10px;
+  padding: 1px 6px;
+  font-size: 9px;
   font-weight: 700;
   color: var(--gold-bright);
   text-align: center;
@@ -128,8 +128,8 @@ body.in-duel #view-arena {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 3px 4px 4px;
-  gap: 4px;
+  padding: 2px 2px 2px;
+  gap: 3px;
   overflow: hidden;
 }
 
@@ -138,8 +138,8 @@ body.in-duel #view-arena {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 4px 5px;
+  gap: 2px;
+  padding: 3px 4px;
   position: relative;
   border-radius: 6px;
   background-color: #050507;
@@ -163,7 +163,7 @@ body.in-duel #view-arena {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   position: relative;
   z-index: 6;
 }
@@ -173,11 +173,11 @@ body.in-duel #view-arena {
   justify-content: center;
   align-items: center;
   gap: 4px;
-  min-height: 24px;
+  min-height: 20px;
 }
 .duel-opp-card-back {
-  width: 17px;
-  height: 24px;
+  width: 15px;
+  height: 21px;
   border-radius: 2px;
   background: url('../assets/card-back.jpg') center/cover no-repeat;
   border: 1px solid rgba(217, 180, 100, 0.72);
@@ -186,8 +186,8 @@ body.in-duel #view-arena {
 
 /* Compact Corner Piles (Deck, GY & Shared Field — crisp 62:86 ratio!) */
 .duel-corner-pile {
-  width: 34px;
-  height: 46px;
+  width: 28px;
+  height: 38px;
   position: relative;
   border-radius: 3px;
   overflow: hidden;
@@ -253,6 +253,7 @@ body.in-duel #view-arena {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+  padding-right: 32px;
   position: relative;
   display: flex;
   align-items: center;
@@ -264,7 +265,7 @@ body.in-duel #view-arena {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
 }
 .duel-field-pin {
   position: absolute;
@@ -276,8 +277,8 @@ body.in-duel #view-arena {
 
 .board-row {
   display: grid;
-  grid-template-columns: repeat(3, var(--zw, 78px));
-  gap: 5px;
+  grid-template-columns: repeat(3, var(--zw, 86px));
+  gap: 4px;
   justify-content: center;
   overflow: visible;
 }
@@ -287,11 +288,11 @@ body.in-duel #view-arena {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 20px;
-  padding: 0 12px;
+  height: 17px;
+  padding: 0 11px;
   border-radius: 999px;
   font-family: 'Georgia', serif;
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #64748b;
@@ -561,9 +562,9 @@ canvas#duel-webgl-vfx {
 }
 
 #duel-hand-bar {
-  flex: 0 0 84px;
-  min-height: 84px;
-  max-height: 84px;
+  flex: 0 0 76px;
+  min-height: 76px;
+  max-height: 76px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;

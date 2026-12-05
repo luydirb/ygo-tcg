@@ -2065,20 +2065,26 @@ function checkDuelEnd() {
   return false;
 }
 
-// Uniform 62:86 card-ratio sizer for all 12 mirrored board zones
+// Uniform 62:86 card-ratio sizer for all 12 mirrored board zones (maximizes screen usage)
+let _duelStageObserver = null;
 function sizeDuelBoardZones() {
   const stage = document.getElementById('duel-board-stage');
   if (!stage) return;
+  if (!_duelStageObserver && typeof ResizeObserver !== 'undefined') {
+    _duelStageObserver = new ResizeObserver(() => sizeDuelBoardZones());
+    _duelStageObserver.observe(stage);
+  }
   const rect = stage.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  const gap = 5;
-  const centerH = 20;
+  const colGap = 4;
+  const rowGap = 3;
+  const centerH = 17;
   const ratio = 62 / 86;
-  // Keep breathing room so the pinned right-edge Field tile never overlaps column 3
-  const availW = Math.max(180, rect.width - 76);
-  const maxW = (availW - gap * 2) / 3;
-  const maxH = (rect.height - centerH - 16) / 4;
-  const zw = Math.max(44, Math.floor(Math.min(maxW, maxH * ratio)));
+  // Reserve only the 32px right edge for the pinned shared Field tile
+  const availW = Math.max(180, rect.width - 34);
+  const maxW = (availW - colGap * 2) / 3;
+  const maxH = (rect.height - centerH - rowGap * 4) / 4;
+  const zw = Math.max(48, Math.floor(Math.min(maxW, maxH * ratio)));
   const zh = Math.floor(zw / ratio);
   stage.style.setProperty('--zw', zw + 'px');
   stage.style.setProperty('--zh', zh + 'px');
