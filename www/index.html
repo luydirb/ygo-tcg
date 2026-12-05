@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/base.css?v=41" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=58" />
+  <link rel="stylesheet" href="css/arena.css?v=59" />
 </head>
 <body>
   <div id="app-shell">
@@ -491,106 +491,102 @@
           </div>
         </div>
 
-        <!-- D) ACTIVE DUEL BOARD OVERLAY INSIDE ARENA -->
+        <!-- D) ACTIVE DUEL BOARD OVERLAY INSIDE ARENA (POKÉMON TCG POCKET LAYOUT) -->
         <div id="arena-duel-screen" style="display:none; flex:1 1 auto; min-height:0; flex-direction:column;">
-          <!-- Compact LP Bars, Stars & Speed/SFX Header -->
-          <div class="fm-window duel-top-hud">
-            <div class="duel-hud-side">
-              <img id="duel-opp-portrait" src="" alt="" draggable="false" class="duel-hud-avatar" style="display:none;" />
-              <div class="duel-hud-lpcol">
-                <div id="duel-opp-name" class="font-cinzel duel-hud-name" style="color:#fca5a5;">OPONENTE</div>
-                <div class="duel-hud-numrow tabular">
-                  <span style="font-size:13px; font-weight:900; color:#f87171;">LP <span id="duel-opp-lp">8000</span></span>
-                  <span class="duel-hud-stars"><img src="assets/icons/star.png" alt="★" draggable="false" /><span id="duel-opp-stars">4/4</span></span>
-                </div>
-                <div class="duel-lp-bar"><div id="duel-opp-lp-ghost" class="duel-lp-ghost"></div><div id="duel-opp-lp-fill" class="duel-lp-fill"></div></div>
-              </div>
-            </div>
-
-            <div class="duel-hud-mid">
-              <div id="duel-turn-badge" class="font-cinzel" style="font-size:8.5px; font-weight:900; color:var(--gold-bright); line-height:1.1;">T1</div>
-              <div style="display:flex; gap:3px; margin-top:2px;">
-                <button type="button" id="btn-duel-sfx" class="duel-mini-toggle active" title="Som">🔊</button>
-                <button type="button" id="btn-duel-speed" class="duel-mini-toggle" title="Velocidade 1x / 2x">1x</button>
-              </div>
-            </div>
-
-            <div class="duel-hud-side right">
-              <div class="duel-hud-lpcol">
-                <div class="font-cinzel duel-hud-name" style="color:#86efac;">VOCÊ</div>
-                <div class="duel-hud-numrow tabular">
-                  <span class="duel-hud-stars"><img src="assets/icons/star.png" alt="★" draggable="false" /><span id="duel-plr-stars">4/4</span></span>
-                  <span style="font-size:13px; font-weight:900; color:#4ade80;">LP <span id="duel-player-lp">8000</span></span>
-                </div>
-                <div class="duel-lp-bar"><div id="duel-plr-lp-ghost" class="duel-lp-ghost"></div><div id="duel-plr-lp-fill" class="duel-lp-fill plr"></div></div>
-              </div>
-            </div>
-          </div>
-
-          <div id="duel-log-line" class="duel-log-banner">Selecione uma carta da mão</div>
-
-          <!-- Real Egyptian Hieroglyphic Mirrored Playmat + Hand + Controls -->
           <div id="duel-arena-wrap">
-            <div id="duel-board-grid">
-              <!-- Top Edge: [Rival GY] --- [Rival Face-Down Hand] --- [Rival Deck] -->
-              <div class="duel-edge-strip">
-                <div class="duel-corner-pile z-gy rival-flip" title="Cemitério Rival">
-                  <span class="duel-zone-sub">GY</span>
-                  <span class="duel-zone-tag tabular" id="duel-opp-gy-cnt">0</span>
+            <div id="duel-board-grid" class="pocket-arena">
+              <div class="arena-rim"></div>
+
+              <!-- TOP-RIGHT FLOATING RIVAL HUD PILL -->
+              <div class="hud-pill-opp">
+                <span class="pill-stars tabular"><img src="assets/icons/star.png" alt="★" draggable="false" /><span id="duel-opp-stars">4/4</span></span>
+                <div class="pill-col" style="align-items:flex-end;">
+                  <div class="pill-top">
+                    <span id="duel-opp-name" class="font-cinzel pill-name" style="color:#fca5a5;">OPONENTE</span>
+                    <span id="duel-opp-lp" class="pill-lp tabular" style="color:#f87171;">8000</span>
+                  </div>
+                  <div class="duel-lp-bar pill-lp-bar"><div id="duel-opp-lp-ghost" class="duel-lp-ghost"></div><div id="duel-opp-lp-fill" class="duel-lp-fill"></div></div>
                 </div>
-                <div id="duel-opp-hand-strip"></div>
-                <div class="duel-corner-pile z-deck rival-flip" title="Baralho Rival">
-                  <span class="duel-zone-sub">DECK</span>
-                  <span class="duel-zone-tag tabular" id="duel-opp-deck-cnt">25</span>
-                </div>
+                <img id="duel-opp-portrait" src="" alt="" draggable="false" class="duel-hud-avatar" style="display:none;" />
               </div>
 
-              <!-- Center Stage: Uniform 3x4 Mirrored Board + Shared Field pinned on right -->
+              <!-- TOP-CENTER RIVAL HAND FAN -->
+              <div id="duel-opp-hand-strip"></div>
+
+              <!-- FLOATING LOG TOAST (compact, non-intrusive) -->
+              <div id="duel-log-line" class="duel-log-toast">Selecione uma carta da mão</div>
+
+              <!-- LEFT EDGE PEEKING: RIVAL GY + RIVAL DECK + SHARED FIELD -->
+              <div class="edge-pile z-gy pile-opp-gy" title="Cemitério Rival">
+                <span class="pile-tag">GY</span>
+                <span class="pile-count tabular" id="duel-opp-gy-cnt">0</span>
+              </div>
+              <div class="edge-pile z-deck pile-opp-deck" title="Baralho Rival">
+                <span class="pile-tag">DECK</span>
+                <span class="pile-count tabular" id="duel-opp-deck-cnt">25</span>
+              </div>
+              <div class="edge-pile z-field pile-shared-field" id="duel-shared-field" title="Terreno (Compartilhado)">
+                <span class="pile-tag" style="color:#86efac;">TERR.</span>
+              </div>
+
+              <!-- RIGHT EDGE PEEKING (DIAGONAL MIRROR): PLAYER DECK + PLAYER GY -->
+              <div class="edge-pile z-deck pile-plr-deck" title="Seu Baralho">
+                <span class="pile-tag">DECK</span>
+                <span class="pile-count tabular" id="duel-plr-deck-cnt">25</span>
+              </div>
+              <div class="edge-pile z-gy pile-plr-gy" title="Seu Cemitério">
+                <span class="pile-tag">GY</span>
+                <span class="pile-count tabular" id="duel-plr-gy-cnt">0</span>
+              </div>
+
+              <!-- RIGHT-CENTER FLOATING PASS TURN + 30s TURN TIMER -->
+              <div id="duel-bar-default" class="floating-pass-wrap">
+                <div id="duel-turn-timer" class="duel-turn-timer tabular">30s</div>
+                <button type="button" id="btn-duel-battle" class="floating-pass-btn">PASSAR<br/>TURNO</button>
+              </div>
+
+              <!-- BOTTOM-LEFT FLOATING MENU BUTTON & POPOVER -->
+              <button type="button" id="btn-duel-menu" class="floating-menu-btn" title="Menu do Duelo">☰</button>
+              <div id="duel-menu-popover" class="duel-menu-popover">
+                <div class="duel-menu-row">
+                  <span id="duel-turn-badge" class="font-cinzel" style="font-size:10px; font-weight:900; color:var(--gold-bright);">T1</span>
+                  <button type="button" id="btn-duel-sfx" class="duel-mini-toggle active" title="Som">🔊</button>
+                  <button type="button" id="btn-duel-speed" class="duel-mini-toggle" title="Velocidade 1x / 2x">1x</button>
+                </div>
+                <button type="button" id="btn-duel-surrender" class="fm-btn-crimson" style="padding:6px 10px; font-size:9.5px; width:100%;">🏳️ SAIR / RENDER</button>
+              </div>
+
+              <!-- CENTER FULL-HEIGHT DUEL FIELD (CLEAN CENTER, NO PHASE TEXT!) -->
               <div class="duel-board-stage" id="duel-board-stage">
-                <div class="duel-main-grid">
-                  <div id="row-opp-st" class="board-row"></div>
-                  <div id="row-opp-mon" class="board-row"></div>
-                  <div class="duel-phase-strip" id="duel-phase-strip">
-                    <span class="duel-phase-pill" data-ph="DP">DP</span>→
-                    <span class="duel-phase-pill active" data-ph="M1">M1</span>→
-                    <span class="duel-phase-pill" data-ph="BP">BP</span>→
-                    <span class="duel-phase-pill" data-ph="EP">EP</span>
-                  </div>
-                  <div id="row-plr-mon" class="board-row"></div>
-                  <div id="row-plr-st" class="board-row"></div>
-                </div>
-
-                <!-- 1 SHARED Field Zone pinned to far right edge on center mirror axis -->
-                <div class="duel-corner-pile z-field duel-field-pin" id="duel-shared-field" title="Terreno (Compartilhado)">
-                  <span class="duel-zone-sub" style="color:#86efac;">TERR.</span>
-                </div>
+                <div id="row-opp-st" class="board-row row-st"></div>
+                <div id="row-opp-mon" class="board-row row-mon"></div>
+                <div class="duel-center-gap"></div>
+                <div id="row-plr-mon" class="board-row row-mon"></div>
+                <div id="row-plr-st" class="board-row row-st"></div>
               </div>
 
-              <!-- Bottom Edge: [Player GY] --- [Action Buttons] --- [Player Deck] -->
-              <div class="duel-edge-strip">
-                <div class="duel-corner-pile z-gy" title="Seu Cemitério">
-                  <span class="duel-zone-sub">GY</span>
-                  <span class="duel-zone-tag tabular" id="duel-plr-gy-cnt">0</span>
-                </div>
-
-                <div style="min-width:0;">
-                  <div id="duel-bar-default" style="display:grid; grid-template-columns:1fr auto; gap:5px;">
-                    <button type="button" id="btn-duel-battle" class="fm-btn-gold" style="padding:8px 8px; font-size:10px;">PASSAR TURNO</button>
-                    <button type="button" id="btn-duel-surrender" class="fm-btn-crimson" style="padding:8px 11px; font-size:10px;">SAIR</button>
-                  </div>
-                  <div id="duel-bar-card" style="display:none; grid-template-columns:1fr 1fr 0.85fr auto; gap:4px;">
-                    <button type="button" id="btn-duel-summon-atk" class="fm-btn-gold" style="padding:7px 2px; font-size:9px;" disabled>ATK</button>
-                    <button type="button" id="btn-duel-summon-def" class="fm-btn" style="padding:7px 2px; font-size:9px;" disabled>DEF</button>
-                    <button type="button" id="btn-duel-discard" class="fm-btn" style="padding:7px 2px; font-size:9px;" disabled>DESC.</button>
-                    <button type="button" id="btn-duel-cancel-sel" class="fm-btn-crimson" style="padding:7px 7px; font-size:9.5px;" title="Cancelar seleção">✕</button>
-                  </div>
-                </div>
-
-                <div class="duel-corner-pile z-deck" title="Seu Baralho">
-                  <span class="duel-zone-sub">DECK</span>
-                  <span class="duel-zone-tag tabular" id="duel-plr-deck-cnt">25</span>
-                </div>
+              <!-- FLOATING CONTEXTUAL CARD ACTIONS (SHOWS WHEN HAND CARD IS SELECTED) -->
+              <div id="duel-bar-card" class="card-action-pop" style="display:none;">
+                <button type="button" id="btn-duel-summon-atk" class="pop-btn atk" disabled>INVOCAR ATK</button>
+                <button type="button" id="btn-duel-summon-def" class="pop-btn def" disabled>DEF</button>
+                <button type="button" id="btn-duel-discard" class="pop-btn disc" disabled>DESC.</button>
+                <button type="button" id="btn-duel-cancel-sel" class="pop-btn cancel" title="Cancelar">✕</button>
               </div>
+
+              <!-- BOTTOM-LEFT FLOATING PLAYER HUD PILL -->
+              <div class="hud-pill-plr">
+                <div class="pill-col">
+                  <div class="pill-top">
+                    <span class="font-cinzel pill-name" style="color:#86efac;">VOCÊ</span>
+                    <span id="duel-player-lp" class="pill-lp tabular" style="color:#4ade80;">8000</span>
+                  </div>
+                  <div class="duel-lp-bar pill-lp-bar"><div id="duel-plr-lp-ghost" class="duel-lp-ghost"></div><div id="duel-plr-lp-fill" class="duel-lp-fill plr"></div></div>
+                </div>
+                <span class="pill-stars tabular"><img src="assets/icons/star.png" alt="★" draggable="false" /><span id="duel-plr-stars">4/4</span></span>
+              </div>
+
+              <!-- BOTTOM-CENTER PLAYER HAND FAN -->
+              <div id="duel-hand-bar" class="plr-hand-fan"></div>
 
               <!-- FX, WebGL Shader Canvas & Forbidden Memories Clash Overlay -->
               <div id="duel-fx-layer"></div>
@@ -601,9 +597,6 @@
                 <div id="clash-dmg" class="clash-dmg-banner tabular"></div>
               </div>
             </div>
-
-            <!-- Player Hand -->
-            <div id="duel-hand-bar" class="no-scrollbar"></div>
           </div>
         </div>
       </section>
@@ -1047,9 +1040,9 @@
   <script src="js/pack-opening.js?v=52"></script>
   <script src="js/views.js?v=57"></script>
   <script src="js/duel-vfx.js?v=56"></script>
-  <script src="js/duel.js?v=58"></script>
+  <script src="js/duel.js?v=59"></script>
   <script src="js/pvp.js?v=57"></script>
   <script src="js/trade.js?v=52"></script>
-  <script src="js/main.js?v=56"></script>
+  <script src="js/main.js?v=59"></script>
 </body>
 </html>

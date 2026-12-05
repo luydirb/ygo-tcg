@@ -851,6 +851,8 @@ document.getElementById('btn-duel-battle').addEventListener('click', () => {
   }
 });
 document.getElementById('btn-duel-surrender').addEventListener('click', () => {
+  const menuPop = document.getElementById('duel-menu-popover');
+  if (menuPop) menuPop.classList.remove('open');
   if (!duel) {
     renderArenaHub();
     return;
@@ -1098,6 +1100,20 @@ document.getElementById('btn-profile-sync').addEventListener('click', async () =
 document.getElementById('btn-auth-logoff').addEventListener('click', () => {
   supabaseSignOut();
 });
+
+  const duelMenuBtn = document.getElementById('btn-duel-menu');
+  const duelMenuPop = document.getElementById('duel-menu-popover');
+  if (duelMenuBtn && duelMenuPop) {
+    duelMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      duelMenuPop.classList.toggle('open');
+    });
+    document.addEventListener('click', (e) => {
+      if (duelMenuPop.classList.contains('open') && !duelMenuPop.contains(e.target) && e.target !== duelMenuBtn) {
+        duelMenuPop.classList.remove('open');
+      }
+    });
+  }
 
   const sfxBtn = document.getElementById('btn-duel-sfx');
   if (sfxBtn) {

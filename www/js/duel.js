@@ -568,6 +568,7 @@ function startDuel(mode, targetObj = null) {
   duel._dispOppLP = duel.oppLP;
   duel._dispPlrLP = duel.plrLP;
   renderDuelBoard();
+  startDuelTurnTimer();
   duelFxTurnBanner(true, 1);
 }
 
@@ -1168,15 +1169,16 @@ function renderDuelBoard() {
     if (duel.activeFieldCard) {
       sharedFieldEl.innerHTML = `
         <img src="${getCardArtUrl(duel.activeFieldCard.id)}" alt="${escapeHtml(duel.activeFieldCard.name)}" style="width:86%; height:86%; object-fit:cover; border:1px solid #34d399; border-radius:2px; box-shadow:0 2px 6px #000;" />
-        <span class="duel-zone-sub" style="color:#86efac;">TERR.</span>
+        <span class="pile-tag" style="color:#86efac;">TERR.</span>
       `;
     } else {
-      sharedFieldEl.innerHTML = `<span class="duel-zone-sub" style="color:#86efac;">TERR.</span>`;
+      sharedFieldEl.innerHTML = `<span class="pile-tag" style="color:#86efac;">TERR.</span>`;
     }
   }
   if (typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(sizeDuelBoardZones);
   }
+  updateDuelTurnTimerUI();
 
   const phaseStrip = document.getElementById('duel-phase-strip');
   if (phaseStrip) {
@@ -1295,11 +1297,9 @@ function renderDuelBoard() {
   const barDefault = document.getElementById('duel-bar-default');
   const barCard = document.getElementById('duel-bar-card');
   const showCardBar = duel.isPlayerTurn && selCard !== null;
-  if (barDefault) barDefault.style.display = showCardBar ? 'none' : 'grid';
+  if (barDefault) barDefault.style.display = 'flex';
   if (barCard) {
-    barCard.style.display = showCardBar ? 'grid' : 'none';
-    const isTrap = selCard && selCard.type.includes('Trap');
-    barCard.style.gridTemplateColumns = isTrap ? '1.35fr 1fr auto' : '1fr 1fr 0.9fr auto';
+    barCard.style.display = showCardBar ? 'flex' : 'none';
   }
 
   btnPrimary.disabled = !canAct;
@@ -1309,20 +1309,23 @@ function renderDuelBoard() {
 
   if (!selCard) {
     btnPrimary.textContent = 'INVOCAR ATK';
-    btnSecondary.textContent = 'INVOCAR DEF';
+    btnSecondary.textContent = 'DEF';
   } else if (selIsMon) {
     btnPrimary.textContent = `ATK (${selCost}★)`;
     btnSecondary.textContent = `DEF (${selCost}★)`;
   } else if (selCard.type.includes('Trap')) {
-    btnPrimary.textContent = 'BAIXAR ARMAD.';
+    btnPrimary.textContent = 'BAIXAR';
     btnSecondary.disabled = true;
-    btnSecondary.textContent = 'SET ST';
+    btnSecondary.textContent = 'SET';
   } else {
-    btnPrimary.textContent = 'ATIVAR MAGIA';
-    btnSecondary.textContent = 'BAIXAR (SET)';
+    btnPrimary.textContent = 'ATIVAR';
+    btnSecondary.textContent = 'BAIXAR';
   }
 
-  document.getElementById('btn-duel-battle').textContent = duel.attackerSlotIdx !== null ? 'CANCELAR ATK' : 'PASSAR TURNO';
+  const battleBtn = document.getElementById('btn-duel-battle');
+  if (battleBtn) {
+    battleBtn.innerHTML = duel.attackerSlotIdx !== null ? 'CANCEL.<br/>ATK' : 'PASSAR<br/>TURNO';
+  }
 }
 
 function completePlayerSummon(card, pos, handIdx) {
@@ -1947,6 +1950,7 @@ async function runTacticalAITurn() {
     setDuelLog(`Turno ${duel.turn}: ${duel.plrStars} ★ • +${drawnCount} carta(s) comprada(s)!`);
   }
   renderDuelBoard();
+  startDuelTurnTimer();
   duelFxTurnBanner(true, duel.turn);
 }
 
@@ -1961,6 +1965,7 @@ function checkDuelEnd() {
     return false;
   }
   if (duel.oppLP <= 0) {
+    stopDuelTurnTimer();
     state.stats.duelsWon++;
     let reward = 200;
     let dropCard = null;
@@ -2042,6 +2047,7 @@ function checkDuelEnd() {
   }
 
   if (duel.plrLP <= 0) {
+    stopDuelTurnTimer();
     state.stats.duelsLost++;
     let extraLine = duel.endReason ? `${duel.endReason}\n` : 'Seus Pontos de Vida chegaram a 0.\n';
     if (duel.mode === 'ranked') {
@@ -2065,7 +2071,7 @@ function checkDuelEnd() {
   return false;
 }
 
-// Uniform 62:86 card-ratio sizer for all 12 mirrored board zones (maximizes screen usage)
+// Pocket-style responsive sizer (Hero Monster rows + sleek 0.78x S/T backrows)
 let _duelStageObserver = null;
 function sizeDuelBoardZones() {
   const stage = document.getElementById('duel-board-stage');
@@ -2076,17 +2082,86 @@ function sizeDuelBoardZones() {
   }
   const rect = stage.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  const colGap = 4;
-  const rowGap = 3;
-  const centerH = 17;
   const ratio = 62 / 86;
-  // Reserve only the 32px right edge for the pinned shared Field tile
-  const availW = Math.max(180, rect.width - 34);
-  const maxW = (availW - colGap * 2) / 3;
-  const maxH = (rect.height - centerH - rowGap * 4) / 4;
-  const zw = Math.max(48, Math.floor(Math.min(maxW, maxH * ratio)));
-  const zh = Math.floor(zw / ratio);
-  stage.style.setProperty('--zw', zw + 'px');
-  stage.style.setProperty('--zh', zh + 'px');
+  const stScale = 0.78;
+  const gaps = 6 * 4 + 8; // 4 vertical gaps + clean center divider space
+  const maxMonH = (rect.height - gaps) / (2 + 2 * stScale);
+  const maxMonW = (rect.width - 14) / 3;
+  const monW = Math.max(54, Math.floor(Math.min(maxMonW, maxMonH * ratio)));
+  const monH = Math.floor(monW / ratio);
+  const stW = Math.floor(monW * stScale);
+  const stH = Math.floor(stW / ratio);
+
+  stage.style.setProperty('--mon-w', monW + 'px');
+  stage.style.setProperty('--mon-h', monH + 'px');
+  stage.style.setProperty('--st-w', stW + 'px');
+  stage.style.setProperty('--st-h', stH + 'px');
 }
 window.addEventListener('resize', sizeDuelBoardZones);
+
+// ==================== 30-SECOND TURN TIMER (AUTO-PASS ON TIMEOUT) ====================
+const DUEL_TURN_LIMIT_SEC = 30;
+let _duelTurnSeconds = DUEL_TURN_LIMIT_SEC;
+let _duelTurnInterval = null;
+
+function updateDuelTurnTimerUI() {
+  const el = document.getElementById('duel-turn-timer');
+  if (!el) return;
+  if (!duel) {
+    el.textContent = `${DUEL_TURN_LIMIT_SEC}s`;
+    el.classList.remove('urgent', 'opp-wait');
+    return;
+  }
+  if (!duel.isPlayerTurn) {
+    el.textContent = duel.mode === 'pvp' ? 'RIVAL' : 'IA';
+    el.classList.remove('urgent');
+    el.classList.add('opp-wait');
+    return;
+  }
+  el.classList.remove('opp-wait');
+  el.textContent = `${Math.max(0, _duelTurnSeconds)}s`;
+  el.classList.toggle('urgent', _duelTurnSeconds <= 10);
+}
+
+function stopDuelTurnTimer() {
+  if (_duelTurnInterval) {
+    clearInterval(_duelTurnInterval);
+    _duelTurnInterval = null;
+  }
+}
+
+function startDuelTurnTimer() {
+  stopDuelTurnTimer();
+  _duelTurnSeconds = DUEL_TURN_LIMIT_SEC;
+  updateDuelTurnTimerUI();
+  _duelTurnInterval = setInterval(() => {
+    if (!duel) {
+      stopDuelTurnTimer();
+      return;
+    }
+    if (!duel.isPlayerTurn) {
+      updateDuelTurnTimerUI();
+      return;
+    }
+    // Pause timer during battle/spell animations so animations never eat player time
+    if (duel.busy) return;
+
+    _duelTurnSeconds--;
+    updateDuelTurnTimerUI();
+
+    if (_duelTurnSeconds <= 0) {
+      stopDuelTurnTimer();
+      duel.selectedHandIdx = null;
+      duel.attackerSlotIdx = null;
+      duel.pendingTribute = null;
+      duel.pendingEquip = null;
+      setDuelLog('⏱️ Tempo esgotado! Turno passado automaticamente.');
+      if (duel.mode === 'pvp') {
+        if (pvp.role === 'host') hostEndTurn('plr');
+        else sendPvpMsg({ kind: 'ACTION', action: { type: 'END_TURN' } });
+      } else {
+        runTacticalAITurn();
+      }
+    }
+  }, 1000);
+}
