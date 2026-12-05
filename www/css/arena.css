@@ -73,13 +73,13 @@ body.in-duel #view-arena {
 }
 .hud-pill-plr {
   position: absolute;
-  bottom: 8px;
+  bottom: 4px;
   left: 0;
   z-index: 30;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px 4px 8px;
+  padding: 3px 10px 3px 8px;
   background: linear-gradient(90deg, rgba(12, 42, 34, 0.94), rgba(15, 23, 42, 0.9));
   border: 1px solid rgba(74, 222, 128, 0.58);
   border-left: none;
@@ -300,19 +300,19 @@ body.in-duel #view-arena {
 }
 .floating-pass-btn:active { transform: scale(0.95); }
 
-/* Floating Menu Circle & Popover (Bottom-Left) */
+/* Floating Menu Circle & Popover (Bottom-Right, clear of hand & player HUD) */
 .floating-menu-btn {
   position: absolute;
-  left: 8px;
-  bottom: 52px;
+  right: 8px;
+  bottom: 4px;
   z-index: 34;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1.5px solid rgba(212, 163, 56, 0.78);
   background: rgba(15, 23, 42, 0.92);
   color: #fde68a;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 900;
   display: flex;
   align-items: center;
@@ -322,8 +322,8 @@ body.in-duel #view-arena {
 }
 .duel-menu-popover {
   position: absolute;
-  left: 8px;
-  bottom: 92px;
+  right: 8px;
+  bottom: 40px;
   z-index: 65;
   display: none;
   flex-direction: column;
@@ -361,12 +361,12 @@ body.in-duel #view-arena {
 /* Main Full-Height Center Duel Field */
 .duel-board-stage {
   position: absolute;
-  inset: 58px 34px 96px 34px;
+  inset: 54px 34px 140px 34px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   z-index: 10;
 }
 .duel-center-gap { height: 6px; flex-shrink: 0; }
@@ -430,7 +430,7 @@ body.in-duel #view-arena {
 /* Floating Contextual Card Actions Popover */
 .card-action-pop {
   position: absolute;
-  bottom: 108px;
+  bottom: 148px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
@@ -668,12 +668,13 @@ canvas#duel-webgl-vfx {
   overflow: hidden;
 }
 
-/* Player Hand Fan (Peeking From Bottom Edge — Pocket Style) */
+/* Player Hand Fan (100% Visible Above Bottom HUD — Crisp ATK/DEF) */
 #duel-hand-bar.plr-hand-fan {
   position: absolute;
-  bottom: -14px;
-  left: 58%;
+  bottom: 36px;
+  left: 50%;
   transform: translateX(-50%);
+  width: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -681,32 +682,52 @@ canvas#duel-webgl-vfx {
   background: none;
   border: none;
   box-shadow: none;
-  padding: 0;
+  padding: 0 4px;
   overflow: visible;
 }
 
 .hand-card-item {
-  width: 64px;
-  height: 92px;
-  margin: 0 -7px;
-  flex: 0 0 auto;
+  width: 72px;
+  height: 102px;
+  margin: 0 -2px;
+  flex: 0 1 72px;
+  min-width: 58px;
   position: relative;
   border-radius: 5px;
   background: #090d16;
   overflow: hidden;
   cursor: pointer;
   transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s ease;
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.88);
 }
-.hand-card-item:nth-child(1) { transform: rotate(-9deg) translateY(6px); }
-.hand-card-item:nth-child(2) { transform: rotate(-4.5deg) translateY(2px); }
+.hand-card-item:nth-child(1) { transform: rotate(-4deg) translateY(3px); }
+.hand-card-item:nth-child(2) { transform: rotate(-2deg) translateY(1px); }
 .hand-card-item:nth-child(3) { transform: rotate(0deg); }
-.hand-card-item:nth-child(4) { transform: rotate(4.5deg) translateY(2px); }
-.hand-card-item:nth-child(5) { transform: rotate(9deg) translateY(6px); }
+.hand-card-item:nth-child(4) { transform: rotate(2deg) translateY(1px); }
+.hand-card-item:nth-child(5) { transform: rotate(4deg) translateY(3px); }
 .hand-card-item.selected {
-  transform: translateY(-28px) scale(1.16) rotate(0deg) !important;
+  transform: translateY(-18px) scale(1.14) rotate(0deg) !important;
   z-index: 50;
-  box-shadow: 0 0 18px rgba(253, 224, 71, 0.9), 0 10px 24px rgba(0, 0, 0, 0.95);
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.92), 0 10px 24px rgba(0, 0, 0, 0.95);
+}
+
+/* Boost ATK/DEF legibility on hand cards */
+#duel-hand-bar .ygo-anime-panel {
+  padding: 2px 2px 2px !important;
+  gap: 1px !important;
+}
+#duel-hand-bar .ygo-stat-boxes {
+  gap: 2px !important;
+}
+#duel-hand-bar .ygo-stat-box {
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  padding: 1px 0 !important;
+  letter-spacing: -0.02em;
+  background: #f8edd2 !important;
+  color: #120902 !important;
+  border: 1px solid #4a3210 !important;
 }
 
 /* ==================== BATTLE ANIMATIONS & FX LAYER ==================== */
