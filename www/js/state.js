@@ -404,8 +404,8 @@ function getCardPower(card) {
     return Math.max(50, Math.round((atk + def) / 10));
   }
   const nameAll = `${card.name || ''} ${card.nameEn || ''}`;
-  if (POWER_STAPLE_KEYWORDS.some(kw => nameAll.includes(kw))) return 350;
-  return 200;
+  if (POWER_STAPLE_KEYWORDS.some(kw => nameAll.includes(kw))) return 280;
+  return 160;
 }
 
 function getDeckPower(cardList) {
