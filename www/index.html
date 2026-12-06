@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/base.css?v=41" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=71" />
+  <link rel="stylesheet" href="css/arena.css?v=72" />
 </head>
 <body>
   <div id="app-shell">
@@ -91,7 +91,7 @@
         <!-- Free-Floating Booster Chamber with Left/Right Arrows -->
         <div style="flex:1 1 auto; min-height:0; padding:12px 10px 4px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; gap:4px;">
           <div style="flex-shrink:0; padding:0 26px;">
-            <div id="temple-set-code" class="font-cinzel" style="font-size:10.5px; font-weight:800; color:var(--gold-bright); letter-spacing:0.14em; text-shadow:0 2px 8px rgba(0,0,0,0.9);">FLM • 1999</div>
+            <div id="temple-set-code" class="font-cinzel" style="font-size:10.5px; font-weight:800; color:var(--gold-bright); letter-spacing:0.14em; text-shadow:0 2px 8px rgba(0,0,0,0.9);">FM1 • 1999</div>
             <div id="temple-set-name" class="font-cinzel" style="font-size:15.5px; font-weight:900; color:#fff; line-height:1.15; text-shadow:0 2px 12px rgba(0,0,0,0.95), 0 0 18px rgba(212,163,56,0.35);">
               Legend of Blue Eyes White Dragon
             </div>
@@ -107,12 +107,12 @@
 
             <div class="temple-pack-stage" style="flex:1; min-width:0; padding:4px 0 6px;">
               <div id="booster-visual-box" class="real-pack-3d">
-                <img id="booster-cover-art" src="assets/packs/FLM.jpg" alt="Booster" class="real-pack-img" draggable="false" />
+                <img id="booster-cover-art" src="assets/packs/FM1.jpg" alt="Booster" class="real-pack-img" draggable="false" />
                 <div class="pack-foil-sheen"></div>
                 <div class="pack-edge-highlight"></div>
               </div>
               <div class="temple-pack-shadow"></div>
-              <div id="booster-pack-footer" style="display:none;">FLM • 1999</div>
+              <div id="booster-pack-footer" style="display:none;">FM1 • 1999</div>
             </div>
 
             <button type="button" id="btn-temple-next" class="temple-nav-arrow" title="Próxima Coleção" aria-label="Próxima Coleção">
@@ -195,8 +195,8 @@
         <div id="shop-buy-panel" style="flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:6px;">
           <div style="display:flex; gap:5px; flex-shrink:0;">
             <select id="shop-set-filter" style="flex:0.95; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:5px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;">
-              <option value="FLM" selected>FLM — Relíquias do Faraó</option>
-              <option value="DRG">DRG — Fúria dos Dragões</option>
+              <option value="FM1" selected>FM1 — Memórias Proibidas 1</option>
+              <option value="FM2">FM2 — Memórias Proibidas 2</option>
               <option value="ALL">Todas as Coleções</option>
             </select>
             <input type="text" id="shop-search-input" placeholder="Buscar comum..." style="flex:1.05; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:5px 7px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;" />
@@ -816,7 +816,7 @@
   <div id="pack-opening-overlay">
     <div style="width:100%; max-width:440px; display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
       <div style="width:100%; display:flex; align-items:center; justify-content:space-between;">
-        <span id="pack-open-set-title" class="font-cinzel" style="font-size:12px; font-weight:900; color:var(--gold-bright);">FLM • PACOTE</span>
+        <span id="pack-open-set-title" class="font-cinzel" style="font-size:12px; font-weight:900; color:var(--gold-bright);">FM1 • PACOTE</span>
         <span id="pack-open-counter" class="tabular" style="font-size:12px; font-weight:800; color:var(--text-parchment);">Lacre Selado</span>
       </div>
       <div id="lucky-pack-banner" class="font-cinzel" style="display:none; width:100%; text-align:center; padding:4px 8px; font-size:11px; font-weight:900; letter-spacing:0.1em; color:#1a0d02; background:linear-gradient(90deg, #f59e0b, #fef08a, #f472b6, #fef08a, #f59e0b); border:1.5px solid #ffffff; box-shadow:0 0 18px rgba(253,224,71,0.85);">
@@ -837,7 +837,7 @@
           <div id="tear-scissor-knob">✂</div>
         </div>
         <div id="sealed-pack-body">
-          <img id="sealed-pack-img" src="assets/packs/FLM.jpg" alt="Booster" draggable="false" />
+          <img id="sealed-pack-img" src="assets/packs/FM1.jpg" alt="Booster" draggable="false" />
           <div class="pack-foil-sheen"></div>
           <div id="sealed-pack-count-label" class="sealed-qty-pill font-cinzel">
             YGO TCG • 9 CARTAS
@@ -926,7 +926,7 @@
       <div class="font-cinzel" style="font-size:14px; font-weight:900; color:var(--gold-bright);">📜 SOBRE O YGO TCG</div>
       <p style="margin:0; color:var(--text-parchment); line-height:1.45;">
         <strong>Versão:</strong> 2.5 — Edição Forbidden Temple<br>
-        <strong>Coleções Forbidden Memories (722 Cartas):</strong> Relíquias do Faraó (FLM) e Fúria dos Dragões (DRG).<br>
+        <strong>Coleções Forbidden Memories (722 Cartas):</strong> Memórias Proibidas 1 (FM1) e Memórias Proibidas 2 (FM2).<br>
         <strong>Variações Especiais:</strong> Cartas icônicas possuem chance exclusiva em boosters de virarem <strong>Foil</strong> (padrão 1,5%) ou <strong>Gold 24K</strong> (padrão 0,3%).<br>
         <strong>Aesthetics:</strong> Inspirado nos menus e tabuleiros egípcios de <em>Yu-Gi-Oh! Forbidden Memories</em>.
       </p>
@@ -1051,15 +1051,15 @@
   <script src="js/state.js?v=66"></script>
   <script src="js/supabase-client.js?v=44"></script>
   <script src="js/api.js?v=53"></script>
-  <script src="js/cards-ui.js?v=71"></script>
+  <script src="js/cards-ui.js?v=72"></script>
   <script src="js/pack-opening.js?v=52"></script>
-  <script src="js/views.js?v=71"></script>
+  <script src="js/views.js?v=72"></script>
   <script src="js/duel-vfx.js?v=67"></script>
   <script src="js/card-effects.js?v=68"></script>
   <script src="js/monster-effects.js?v=66"></script>
-  <script src="js/duel.js?v=71"></script>
+  <script src="js/duel.js?v=72"></script>
   <script src="js/pvp.js?v=61"></script>
   <script src="js/trade.js?v=52"></script>
-  <script src="js/main.js?v=71"></script>
+  <script src="js/main.js?v=72"></script>
 </body>
 </html>

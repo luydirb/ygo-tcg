@@ -138,8 +138,8 @@ function normalizeStateObject(parsed) {
 
 let state = loadState();
 let cardPool = [...FALLBACK_CARDS];
-let activeTempleSet = 'FLM';
-let activeCollectionFilter = 'FLM';
+let activeTempleSet = 'FM1';
+let activeCollectionFilter = 'FM1';
 let openCollectionSets = {};
 let collectionSubFilters = {};
 let activeShopSubtab = 'buy';

@@ -1,16 +1,16 @@
 'use strict';
 
 const SETS_META = [
-  { code: 'FLM', name: 'Relíquias do Faraó', year: '1999', coverId: 46986414, packImg: 'assets/packs/FLM.jpg', glow: 'rgba(245, 158, 11, 0.54)' },
-  { code: 'DRG', name: 'Fúria dos Dragões',  year: '1999', coverId: 89631139, packImg: 'assets/packs/DRG.jpg', glow: 'rgba(56, 189, 248, 0.54)' }
+  { code: 'FM1', name: 'Memórias Proibidas 1', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(245, 158, 11, 0.54)' },
+  { code: 'FM2', name: 'Memórias Proibidas 2', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg', glow: 'rgba(56, 189, 248, 0.54)' }
 ];
 
 const ICONIC_SPECIAL_IDS = new Set([89631139, 46986414, 74677422, 33396948, 70903634, 7902349, 8124921, 44519536, 70781052, 71625222, 23995346, 90660762, 54752875, 11901678, 25833572, 30208479, 5405694, 38999506, 69123138, 48579379, 50705071, 9293977, 12580477, 53129443, 18144507, 22046459]);
 
 // As 3 cartas mais populares de cada coleção recebem variação Gold 24K (#XXXG) — SOMENTE MONSTROS
 const GOLD_TOP3_BY_SET = {
-  FLM: [46986414, 70781052, 25833572],   // Mago Negro, Caveira Invocada, Guardião do Portão
-  DRG: [89631139, 74677422, 23995346] // Dragão Branco de Olhos Azuis, Dragão Negro de Olhos Vermelhos, Dragão Definitivo de Olhos Azuis
+  FM1: [46986414, 70781052, 25833572], // Mago Negro, Caveira Invocada, Guardião do Portão
+  FM2: [89631139, 74677422, 23995346]  // Dragão Branco de Olhos Azuis, Dragão Negro de Olhos Vermelhos, Dragão Definitivo de Olhos Azuis
 };
 
 const RARITY_CONFIG = {
@@ -25,7 +25,7 @@ const FALLBACK_CARDS = [
   {
     "id": 89631139,
     "fmId": 1,
-    "set": "DRG",
+    "set": "FM2",
     "num": 1,
     "name": "Dragão Branco de Olhos Azuis",
     "nameEn": "Blue-Eyes White Dragon",
@@ -41,7 +41,7 @@ const FALLBACK_CARDS = [
   {
     "id": 46986414,
     "fmId": 35,
-    "set": "FLM",
+    "set": "FM1",
     "num": 19,
     "name": "Mago Negro",
     "nameEn": "Dark Magician",
@@ -57,7 +57,7 @@ const FALLBACK_CARDS = [
   {
     "id": 74677422,
     "fmId": 82,
-    "set": "DRG",
+    "set": "FM2",
     "num": 49,
     "name": "Dragão Negro de Olhos Vermelhos",
     "nameEn": "Red-Eyes Black Dragon",
@@ -73,7 +73,7 @@ const FALLBACK_CARDS = [
   {
     "id": 33396948,
     "fmId": 21,
-    "set": "FLM",
+    "set": "FM1",
     "num": 12,
     "name": "Exodia, \"O Proibido\"",
     "nameEn": "Exodia the Forbidden One",
@@ -89,7 +89,7 @@ const FALLBACK_CARDS = [
   {
     "id": 91152256,
     "fmId": 41,
-    "set": "FLM",
+    "set": "FM1",
     "num": 22,
     "name": "Guardião Celta",
     "nameEn": "Celtic Guardian",
@@ -105,7 +105,7 @@ const FALLBACK_CARDS = [
   {
     "id": 5053103,
     "fmId": 26,
-    "set": "DRG",
+    "set": "FM2",
     "num": 12,
     "name": "Touro Guerreiro",
     "nameEn": "Battle Ox",
@@ -121,7 +121,7 @@ const FALLBACK_CARDS = [
   {
     "id": 6368038,
     "fmId": 38,
-    "set": "FLM",
+    "set": "FM1",
     "num": 21,
     "name": "Gaia, o Cavaleiro Impetuoso",
     "nameEn": "Gaia The Fierce Knight",
@@ -137,7 +137,7 @@ const FALLBACK_CARDS = [
   {
     "id": 28279543,
     "fmId": 39,
-    "set": "DRG",
+    "set": "FM2",
     "num": 18,
     "name": "Maldição do Dragão",
     "nameEn": "Curse of Dragon",
@@ -153,7 +153,7 @@ const FALLBACK_CARDS = [
   {
     "id": 23995346,
     "fmId": 380,
-    "set": "DRG",
+    "set": "FM2",
     "num": 178,
     "name": "Dragão Definitivo de Olhos Azuis",
     "nameEn": "Blue-Eyes Ultimate Dragon",
@@ -169,7 +169,7 @@ const FALLBACK_CARDS = [
   {
     "id": 97590747,
     "fmId": 379,
-    "set": "FLM",
+    "set": "FM1",
     "num": 202,
     "name": "La Jinn, o Gênio Místico da Lâmpada",
     "nameEn": "La Jinn the Mystical Genie of the Lamp",
@@ -185,7 +185,7 @@ const FALLBACK_CARDS = [
   {
     "id": 45231177,
     "fmId": 15,
-    "set": "FLM",
+    "set": "FM1",
     "num": 6,
     "name": "Espadachim das Chamas",
     "nameEn": "Flame Swordsman",
@@ -201,7 +201,7 @@ const FALLBACK_CARDS = [
   {
     "id": 53129443,
     "fmId": 336,
-    "set": "FLM",
+    "set": "FM1",
     "num": 176,
     "name": "Buraco Negro",
     "nameEn": "Dark Hole",
@@ -217,7 +217,7 @@ const FALLBACK_CARDS = [
   {
     "id": 12580477,
     "fmId": 337,
-    "set": "DRG",
+    "set": "FM2",
     "num": 161,
     "name": "Raigeki",
     "nameEn": "Raigeki",
@@ -233,7 +233,7 @@ const FALLBACK_CARDS = [
   {
     "id": 84257640,
     "fmId": 342,
-    "set": "DRG",
+    "set": "FM2",
     "num": 165,
     "name": "Dian Keto, Mestre da Cura",
     "nameEn": "Dian Keto the Cure Master",
@@ -249,7 +249,7 @@ const FALLBACK_CARDS = [
   {
     "id": 70781052,
     "fmId": 22,
-    "set": "FLM",
+    "set": "FM1",
     "num": 13,
     "name": "Caveira Invocada",
     "nameEn": "Summoned Skull",
@@ -265,7 +265,7 @@ const FALLBACK_CARDS = [
   {
     "id": 71625222,
     "fmId": 16,
-    "set": "FLM",
+    "set": "FM1",
     "num": 7,
     "name": "Mago do Tempo",
     "nameEn": "Time Wizard",
@@ -281,7 +281,7 @@ const FALLBACK_CARDS = [
   {
     "id": 40640057,
     "fmId": 58,
-    "set": "FLM",
+    "set": "FM1",
     "num": 27,
     "name": "Kuriboh",
     "nameEn": "Kuriboh",
@@ -297,7 +297,7 @@ const FALLBACK_CARDS = [
   {
     "id": 88819587,
     "fmId": 4,
-    "set": "DRG",
+    "set": "FM2",
     "num": 3,
     "name": "Dragão Filhote",
     "nameEn": "Baby Dragon",
@@ -313,7 +313,7 @@ const FALLBACK_CARDS = [
   {
     "id": 41462083,
     "fmId": 69,
-    "set": "DRG",
+    "set": "FM2",
     "num": 40,
     "name": "Dragão Milenar",
     "nameEn": "Thousand Dragon",
@@ -329,7 +329,7 @@ const FALLBACK_CARDS = [
   {
     "id": 48305365,
     "fmId": 78,
-    "set": "DRG",
+    "set": "FM2",
     "num": 45,
     "name": "Predador com Machado",
     "nameEn": "Axe Raider",
@@ -345,7 +345,7 @@ const FALLBACK_CARDS = [
   {
     "id": 76812113,
     "fmId": 62,
-    "set": "DRG",
+    "set": "FM2",
     "num": 34,
     "name": "Lady Harpia",
     "nameEn": "Harpie Lady",
@@ -361,7 +361,7 @@ const FALLBACK_CARDS = [
   {
     "id": 12206212,
     "fmId": 63,
-    "set": "DRG",
+    "set": "FM2",
     "num": 35,
     "name": "Irmãs de Lady Harpia",
     "nameEn": "Harpie Lady Sisters",
@@ -377,7 +377,7 @@ const FALLBACK_CARDS = [
   {
     "id": 98434877,
     "fmId": 373,
-    "set": "FLM",
+    "set": "FM1",
     "num": 197,
     "name": "Suijin",
     "nameEn": "Suijin",
@@ -393,7 +393,7 @@ const FALLBACK_CARDS = [
   {
     "id": 62340868,
     "fmId": 372,
-    "set": "FLM",
+    "set": "FM1",
     "num": 196,
     "name": "Kazejin",
     "nameEn": "Kazejin",
@@ -409,7 +409,7 @@ const FALLBACK_CARDS = [
   {
     "id": 25955164,
     "fmId": 371,
-    "set": "FLM",
+    "set": "FM1",
     "num": 195,
     "name": "Sanga do Trovão",
     "nameEn": "Sanga of the Thunder",
@@ -425,7 +425,7 @@ const FALLBACK_CARDS = [
   {
     "id": 25833572,
     "fmId": 374,
-    "set": "FLM",
+    "set": "FM1",
     "num": 198,
     "name": "Guardião do Portão",
     "nameEn": "Gate Guardian",
@@ -441,7 +441,7 @@ const FALLBACK_CARDS = [
   {
     "id": 90660762,
     "fmId": 713,
-    "set": "DRG",
+    "set": "FM2",
     "num": 359,
     "name": "Dragão Negro Meteoro",
     "nameEn": "Meteor Black Dragon",
@@ -457,7 +457,7 @@ const FALLBACK_CARDS = [
   {
     "id": 54752875,
     "fmId": 613,
-    "set": "DRG",
+    "set": "FM2",
     "num": 306,
     "name": "Dragão do Trovão de Duas Cabeças",
     "nameEn": "Twin-Headed Thunder Dragon",
@@ -473,7 +473,7 @@ const FALLBACK_CARDS = [
   {
     "id": 11901678,
     "fmId": 217,
-    "set": "DRG",
+    "set": "FM2",
     "num": 109,
     "name": "Dragão Caveira Negro",
     "nameEn": "Black Skull Dragon",
@@ -489,7 +489,7 @@ const FALLBACK_CARDS = [
   {
     "id": 38999506,
     "fmId": 708,
-    "set": "FLM",
+    "set": "FM1",
     "num": 352,
     "name": "Rainha Cosmos",
     "nameEn": "Cosmo Queen",
@@ -505,7 +505,7 @@ const FALLBACK_CARDS = [
   {
     "id": 24311372,
     "fmId": 391,
-    "set": "DRG",
+    "set": "FM2",
     "num": 186,
     "name": "Zoa",
     "nameEn": "Zoa",
@@ -521,7 +521,7 @@ const FALLBACK_CARDS = [
   {
     "id": 50705071,
     "fmId": 392,
-    "set": "DRG",
+    "set": "FM2",
     "num": 187,
     "name": "Metalzoa",
     "nameEn": "Metalzoa",
@@ -537,7 +537,7 @@ const FALLBACK_CARDS = [
   {
     "id": 22046459,
     "fmId": 657,
-    "set": "DRG",
+    "set": "FM2",
     "num": 322,
     "name": "Megamorfo",
     "nameEn": "Megamorph",
@@ -553,7 +553,7 @@ const FALLBACK_CARDS = [
   {
     "id": 18144507,
     "fmId": 672,
-    "set": "DRG",
+    "set": "FM2",
     "num": 332,
     "name": "Espanador de Penas da Harpia",
     "nameEn": "Harpie's Feather Duster",
@@ -569,7 +569,7 @@ const FALLBACK_CARDS = [
   {
     "id": 41356845,
     "fmId": 685,
-    "set": "FLM",
+    "set": "FM1",
     "num": 344,
     "name": "Buraco Armadilha Ácido",
     "nameEn": "Acid Trap Hole",
@@ -585,7 +585,7 @@ const FALLBACK_CARDS = [
   {
     "id": 77754944,
     "fmId": 686,
-    "set": "DRG",
+    "set": "FM2",
     "num": 342,
     "name": "Ruína Generalizada",
     "nameEn": "Widespread Ruin",
@@ -601,7 +601,7 @@ const FALLBACK_CARDS = [
   {
     "id": 72302403,
     "fmId": 348,
-    "set": "FLM",
+    "set": "FM1",
     "num": 180,
     "name": "Espadas da Luz Reveladora",
     "nameEn": "Swords of Revealing Light",
@@ -617,7 +617,7 @@ const FALLBACK_CARDS = [
   {
     "id": 59197169,
     "fmId": 335,
-    "set": "FLM",
+    "set": "FM1",
     "num": 175,
     "name": "Yami",
     "nameEn": "Yami",
@@ -633,7 +633,7 @@ const FALLBACK_CARDS = [
   {
     "id": 50913601,
     "fmId": 332,
-    "set": "DRG",
+    "set": "FM2",
     "num": 160,
     "name": "Montanha",
     "nameEn": "Mountain",
