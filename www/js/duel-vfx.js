@@ -660,7 +660,7 @@ const DuelVFX = (() => {
   async function animateStatCount(rowId, slotIdx, fromAtk, toAtk, fromDef = null, toDef = null) {
     const row = document.getElementById(rowId);
     if (!row || !row.children[slotIdx]) return;
-    const vals = row.children[slotIdx].querySelectorAll('.ygo-stat-val');
+    const vals = row.children[slotIdx].querySelectorAll('.ygo-stat-box, .ygo-stat-val');
     const atkEl = vals[0];
     const defEl = vals[1];
     const steps = 14;

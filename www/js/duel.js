@@ -218,6 +218,22 @@ function getDynamicAtk(slotObj, side) {
   if (typeof getExtendedDynamicAtkMod === 'function') {
     atk += getExtendedDynamicAtkMod(slotObj, side);
   }
+  // Dynamic Field Spell bonus/debuff (applies to all current & newly summoned monsters!)
+  if (duel && duel.activeFieldCard) {
+    const fld = FIELD_SPELL_RULES[duel.activeFieldCard.id];
+    if (fld && !fld.defPosOnly) {
+      const r = String(slotObj.card.race || '');
+      const a = String(slotObj.card.attribute || '').toUpperCase();
+      if ((fld.races && fld.races.includes(r)) || (fld.attrs && fld.attrs.includes(a))) {
+        atk += (fld.atk || 0);
+      } else if (fld.debuffRaces && fld.debuffRaces.includes(r)) {
+        atk += (fld.debuffAtk || 0);
+      }
+    }
+    if (hasCardName(duel.activeFieldCard, 'Toon World') && String(slotObj.card.type || '').includes('Toon')) {
+      atk += 500;
+    }
+  }
   return Math.max(0, atk);
 }
 
@@ -226,6 +242,22 @@ function getDynamicDef(slotObj, side = 'plr') {
   let def = (Number(slotObj.card.def) || 0) + (slotObj.defMod || 0) + (slotObj.tempDefMod || 0);
   if (typeof getExtendedDynamicDefMod === 'function') {
     def += getExtendedDynamicDefMod(slotObj, side);
+  }
+  if (duel && duel.activeFieldCard) {
+    const fld = FIELD_SPELL_RULES[duel.activeFieldCard.id];
+    if (fld) {
+      if (fld.defPosOnly) {
+        if (slotObj.pos === 'DEF') def += (fld.def || 0);
+      } else {
+        const r = String(slotObj.card.race || '');
+        const a = String(slotObj.card.attribute || '').toUpperCase();
+        if ((fld.races && fld.races.includes(r)) || (fld.attrs && fld.attrs.includes(a))) {
+          def += (fld.def || 0);
+        } else if (fld.debuffRaces && fld.debuffRaces.includes(r)) {
+          def += (fld.debuffDef || 0);
+        }
+      }
+    }
   }
   return Math.max(0, def);
 }
@@ -840,23 +872,62 @@ function canActivateSpell(card, side) {
     return { ok: true };
   }
 
+  // Field Spells podem ser ativadas a qualquer momento (inclusive com o campo vazio!)
   const fldRule = FIELD_SPELL_RULES[card.id];
   if (fldRule) {
-    const allMons = [...duel.plrMon, ...duel.oppMon].filter(Boolean);
-    const hasAnyMatch = allMons.some(m => {
-      if (fldRule.defPosOnly) return m.pos === 'DEF';
-      if (fldRule.races && fldRule.races.includes(m.card.race)) return true;
-      if (fldRule.debuffRaces && fldRule.debuffRaces.includes(m.card.race)) return true;
-      if (fldRule.attrs && fldRule.attrs.includes(String(m.card.attribute || '').toUpperCase())) return true;
-      return false;
-    });
-    if (!hasAnyMatch) {
-      const lbl = fldRule.races
-        ? fldRule.races.map(r => RACE_PT_LABELS[r] || r).join(', ')
-        : fldRule.attrs ? fldRule.attrs.join(', ') : 'em Defesa';
-      return { ok: false, reason: `${card.name}: nenhum monstro compatível (${lbl}) em campo!` };
-    }
     return { ok: true };
+  }
+
+  // Pré-validação de alvos para Magias não-Equip (evita desperdiçar a carta sem alvo!)
+  const ownGY = isPlr ? duel.plrGY : duel.oppGY;
+  const foeST = isPlr ? duel.oppST : duel.plrST;
+  const ownHand = isPlr ? duel.plrHand : duel.oppHand;
+  const foeHand = isPlr ? duel.oppHand : duel.plrHand;
+  const ownLP = isPlr ? duel.plrLP : duel.oppLP;
+  const cid = Number(card.id);
+
+  if (hasCardName(card, 'Monster Reborn') || hasCardName(card, 'Call of the Haunted')) {
+    if (!ownMon.some(s => s === null) || !ownGY.some(c => c.type.includes('Monster'))) {
+      return { ok: false, reason: `${card.name}: precisa de espaço livre e monstro no Cemitério!` };
+    }
+  }
+  if (hasCardName(card, 'Change of Heart') || hasCardName(card, 'Snatch Steal')) {
+    if (!foeMon.some(Boolean) || !ownMon.some(s => s === null)) {
+      return { ok: false, reason: `${card.name}: precisa de monstro rival e espaço livre no campo!` };
+    }
+  }
+  if (hasCardName(card, 'Raigeki') || hasCardName(card, 'Fissure') || cid === 97169186 || cid === 19230407 || cid === 79759861 || cid === 25880422) {
+    if (!foeMon.some(Boolean)) return { ok: false, reason: `${card.name}: nenhum monstro rival no campo!` };
+  }
+  if (hasCardName(card, 'Stop Defense') || cid === 71044499) {
+    if (!foeMon.some(m => m && m.pos === 'DEF')) return { ok: false, reason: `${card.name}: nenhum monstro rival em Defesa!` };
+  }
+  if (hasCardName(card, 'Mystical Space Typhoon') || hasCardName(card, "Harpie's Feather Duster") || cid === 17449108 || cid === 15866454) {
+    if (!foeST.some(Boolean)) return { ok: false, reason: `${card.name}: nenhuma Magia/Armadilha rival no campo!` };
+  }
+  if (cid === 56830749 && (!ownMon.some(Boolean) || !foeMon.some(Boolean))) {
+    return { ok: false, reason: `${card.name}: ambos os lados precisam ter monstros no campo!` };
+  }
+  if ((cid === 70046172 || cid === 16430187) && !ownMon.some(Boolean)) {
+    return { ok: false, reason: `${card.name}: você precisa controlar pelo menos 1 monstro!` };
+  }
+  if (cid === 23171610 && !ownMon.some(m => m && m.card.race === 'Machine')) {
+    return { ok: false, reason: `${card.name}: você precisa controlar pelo menos 1 monstro Máquina!` };
+  }
+  if (cid === 61166988 && !ownMon.some(m => m && (m.card.race === 'Beast' || m.card.race === 'Beast-Warrior'))) {
+    return { ok: false, reason: `${card.name}: requer 1 monstro Besta ou Besta-Guerreira no campo!` };
+  }
+  if ((cid === 17375316 || cid === 44763025) && (ownLP <= 1000 || foeHand.length === 0)) {
+    return { ok: false, reason: `${card.name}: precisa de > 1.000 LP e rival com cartas na mão!` };
+  }
+  if (cid === 97439308 && ownGY.length < 4) {
+    return { ok: false, reason: `${card.name}: precisa de pelo menos 4 cartas no seu Cemitério!` };
+  }
+  if (cid === 23557835 && ownLP <= 2000) {
+    return { ok: false, reason: `${card.name}: precisa de mais de 2.000 LP!` };
+  }
+  if (cid === 79759861 && ownHand.length < 2) {
+    return { ok: false, reason: `${card.name}: precisa de outra carta na mão para descartar!` };
   }
 
   return { ok: true };
@@ -920,13 +991,16 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     return `${card.name}: Nenhum alvo no campo.`;
   }
   if (hasCardName(card, "Harpie's Feather Duster") || hasCardName(card, 'Heavy Storm')) {
+    const isHeavy = hasCardName(card, 'Heavy Storm');
     let destroyed = 0;
     for (let i = 0; i < 3; i++) {
       if (foeST[i]) { foeGY.push(foeST[i].card); foeST[i] = null; destroyed++; }
+      if (isHeavy && ownST[i]) { ownGY.push(ownST[i].card); ownST[i] = null; destroyed++; }
     }
+    if (isHeavy && duel.activeFieldCard) { duel.activeFieldCard = null; destroyed++; }
     return destroyed > 0
-      ? `${card.name}: Destruiu ${destroyed} M/A rival(is)!`
-      : `${card.name}: Nenhuma M/A rival para destruir.`;
+      ? `${card.name}: Destruiu ${destroyed} Magia(s)/Armadilha(s)!`
+      : `${card.name}: Nenhuma M/A para destruir.`;
   }
   if (hasCardName(card, 'Mystical Space Typhoon')) {
     const stIdx = foeST.findIndex(s => s !== null);
@@ -983,16 +1057,8 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     return `${card.name}: Sem alvo ou espaço livre no campo.`;
   }
   if (hasCardName(card, 'Toon World')) {
-    let boostedAny = false;
-    ownMon.forEach(m => {
-      if (m && String(m.card.type || '').includes('Toon')) {
-        m.atkMod = (m.atkMod || 0) + 500;
-        boostedAny = true;
-      }
-    });
-    return boostedAny
-      ? `${card.name}: +500 ATK aos monstros Toon!`
-      : `${card.name}: Nenhum monstro Toon seu em campo.`;
+    duel.activeFieldCard = card;
+    return `${card.name}: Mundo Toon ativo! Monstros Toon ganham +500 ATK e podem atacar diretamente!`;
   }
   if (hasCardName(card, 'Stop Defense')) {
     let flipped = 0;
@@ -1062,32 +1128,14 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     return `${card.name}: ${statTxt} em ${target.card.name}!`;
   }
 
-  // Field Spells com validação oficial de Tipo/Atributo (em ambos os campos)
+  // Field Spells: ativa o terreno (muda background e aplica bônus dinâmico em getDynamicAtk/Def!)
   const fldRule = FIELD_SPELL_RULES[card.id];
   if (fldRule) {
     duel.activeFieldCard = card;
-    let affected = 0;
-    [...duel.plrMon, ...duel.oppMon].forEach(m => {
-      if (!m || !m.card) return;
-      if (fldRule.defPosOnly) {
-        if (m.pos === 'DEF') { m.defMod = (m.defMod || 0) + (fldRule.def || 0); affected++; }
-        return;
-      }
-      const r = String(m.card.race || '');
-      const a = String(m.card.attribute || '').toUpperCase();
-      if ((fldRule.races && fldRule.races.includes(r)) || (fldRule.attrs && fldRule.attrs.includes(a))) {
-        m.atkMod = (m.atkMod || 0) + (fldRule.atk || 0);
-        m.defMod = (m.defMod || 0) + (fldRule.def || 0);
-        affected++;
-      } else if (fldRule.debuffRaces && fldRule.debuffRaces.includes(r)) {
-        m.atkMod = (m.atkMod || 0) + (fldRule.debuffAtk || 0);
-        m.defMod = (m.defMod || 0) + (fldRule.debuffDef || 0);
-        affected++;
-      }
-    });
-    return affected > 0
-      ? `${card.name}: campo ativado (${affected} monstro(s) afetado(s))!`
-      : `${card.name}: nenhum monstro compatível em campo.`;
+    const lbl = fldRule.races
+      ? fldRule.races.map(r => RACE_PT_LABELS[r] || r).join(', ')
+      : fldRule.attrs ? fldRule.attrs.join(', ') : 'Monstros em Defesa';
+    return `${card.name}: terreno ativado (${lbl})!`;
   }
 
   // Todos os 188 efeitos estendidos de Magias e Armadilhas (card-effects.js)
@@ -1900,12 +1948,12 @@ async function runTacticalAITurn() {
         renderDuelBoard();
         await wait(350);
       } else if (hasCardName(sp, 'Raigeki') && typeof DuelVFX !== 'undefined') {
-        const plrSlots = duel.plrMon.map((m, i) => m ? i : -1).filter(i => i >= 0);
+        const plrSlots = duel.plrMon.map((m, idx) => m ? { idx, mon: m } : null).filter(Boolean);
         duelFxSpellOrTrap(sp, false);
         setDuelLog(`Rival ativou ${sp.name}!`);
         await wait(520);
         if (!duel) return true;
-        if (plrSlots.length) await DuelVFX.destroyRowSlots('row-plr-mon', plrSlots, 'electric');
+        if (plrSlots.length) await DuelVFX.destroyRowSlots('row-plr-mon', plrSlots, 4, 1000);
         if (!duel) return true;
         const msg = applyCardEffect(sp, 'opp');
         aiLogs.push(`Rival: ${msg}`);
