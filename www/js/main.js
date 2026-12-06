@@ -458,7 +458,8 @@ document.addEventListener('click', (e) => {
         hasCardName(c, 'Mirror Force') ||
         hasCardName(c, 'Waboku') ||
         hasCardName(c, 'Trap Hole') ||
-        hasCardName(c, 'Torrential')
+        hasCardName(c, 'Torrential') ||
+        (typeof isExtendedReactiveTrap === 'function' && isExtendedReactiveTrap(c))
       );
       if (!isReactiveTrap) {
         if (c.type.includes('Trap') && stObj.setTurn >= duel.turn) {
@@ -847,7 +848,7 @@ document.getElementById('btn-duel-battle').addEventListener('click', () => {
     duel.attackerSlotIdx = null;
     setDuelLog('Ataque cancelado.');
     renderDuelBoard();
-  } else if (duel.plrHand.length > MAX_END_HAND_SIZE) {
+  } else if (!duel.infiniteHand && duel.plrHand.length > MAX_END_HAND_SIZE) {
     const excess = duel.plrHand.length - MAX_END_HAND_SIZE;
     setDuelLog(`Fase Final: descarte ${excess} carta(s) da mão (máx. ${MAX_END_HAND_SIZE}) antes de passar o turno!`);
     return;

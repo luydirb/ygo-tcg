@@ -1054,12 +1054,18 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
       : `${card.name}: nenhum monstro compatível em campo.`;
   }
 
+  // Todos os 188 efeitos estendidos de Magias e Armadilhas (card-effects.js)
+  if (typeof applyExtendedCardEffect === 'function') {
+    const extMsg = applyExtendedCardEffect(card, side);
+    if (extMsg) return extMsg;
+  }
+
   // Fallback para magias genéricas (sem empilhar ATK grátis em monstros!)
   if (isPlr) duel.oppLP -= 300; else duel.plrLP -= 300;
   return `${card.name}: causou 300 de dano direto!`;
 }
 
-function checkReactiveTraps(eventType, actingSide, targetSlotIdx) {
+function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = null) {
   if (!duel || isJinzoOnField()) return false;
   const defenderSide = actingSide === 'plr' ? 'opp' : 'plr';
   const defST = defenderSide === 'plr' ? duel.plrST : duel.oppST;
@@ -1124,6 +1130,9 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx) {
       setDuelLog(`ARMADILHA ATIVADA: ${trapCard.name}! Campo limpo!`);
       return true;
     }
+  }
+  if (typeof checkExtendedReactiveTraps === 'function') {
+    return checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard);
   }
   return false;
 }
@@ -1467,6 +1476,12 @@ async function playerPlaySelectedCard(actionMode) {
     }
 
     if (!duel) return;
+    if (checkReactiveTraps('ON_SPELL', 'plr', 0, card)) {
+      duel.busy = false;
+      checkDuelEnd();
+      renderDuelBoard();
+      return;
+    }
     const msg = applyCardEffect(card, 'plr');
     setDuelLog(msg);
     duel.busy = false;
@@ -1524,6 +1539,10 @@ function playerDiscardSelectedCard() {
 
 async function executePlayerAttack(attackerIdx, targetIdx) {
   if (!duel || duel.busy) return;
+  if ((duel.plrAttackLockTurns || 0) > 0) {
+    setDuelLog(`Seus ataques estão bloqueados por efeito (${duel.plrAttackLockTurns} turno(s))!`);
+    return;
+  }
   const atkSlot = duel.plrMon[attackerIdx];
   if (!atkSlot || atkSlot.pos !== 'ATK' || atkSlot.attacked) return;
   if (duel.mode === 'pvp' && pvp.role === 'guest') {
@@ -1696,19 +1715,27 @@ async function runTacticalAITurn() {
   if (!duel) return;
 
   const aiLogs = [];
-  // Official Draw Phase: draw 1 card per turn
-  if (duel.oppDeck.length === 0) {
-    duel.oppLP = 0;
-    duel.endReason = 'DECK OUT! O baralho do oponente acabou!';
-    duel.busy = false;
-    checkDuelEnd();
-    return;
+  // Official Draw Phase: draw 1 card per turn (respecting Time Seal / skip draw)
+  if (duel.oppSkipDraw) {
+    duel.oppSkipDraw = false;
+    duel.oppNormalSummonUsed = false;
+    setDuelLog('Selo do Tempo: Rival pulou a Fase de Compra!');
+    renderDuelBoard();
+    await wait(380);
+  } else {
+    if (duel.oppDeck.length === 0) {
+      duel.oppLP = 0;
+      duel.endReason = 'DECK OUT! O baralho do oponente acabou!';
+      duel.busy = false;
+      checkDuelEnd();
+      return;
+    }
+    duel.oppHand.push(duel.oppDeck.shift());
+    duel.oppNormalSummonUsed = false;
+    setDuelLog('Rival comprou 1 carta...');
+    renderDuelBoard();
+    await wait(340);
   }
-  duel.oppHand.push(duel.oppDeck.shift());
-  duel.oppNormalSummonUsed = false;
-  setDuelLog('Rival comprou 1 carta...');
-  renderDuelBoard();
-  await wait(340);
   if (!duel) return;
 
   duel.phase = 'M1';
@@ -1767,6 +1794,15 @@ async function runTacticalAITurn() {
       const sp = duel.oppHand[idx];
       duel.oppHand.splice(idx, 1);
       duel.oppGY.push(sp);
+
+      if (checkReactiveTraps('ON_SPELL', 'opp', 0, sp)) {
+        aiLogs.push(document.getElementById('duel-log-line').textContent);
+        renderDuelBoard();
+        await wait(520);
+        if (!duel) return true;
+        if (checkDuelEnd()) return true;
+        continue;
+      }
 
       if (hasCardName(sp, 'Dark Hole') && typeof DuelVFX !== 'undefined') {
         setDuelLog(`Rival ativou ${sp.name}!`);
@@ -1917,8 +1953,15 @@ async function runTacticalAITurn() {
     if (!duel) return;
   }
 
-  // 5. AI Battle Phase & Reactive Traps (sequential attacks with Forbidden Memories Clash!)
-  const hasAiAttackers = duel.oppMon.some(m => m && m.pos === 'ATK');
+  // 5. AI Battle Phase & Reactive Traps (respects Swords of Revealing Light / attack locks!)
+  const oppLocked = (duel.oppAttackLockTurns || 0) > 0;
+  if (oppLocked) {
+    duel.oppAttackLockTurns--;
+    setDuelLog(`🛡️ Ataques rivais bloqueados! (${duel.oppAttackLockTurns} turno(s) restante(s))`);
+    renderDuelBoard();
+    await wait(450);
+  }
+  const hasAiAttackers = !oppLocked && duel.oppMon.some(m => m && m.pos === 'ATK');
   if (hasAiAttackers) {
     duel.phase = 'BP';
     renderDuelBoard();
@@ -1926,7 +1969,7 @@ async function runTacticalAITurn() {
     if (!duel) return;
   }
 
-  for (let aiIdx = 0; aiIdx < 3; aiIdx++) {
+  for (let aiIdx = 0; aiIdx < 3 && !oppLocked; aiIdx++) {
     if (!duel) return;
     const aiMon = duel.oppMon[aiIdx];
     if (!aiMon || aiMon.pos !== 'ATK') continue;
@@ -2024,10 +2067,13 @@ async function runTacticalAITurn() {
     return;
   }
 
-  // AI End Phase: discard excess cards down to 6
-  while (duel.oppHand.length > MAX_END_HAND_SIZE) {
-    duel.oppGY.push(duel.oppHand.pop());
+  // AI End Phase: discard excess cards down to 6 (unless Infinite Cards is active)
+  if (!duel.infiniteHand) {
+    while (duel.oppHand.length > MAX_END_HAND_SIZE) {
+      duel.oppGY.push(duel.oppHand.pop());
+    }
   }
+  if ((duel.plrAttackLockTurns || 0) > 0) duel.plrAttackLockTurns--;
 
   duel.turn++;
   duel.isPlayerTurn = true;
@@ -2040,19 +2086,24 @@ async function runTacticalAITurn() {
   duel.pendingEquip = null;
   duel.plrMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; } });
 
-  // Official Draw Phase: Player draws 1 card
-  if (duel.plrDeck.length === 0) {
-    duel.plrLP = 0;
-    duel.endReason = 'DECK OUT! Seu baralho ficou sem cartas!';
-    checkDuelEnd();
-    return;
-  }
-  duel.plrHand.push(duel.plrDeck.shift());
-  if (checkExodiaWin()) return;
-  if (aiLogs.length) {
-    setDuelLog(`${aiLogs[aiLogs.length - 1]} • Turno ${duel.turn} (+1 carta)`);
+  // Official Draw Phase: Player draws 1 card (respects skip draw)
+  if (duel.plrSkipDraw) {
+    duel.plrSkipDraw = false;
+    setDuelLog(`Turno ${duel.turn}: Fase de Compra pulada por efeito!`);
   } else {
-    setDuelLog(`Turno ${duel.turn}: +1 carta comprada! (1 Invocação-Normal disponível)`);
+    if (duel.plrDeck.length === 0) {
+      duel.plrLP = 0;
+      duel.endReason = 'DECK OUT! Seu baralho ficou sem cartas!';
+      checkDuelEnd();
+      return;
+    }
+    duel.plrHand.push(duel.plrDeck.shift());
+    if (checkExodiaWin()) return;
+    if (aiLogs.length) {
+      setDuelLog(`${aiLogs[aiLogs.length - 1]} • Turno ${duel.turn} (+1 carta)`);
+    } else {
+      setDuelLog(`Turno ${duel.turn}: +1 carta comprada! (1 Invocação-Normal disponível)`);
+    }
   }
   renderDuelBoard();
   startDuelTurnTimer();
