@@ -566,53 +566,50 @@ const EXTENDED_CARD_EFFECTS = {
     return `${c.name}: terreno instável reduziu -300 ATK dos monstros rivais!`;
   },
 
-  // ---------- MAGIAS DE BUFF / DEBUFF / TROCA ATK↔DEF ----------
-  52097679: (c, ctx) => { // Escudo & Espada
+  // ---------- MAGIAS DE BUFF / DEBUFF / TROCA ATK↔DEF (TEMPORÁRIOS ATÉ FIM DO TURNO) ----------
+  52097679: (c, ctx) => { // Escudo & Espada (até fim do turno)
     [...duel.plrMon, ...duel.oppMon].forEach(m => {
       if (!m) return;
       const curA = Number(m.card.atk) || 0;
       const curD = Number(m.card.def) || 0;
       const diff = curD - curA;
-      m.atkMod = (m.atkMod || 0) + diff;
-      m.defMod = (m.defMod || 0) - diff;
+      m.tempAtkMod = (m.tempAtkMod || 0) + diff;
+      m.tempDefMod = (m.tempDefMod || 0) - diff;
     });
-    return `${c.name}: trocou ATK e DEF de todos os monstros no campo!`;
+    return `${c.name}: trocou ATK e DEF de todos os monstros até o fim do turno!`;
   },
-  70046172: (c, ctx) => { // Impulso Precipitado
+  70046172: (c, ctx) => { // Impulso Precipitado (até fim do turno)
     const idx = _strongestIdx(ctx.ownMon, ctx.ownSide, false);
     if (idx === -1) return `${c.name}: nenhum monstro seu em campo.`;
-    ctx.ownMon[idx].atkMod = (ctx.ownMon[idx].atkMod || 0) + 700;
-    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +700 ATK!`;
+    ctx.ownMon[idx].tempAtkMod = (ctx.ownMon[idx].tempAtkMod || 0) + 700;
+    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +700 ATK até o fim do turno!`;
   },
-  16430187: (c, ctx) => { // O Guardião de Confiança
+  16430187: (c, ctx) => { // O Guardião de Confiança (até fim do turno)
     const idx = _strongestIdx(ctx.ownMon, ctx.ownSide, true);
     if (idx === -1) return `${c.name}: nenhum monstro seu em campo.`;
-    ctx.ownMon[idx].defMod = (ctx.ownMon[idx].defMod || 0) + 700;
-    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +700 DEF!`;
+    ctx.ownMon[idx].tempDefMod = (ctx.ownMon[idx].tempDefMod || 0) + 700;
+    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +700 DEF até o fim do turno!`;
   },
-  23171610: (c, ctx) => { // Remover Limites
+  23171610: (c, ctx) => { // Remover Limites (dobra ATK das Máquinas e destrói no fim do turno!)
     let n = 0;
     ctx.ownMon.forEach(m => {
       if (m && m.card.race === 'Machine') {
         const cur = getDynamicAtk(m, ctx.ownSide);
-        m.atkMod = (m.atkMod || 0) + cur;
+        m.tempAtkMod = (m.tempAtkMod || 0) + cur;
+        m.destroyAtEndOfTurn = true;
         n++;
       }
     });
-    if (n === 0) {
-      const idx = _strongestIdx(ctx.ownMon, ctx.ownSide, false);
-      if (idx !== -1) { ctx.ownMon[idx].atkMod = (ctx.ownMon[idx].atkMod || 0) + 800; return `${c.name}: sobrecarga +800 ATK em ${ctx.ownMon[idx].card.name}!`; }
-      return `${c.name}: nenhuma Máquina em campo.`;
-    }
-    return `${c.name}: DOBROU o ATK de ${n} Máquina(s)!`;
+    if (n === 0) return `${c.name}: você precisa controlar pelo menos 1 monstro Máquina!`;
+    return `${c.name}: DOBROU o ATK de ${n} Máquina(s) (serão destruídas na Fase Final)!`;
   },
-  61166988: (c, ctx) => { // Libertação da Natureza Selvagem
+  61166988: (c, ctx) => { // Libertação da Natureza Selvagem (+DEF ao ATK e destrói no fim do turno!)
     const idx = ctx.ownMon.findIndex(m => m && (m.card.race === 'Beast' || m.card.race === 'Beast-Warrior'));
-    const tgt = idx !== -1 ? idx : _strongestIdx(ctx.ownMon, ctx.ownSide, false);
-    if (tgt === -1) return `${c.name}: nenhum monstro seu em campo.`;
-    const bonus = getDynamicDef(ctx.ownMon[tgt]);
-    ctx.ownMon[tgt].atkMod = (ctx.ownMon[tgt].atkMod || 0) + bonus;
-    return `${c.name}: ${ctx.ownMon[tgt].card.name} ganhou +${bonus} ATK (igual à DEF)!`;
+    if (idx === -1) return `${c.name}: requer 1 monstro Besta ou Besta-Guerreira em campo!`;
+    const bonus = getDynamicDef(ctx.ownMon[idx]);
+    ctx.ownMon[idx].tempAtkMod = (ctx.ownMon[idx].tempAtkMod || 0) + bonus;
+    ctx.ownMon[idx].destroyAtEndOfTurn = true;
+    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +${bonus} ATK (será destruído na Fase Final)!`;
   },
   4542651: (c, ctx) => { // Escudo do Brilho Amarelo
     ctx.ownMon.forEach(m => { if (m) m.defMod = (m.defMod || 0) + 300; });
@@ -657,7 +654,8 @@ const EXTENDED_CARD_EFFECTS = {
     for (let i = 0; i < n && ctx.ownDeck.length > 0; i++) ctx.ownHand.push(ctx.ownDeck.shift());
     return `${c.name}: renovou sua mão com ${n} carta(s)!`;
   },
-  97439308: (c, ctx) => { // Ganância do Caos
+  97439308: (c, ctx) => { // Ganância do Caos (exige >= 4 cartas no Cemitério)
+    if (ctx.ownGY.length < 4) return `${c.name}: precisa de pelo menos 4 cartas no seu Cemitério!`;
     let d = 0;
     for (let i = 0; i < 2 && ctx.ownDeck.length > 0; i++) { ctx.ownHand.push(ctx.ownDeck.shift()); d++; }
     return `${c.name}: comprou ${d} carta(s)!`;
@@ -759,16 +757,22 @@ const EXTENDED_CARD_EFFECTS = {
     }
     return `${c.name}: nenhum monstro para reviver.`;
   },
-  23557835: (c, ctx) => { // Fusão Dimensional
+  23557835: (c, ctx) => { // Fusão Dimensional (simétrica: 2000 LP, revive 1 monstro para cada lado)
+    if (ctx.getOwnLP() <= 2000) return `${c.name}: LP insuficiente (requer > 2000 LP)!`;
     ctx.addOwnLP(-2000);
-    let n = 0;
-    for (let i = 0; i < 3; i++) {
-      if (!ctx.ownMon[i]) {
-        const gi = ctx.ownGY.findIndex(x => x.type.includes('Monster'));
-        if (gi !== -1) { ctx.ownMon[i] = { card: ctx.ownGY.splice(gi, 1)[0], pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 }; n++; }
+    const revOne = (gy, monArr) => {
+      const slot = monArr.findIndex(s => s === null);
+      const gi = gy.findIndex(x => x.type.includes('Monster'));
+      if (slot !== -1 && gi !== -1) {
+        const m = gy.splice(gi, 1)[0];
+        monArr[slot] = { card: m, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        return m.name;
       }
-    }
-    return `${c.name}: pagou 2000 LP e invocou ${n} monstro(s) do Cemitério!`;
+      return null;
+    };
+    const a = revOne(ctx.ownGY, ctx.ownMon);
+    const b = revOne(ctx.foeGY, ctx.foeMon);
+    return `${c.name}: pagou 2000 LP — reviveu ${a || 'nada'} (você) e ${b || 'nada'} (rival)!`;
   },
   60764581: (c, ctx) => { // Cordeiros Perdidos
     let n = 0;
@@ -878,8 +882,14 @@ const EXTENDED_CARD_EFFECTS = {
   59820352: (c, ctx) => _summonRitualHelper(ctx, c, 'Ritual', 6),
   80811661: (c, ctx) => _summonRitualHelper(ctx, c, 'Hungry Burger', 6),
   76806714: (c, ctx) => _summonRitualHelper(ctx, c, 'Crab Turtle', 8),
-  // Mensagens do Espírito (Tábua do Destino)
-  94772232: (c, ctx) => { duel.destinyLetters = (duel.destinyLetters || 0) + 1; if (duel.destinyLetters >= 5) { ctx.addFoeLP(-99999); duel.endReason = 'TÁBUA DO DESTINO (F-I-N-A-L)!'; } return `${c.name}: selo espiritual ativado (${duel.destinyLetters}/5)!`; },
+  // Mensagens do Espírito (Tábua do Destino — máx. 1 letra por turno, sem FTK!)
+  94772232: (c, ctx) => {
+    if (duel.destinyLastTurn === duel.turn) return `${c.name}: só é possível avançar 1 selo da Tábua do Destino por turno!`;
+    duel.destinyLastTurn = duel.turn;
+    duel.destinyLetters = (duel.destinyLetters || 0) + 1;
+    if (duel.destinyLetters >= 5) { ctx.addFoeLP(-99999); duel.endReason = 'TÁBUA DO DESTINO (F-I-N-A-L)!'; }
+    return `${c.name}: selo espiritual ativado (${duel.destinyLetters}/5)!`;
+  },
   31893528: (c, ctx) => EXTENDED_CARD_EFFECTS[94772232](c, ctx),
   30170981: (c, ctx) => EXTENDED_CARD_EFFECTS[94772232](c, ctx),
   67287533: (c, ctx) => EXTENDED_CARD_EFFECTS[94772232](c, ctx),
@@ -998,26 +1008,26 @@ const EXTENDED_CARD_EFFECTS = {
     if (ctx.isPlr) duel.oppAttackLockTurns = Math.max(duel.oppAttackLockTurns || 0, 1);
     return `${c.name}: ataques rivais selados neste turno!`;
   },
-  69122763: (c, ctx) => { // Acordo do Fantasma
+  69122763: (c, ctx) => { // Acordo do Fantasma (até fim do turno)
     const idx = _strongestIdx(ctx.ownMon, ctx.ownSide, false);
     if (idx === -1) return `${c.name}: nenhum monstro seu.`;
     const bonus = Math.max(200, ctx.ownGY.filter(x => x.type.includes('Monster')).length * 100);
-    ctx.ownMon[idx].atkMod = (ctx.ownMon[idx].atkMod || 0) + bonus;
-    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +${bonus} ATK!`;
+    ctx.ownMon[idx].tempAtkMod = (ctx.ownMon[idx].tempAtkMod || 0) + bonus;
+    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +${bonus} ATK até o fim do turno!`;
   },
-  56916805: (c, ctx) => { // Escoar Energia
+  56916805: (c, ctx) => { // Escoar Energia (até fim do turno)
     const idx = _strongestIdx(ctx.ownMon, ctx.ownSide, false);
     if (idx === -1) return `${c.name}: nenhum monstro seu.`;
     const bonus = Math.max(200, ctx.foeHand.length * 200);
-    ctx.ownMon[idx].atkMod = (ctx.ownMon[idx].atkMod || 0) + bonus;
-    ctx.ownMon[idx].defMod = (ctx.ownMon[idx].defMod || 0) + bonus;
-    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +${bonus} ATK/DEF!`;
+    ctx.ownMon[idx].tempAtkMod = (ctx.ownMon[idx].tempAtkMod || 0) + bonus;
+    ctx.ownMon[idx].tempDefMod = (ctx.ownMon[idx].tempDefMod || 0) + bonus;
+    return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +${bonus} ATK/DEF até o fim do turno!`;
   },
-  596051: (c, ctx) => { // Presa de Serpente
+  596051: (c, ctx) => { // Presa de Serpente (até fim do turno)
     const idx = _strongestIdx(ctx.foeMon, ctx.foeSide, true);
     if (idx === -1) return `${c.name}: nenhum monstro rival.`;
-    ctx.foeMon[idx].defMod = (ctx.foeMon[idx].defMod || 0) - 500;
-    return `${c.name}: ${ctx.foeMon[idx].card.name} perdeu -500 DEF!`;
+    ctx.foeMon[idx].tempDefMod = (ctx.foeMon[idx].tempDefMod || 0) - 500;
+    return `${c.name}: ${ctx.foeMon[idx].card.name} perdeu -500 DEF até o fim do turno!`;
   },
   36868108: (c, ctx) => { // Vidro Blindado
     ctx.foeMon.forEach(m => { if (m && (m.atkMod || 0) > 0) m.atkMod = 0; });
@@ -1048,7 +1058,12 @@ const EXTENDED_CARD_EFFECTS = {
     return `${c.name}: exige diferença de 7000+ LP para ativar!`;
   },
   1918087:  (c, ctx) => { ctx.addFoeLP(-500); return `${c.name}: causou 500 de dano!`; }, // Oficial Goblin Menor
-  84970821: (c, ctx) => { ctx.addFoeLP(-1000); return `${c.name}: maldição sombria causou 1000 de dano!`; }, // Maldição das Trevas
+  84970821: (c, ctx) => { // Maldição das Trevas (300 por Magia no GY rival, máx 900)
+    const spCnt = ctx.foeGY.filter(x => String(x.type || '').includes('Spell')).length;
+    const dmg = Math.min(900, Math.max(300, spCnt * 300));
+    ctx.addFoeLP(-dmg);
+    return `${c.name}: maldição causou ${dmg} de dano (${spCnt} Magia(s) no GY rival)!`;
+  },
   98139712: (c, ctx) => { const d = Math.min(1200, Math.max(300, ctx.foeGY.length * 100)); ctx.addFoeLP(-d); return `${c.name}: causou ${d} de dano pelo Cemitério rival!`; }, // Convite da Caveira
   33737664: (c, ctx) => { const d = Math.min(900, Math.max(300, ctx.foeGY.length * 100)); ctx.addFoeLP(-d); return `${c.name}: retribuição causou ${d} de dano!`; }, // Retribuição do Ladrão de Túmulos
   94256039: (c, ctx) => { duel.babelCounters = (duel.babelCounters || 0) + 1; if (duel.babelCounters >= 4) { duel.babelCounters = 0; ctx.addFoeLP(-3000); return `${c.name}: 4º CONTADOR! 3000 de dano!`; } ctx.addFoeLP(-400); return `${c.name}: contador mágico ${duel.babelCounters}/4 (-400 LP)!`; }, // Torre de Babel
@@ -1077,7 +1092,12 @@ const EXTENDED_CARD_EFFECTS = {
     }
     return n > 0 ? `${c.name}: recuperou ${n} soldado(s) do Cemitério!` : `${c.name}: nenhum monstro ≤ 1500 ATK no Cemitério.`;
   },
-  48539234: (c, ctx) => { let d = 0; for (let i = 0; i < 2 && ctx.ownDeck.length > 0; i++) { ctx.ownHand.push(ctx.ownDeck.shift()); d++; } return `${c.name}: comprou ${d} carta(s)!`; }, // Apropriar
+  48539234: (c, ctx) => { // Apropriar (2 cartas só se rival tiver >=5 na mão; senão 1)
+    const count = ctx.foeHand.length >= 5 ? 2 : 1;
+    let d = 0;
+    for (let i = 0; i < count && ctx.ownDeck.length > 0; i++) { ctx.ownHand.push(ctx.ownDeck.shift()); d++; }
+    return `${c.name}: comprou ${d} carta(s)!`;
+  },
   37313786: (c, ctx) => { // Aposta
     if (Math.random() < 0.5) {
       let d = 0;

@@ -193,7 +193,7 @@ function isJinzoOnField() {
 
 function getDynamicAtk(slotObj, side) {
   if (!slotObj || !slotObj.card) return 0;
-  let atk = (Number(slotObj.card.atk) || 0) + (slotObj.atkMod || 0);
+  let atk = (Number(slotObj.card.atk) || 0) + (slotObj.atkMod || 0) + (slotObj.tempAtkMod || 0);
   if (!duel) return atk;
 
   // Dark Magician Girl: +300 ATK per Dark Magician / DMoC in both GYs
@@ -220,7 +220,26 @@ function getDynamicAtk(slotObj, side) {
 
 function getDynamicDef(slotObj) {
   if (!slotObj || !slotObj.card) return 0;
-  return (Number(slotObj.card.def) || 0) + (slotObj.defMod || 0);
+  return (Number(slotObj.card.def) || 0) + (slotObj.defMod || 0) + (slotObj.tempDefMod || 0);
+}
+
+function resolveEndOfTurnCleanup(endingSide) {
+  if (!duel) return;
+  const monArr = endingSide === 'plr' ? duel.plrMon : duel.oppMon;
+  const gyArr = endingSide === 'plr' ? duel.plrGY : duel.oppGY;
+  for (let i = 0; i < 3; i++) {
+    const m = monArr[i];
+    if (m && m.destroyAtEndOfTurn) {
+      gyArr.push(m.card);
+      monArr[i] = null;
+    }
+  }
+  [...duel.plrMon, ...duel.oppMon].forEach(m => {
+    if (m) {
+      m.tempAtkMod = 0;
+      m.tempDefMod = 0;
+    }
+  });
 }
 
 function checkExodiaWin() {
@@ -1701,6 +1720,9 @@ async function runTacticalAITurn() {
   if (!duel || duel.busy) return;
   const wait = (ms) => (typeof DuelVFX !== 'undefined' ? DuelVFX.wait(ms) : new Promise(r => setTimeout(r, ms)));
 
+  // Player End Phase cleanup (temporary buffs & Limiter Removal self-destruct)
+  resolveEndOfTurnCleanup('plr');
+
   duel.busy = true;
   duel.isPlayerTurn = false;
   duel.phase = 'DP';
@@ -2067,7 +2089,8 @@ async function runTacticalAITurn() {
     return;
   }
 
-  // AI End Phase: discard excess cards down to 6 (unless Infinite Cards is active)
+  // AI End Phase: cleanup temp buffs & discard excess cards down to 6 (unless Infinite Cards is active)
+  resolveEndOfTurnCleanup('opp');
   if (!duel.infiniteHand) {
     while (duel.oppHand.length > MAX_END_HAND_SIZE) {
       duel.oppGY.push(duel.oppHand.pop());

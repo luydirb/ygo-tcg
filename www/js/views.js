@@ -620,7 +620,8 @@ function sanitizeCustomDeck() {
       const cid = Number(rawId);
       const ownedCnt = state.owned[cid] || 0;
       const used = counts[cid] || 0;
-      if (ownedCnt > used && used < 3 && valid.length < 30) {
+      const limit = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(cid) : 3;
+      if (ownedCnt > used && used < limit && valid.length < 30) {
         counts[cid] = used + 1;
         valid.push(cid);
       }
@@ -828,7 +829,10 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
   }
   if (!pool.length) return [];
 
-  const maxCopiesOf = (c) => respectOwned ? Math.min(state.owned[c.id] || 0, 3) : 2;
+  const maxCopiesOf = (c) => {
+    const lim = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(c.id) : 3;
+    return respectOwned ? Math.min(state.owned[c.id] || 0, lim) : Math.min(2, lim);
+  };
   const usedCounts = {};
   const deck = [];
 

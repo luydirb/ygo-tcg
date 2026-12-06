@@ -389,8 +389,34 @@ function getGoldCardsForSet(setCode) {
 const POWER_STAPLE_KEYWORDS = [
   'Raigeki', 'Dark Hole', 'Mirror Force', 'Pot of Greed', 'Monster Reborn',
   'Change of Heart', 'Snatch Steal', 'Torrential Tribute', 'Call of the Haunted',
-  "Harpie's Feather Duster", 'Heavy Storm'
+  "Harpie's Feather Duster", 'Heavy Storm', 'Magic Cylinder', 'Swords of Revealing Light',
+  'Solemn Judgment', 'Delinquent Duo', 'Confiscation', 'The Forceful Sentry'
 ];
+
+// Banlist Clássica: Máx. 1 cópia por deck para as staples lendárias e peças do Exodia
+const LIMITED_CARD_IDS = new Set([
+  55144522, // Pote da Ganância (Pot of Greed)
+  12580477, // Raigeki
+  53129443, // Buraco Negro (Dark Hole)
+  44095762, // Força do Espelho (Mirror Force)
+  62279055, // Cilindro Mágico (Magic Cylinder)
+  83764718, // Reviver Monstro (Monster Reborn)
+  4031928,  // Troca de Coração (Change of Heart)
+  18144506, // Espanador de Penas da Harpia
+  19613556, // Tempestade Pesada (Heavy Storm)
+  44763025, // Duo Delinquente (Delinquent Duo)
+  17375316, // Confiscação (Confiscation)
+  42829885, // O Sentinela Inflexível (The Forceful Sentry)
+  72302403, // Espadas da Luz Reveladora
+  41420027, // Julgamento Solene (Solemn Judgment)
+  53582587, // Tributo Torrencial (Torrential Tribute)
+  // Peças do Exodia (1 de cada)
+  33396948, 7902349, 70903634, 44519536, 8124921
+]);
+
+function getCardDeckCopyLimit(cardId) {
+  return LIMITED_CARD_IDS.has(Number(cardId)) ? 1 : 3;
+}
 
 function getCardPower(card) {
   if (!card) return 60;

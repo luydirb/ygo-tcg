@@ -523,7 +523,12 @@ document.addEventListener('click', (e) => {
     sanitizeCustomDeck();
     const ownedCnt = state.owned[cid] || 0;
     const inDeck = state.customDeck.filter(id => id === cid).length;
-    if (inDeck < Math.min(ownedCnt, 3) && state.customDeck.length < 30) {
+    const copyLimit = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(cid) : 3;
+    if (inDeck >= copyLimit && copyLimit === 1) {
+      showFmDialog('⚠️ CARTA LIMITADA (①)', 'Esta carta lendária é Limitada pela Banlist Clássica: máximo de 1 cópia por deck!', { titleColor: '#fde047' });
+      return;
+    }
+    if (inDeck < Math.min(ownedCnt, copyLimit) && state.customDeck.length < 30) {
       state.customDeck.push(cid);
       saveState();
       renderDeckBuilder();
