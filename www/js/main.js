@@ -382,6 +382,9 @@ document.addEventListener('click', (e) => {
       mon.changedPos = true;
       if (duel.attackerSlotIdx === idx) duel.attackerSlotIdx = null;
       setDuelLog(`${mon.card.name} mudou para posição de ${mon.pos}!`);
+      if (typeof applyPositionChangeMonsterEffect === 'function') {
+        applyPositionChangeMonsterEffect(idx, 'plr');
+      }
       if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
       renderDuelBoard();
     }
@@ -441,7 +444,7 @@ document.addEventListener('click', (e) => {
         return;
       }
       const hasOppMons = duel.oppMon.some(Boolean);
-      if (!hasOppMons) {
+      if (!hasOppMons || (typeof canMonsterDirectAttack === 'function' && canMonsterDirectAttack(mon, 'plr'))) {
         executePlayerAttack(idx, null);
       } else {
         duel.attackerSlotIdx = idx;

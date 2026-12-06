@@ -215,12 +215,19 @@ function getDynamicAtk(slotObj, side) {
     }).length;
     atk += dragons * 500;
   }
-  return atk;
+  if (typeof getExtendedDynamicAtkMod === 'function') {
+    atk += getExtendedDynamicAtkMod(slotObj, side);
+  }
+  return Math.max(0, atk);
 }
 
-function getDynamicDef(slotObj) {
+function getDynamicDef(slotObj, side = 'plr') {
   if (!slotObj || !slotObj.card) return 0;
-  return (Number(slotObj.card.def) || 0) + (slotObj.defMod || 0) + (slotObj.tempDefMod || 0);
+  let def = (Number(slotObj.card.def) || 0) + (slotObj.defMod || 0) + (slotObj.tempDefMod || 0);
+  if (typeof getExtendedDynamicDefMod === 'function') {
+    def += getExtendedDynamicDefMod(slotObj, side);
+  }
+  return Math.max(0, def);
 }
 
 function resolveEndOfTurnCleanup(endingSide) {
@@ -296,6 +303,11 @@ function applyOnSummonEffect(slotIdx, side) {
       if (side === 'plr') duel.plrLP -= 500; else duel.oppLP -= 500;
       setDuelLog('Time Wizard errou a moeda! Auto-destruído (-500 LP).');
     }
+    return;
+  }
+
+  if (mon.card.id !== 64631466 && mon.card.id !== 63519819 && typeof applyExtendedOnSummonEffect === 'function') {
+    applyExtendedOnSummonEffect(slotIdx, side);
   }
 }
 
@@ -322,6 +334,11 @@ function applyFlipOrDefDestroyEffect(destroyedSlot, destroyedSide) {
       atkMon[bestIdx] = null;
       setDuelLog(`VIRE (Man-Eater Bug): Destruiu ${targetName}!`);
     }
+    return;
+  }
+
+  if (typeof applyExtendedFlipEffect === 'function') {
+    applyExtendedFlipEffect(destroyedSlot, destroyedSide);
   }
 
   // Cyber Jar: destroy all monsters on field
@@ -1564,6 +1581,15 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
   }
   const atkSlot = duel.plrMon[attackerIdx];
   if (!atkSlot || atkSlot.pos !== 'ATK' || atkSlot.attacked) return;
+  if (typeof checkBeforeMonsterAttack === 'function') {
+    const pre = checkBeforeMonsterAttack(atkSlot, 'plr', targetIdx);
+    if (pre.blocked) {
+      setDuelLog(pre.reason);
+      renderDuelBoard();
+      return;
+    }
+    if (checkDuelEnd()) return;
+  }
   if (duel.mode === 'pvp' && pvp.role === 'guest') {
     duel.attackerSlotIdx = null;
     renderDuelBoard();
@@ -1600,6 +1626,10 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
   let fxDmgText = '';
   let fxDestroyed = false;
   let fxDirect = false;
+  let defSlotRef = null;
+  let atkWasDestroyed = false;
+  let defWasDestroyed = false;
+  let battleDmgToOpp = 0;
 
   if (targetIdx === null) {
     if (typeof DuelVFX !== 'undefined') {
@@ -1614,20 +1644,25 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
     }
     if (!duel) return;
     duel.oppLP -= baseAtk;
+    battleDmgToOpp = baseAtk;
     fxDmgText = `-${baseAtk}`;
     fxDirect = true;
     setDuelLog(`${atkSlot.card.name} atacou diretamente (-${baseAtk} LP)!`);
   } else {
     const defSlot = duel.oppMon[targetIdx];
+    defSlotRef = defSlot;
     if (!defSlot) {
       duel.busy = false;
       return;
     }
 
-    const atkVal = baseAtk;
+    let atkVal = baseAtk;
+    if (typeof checkDefenderZeroAttacker === 'function' && checkDefenderZeroAttacker(defSlot, atkSlot)) {
+      atkVal = 0;
+    }
     const defVal = defSlot.pos === 'ATK'
       ? getDynamicAtk(defSlot, 'opp')
-      : getDynamicDef(defSlot);
+      : getDynamicDef(defSlot, 'opp');
 
     if (typeof DuelVFX !== 'undefined') {
       await DuelVFX.playClash({
@@ -1645,13 +1680,23 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
       duel.oppGY.push(defSlot.card);
       duel.oppMon[targetIdx] = null;
       fxDestroyed = true;
+      defWasDestroyed = true;
       if (defSlot.pos === 'ATK') {
         const diff = atkVal - defVal;
         duel.oppLP -= diff;
+        battleDmgToOpp = diff;
         fxDmgText = `-${diff}`;
         setDuelLog(`Destruiu ${defSlot.card.name} (-${diff} LP)!`);
       } else {
-        setDuelLog(`Destruiu ${defSlot.card.name} em Defesa!`);
+        if (typeof monsterHasPiercing === 'function' && monsterHasPiercing(atkSlot, 'plr')) {
+          const pierce = atkVal - defVal;
+          duel.oppLP -= pierce;
+          battleDmgToOpp = pierce;
+          fxDmgText = `-${pierce}`;
+          setDuelLog(`Perfurante! Destruiu ${defSlot.card.name} em DEF (-${pierce} LP)!`);
+        } else {
+          setDuelLog(`Destruiu ${defSlot.card.name} em Defesa!`);
+        }
         applyFlipOrDefDestroyEffect(defSlot, 'opp');
       }
     } else if (atkVal < defVal) {
@@ -1667,6 +1712,7 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
         duel.plrGY.push(atkSlot.card);
         duel.plrMon[attackerIdx] = null;
         fxDestroyed = true;
+        atkWasDestroyed = true;
       }
     } else {
       if (defSlot.pos === 'ATK') {
@@ -1675,9 +1721,25 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
         duel.plrMon[attackerIdx] = null;
         duel.oppMon[targetIdx] = null;
         fxDestroyed = true;
+        atkWasDestroyed = true;
+        defWasDestroyed = true;
       }
       setDuelLog('Empate na batalha!');
     }
+  }
+
+  if (typeof resolvePostBattleMonsterEffects === 'function') {
+    resolvePostBattleMonsterEffects({
+      atkSlot,
+      atkIdx: attackerIdx,
+      atkSide: 'plr',
+      defSlot: defSlotRef,
+      defIdx: targetIdx,
+      defSide: 'opp',
+      atkDestroyed: atkWasDestroyed,
+      defDestroyed: defWasDestroyed,
+      battleDmgToDef: battleDmgToOpp
+    });
   }
 
   duel.busy = false;
@@ -1761,6 +1823,8 @@ async function runTacticalAITurn() {
   if (!duel) return;
 
   duel.phase = 'M1';
+  if (typeof applyStandbyMonsterEffects === 'function') applyStandbyMonsterEffects('opp');
+  duel.oppMon.forEach(m => { if (m) m.extraAttackUsed = false; });
   renderDuelBoard();
 
   // Helper: decide se a IA deve ativar uma Magia agora (evita desperdiçar magias sem alvo!)
@@ -1997,7 +2061,13 @@ async function runTacticalAITurn() {
     if (!aiMon || aiMon.pos !== 'ATK') continue;
 
     const targets = duel.plrMon.map((m, i) => m ? { m, i } : null).filter(Boolean);
-    if (!targets.length) {
+    const aiCanDirect = !targets.length || (typeof canMonsterDirectAttack === 'function' && canMonsterDirectAttack(aiMon, 'opp'));
+    if (aiCanDirect) {
+      if (typeof checkBeforeMonsterAttack === 'function') {
+        const pre = checkBeforeMonsterAttack(aiMon, 'opp', null);
+        if (pre.blocked) continue;
+        if (checkDuelEnd()) { if (duel) duel.busy = false; return; }
+      }
       if (checkReactiveTraps('ON_ATTACK', 'opp', aiIdx)) {
         aiLogs.push(document.getElementById('duel-log-line').textContent);
         renderDuelBoard();
@@ -2016,12 +2086,21 @@ async function runTacticalAITurn() {
         });
       }
       if (!duel) return;
+      let dealt = 0;
       if (!tryTriggerPlayerKuriboh(dmg)) {
         duel.plrLP -= dmg;
+        dealt = dmg;
         aiLogs.push(`${aiMon.card.name} atacou direto (-${dmg} LP)`);
         setDuelLog(`${aiMon.card.name} atacou direto (-${dmg} LP)!`);
       } else {
         aiLogs.push(`Kuriboh bloqueou ${dmg} LP!`);
+      }
+      if (typeof resolvePostBattleMonsterEffects === 'function') {
+        resolvePostBattleMonsterEffects({
+          atkSlot: aiMon, atkIdx: aiIdx, atkSide: 'opp',
+          defSlot: null, defIdx: null, defSide: 'plr',
+          atkDestroyed: false, defDestroyed: false, battleDmgToDef: dealt
+        });
       }
       renderDuelBoard();
       if (checkDuelEnd()) {
@@ -2033,24 +2112,33 @@ async function runTacticalAITurn() {
       const beatable = targets
         .map(t => {
           const effAtk = getDynamicAtk(aiMon, 'opp');
-          const defVal = t.m.pos === 'ATK' ? getDynamicAtk(t.m, 'plr') : getDynamicDef(t.m);
+          const defVal = t.m.pos === 'ATK' ? getDynamicAtk(t.m, 'plr') : getDynamicDef(t.m, 'plr');
           return { ...t, effAtk, defVal };
         })
         .filter(t => t.effAtk > t.defVal)
         .sort((a, b) => b.defVal - a.defVal);
 
       if (beatable.length) {
+        const chosen = beatable[0];
+        if (typeof checkBeforeMonsterAttack === 'function') {
+          const pre = checkBeforeMonsterAttack(aiMon, 'opp', chosen.i);
+          if (pre.blocked) continue;
+          if (checkDuelEnd()) { if (duel) duel.busy = false; return; }
+        }
         if (checkReactiveTraps('ON_ATTACK', 'opp', aiIdx)) {
           aiLogs.push(document.getElementById('duel-log-line').textContent);
           renderDuelBoard();
           await wait(550);
           break;
         }
-        const chosen = beatable[0];
+        let aiAtkVal = chosen.effAtk;
+        if (typeof checkDefenderZeroAttacker === 'function' && checkDefenderZeroAttacker(chosen.m, aiMon)) {
+          aiAtkVal = 0;
+        }
         if (typeof DuelVFX !== 'undefined') {
           await DuelVFX.playClash({
             attacker: aiMon.card,
-            atkVal: chosen.effAtk,
+            atkVal: aiAtkVal,
             defender: chosen.m.card,
             defVal: chosen.defVal,
             defPos: chosen.m.pos,
@@ -2058,21 +2146,54 @@ async function runTacticalAITurn() {
           });
         }
         if (!duel) return;
-        duel.plrGY.push(chosen.m.card);
-        duel.plrMon[chosen.i] = null;
-        if (chosen.m.pos === 'ATK') {
-          const dmg = chosen.effAtk - chosen.defVal;
-          if (!tryTriggerPlayerKuriboh(dmg)) {
-            duel.plrLP -= dmg;
-            aiLogs.push(`${aiMon.card.name} destruiu ${chosen.m.card.name} (-${dmg} LP)`);
-            setDuelLog(`${aiMon.card.name} destruiu ${chosen.m.card.name} (-${dmg} LP)!`);
+        let atkDead = false;
+        let defDead = false;
+        let dealt = 0;
+        if (aiAtkVal > chosen.defVal) {
+          duel.plrGY.push(chosen.m.card);
+          duel.plrMon[chosen.i] = null;
+          defDead = true;
+          if (chosen.m.pos === 'ATK') {
+            const dmg = aiAtkVal - chosen.defVal;
+            if (!tryTriggerPlayerKuriboh(dmg)) {
+              duel.plrLP -= dmg;
+              dealt = dmg;
+              aiLogs.push(`${aiMon.card.name} destruiu ${chosen.m.card.name} (-${dmg} LP)`);
+              setDuelLog(`${aiMon.card.name} destruiu ${chosen.m.card.name} (-${dmg} LP)!`);
+            } else {
+              aiLogs.push(`${aiMon.card.name} destruiu ${chosen.m.card.name} (Kuriboh!)`);
+            }
           } else {
-            aiLogs.push(`${aiMon.card.name} destruiu ${chosen.m.card.name} (Kuriboh!)`);
+            if (typeof monsterHasPiercing === 'function' && monsterHasPiercing(aiMon, 'opp')) {
+              const pierce = aiAtkVal - chosen.defVal;
+              if (!tryTriggerPlayerKuriboh(pierce)) {
+                duel.plrLP -= pierce;
+                dealt = pierce;
+                aiLogs.push(`Perfurante! ${aiMon.card.name} destruiu ${chosen.m.card.name} (-${pierce} LP)`);
+                setDuelLog(`Perfurante! ${aiMon.card.name} atravessou DEF (-${pierce} LP)!`);
+              }
+            } else {
+              aiLogs.push(`${aiMon.card.name} destruiu ${chosen.m.card.name} (DEF)`);
+              setDuelLog(`${aiMon.card.name} destruiu ${chosen.m.card.name} em Defesa!`);
+            }
+            applyFlipOrDefDestroyEffect(chosen.m, 'plr');
           }
-        } else {
-          applyFlipOrDefDestroyEffect(chosen.m, 'plr');
-          aiLogs.push(`${aiMon.card.name} destruiu ${chosen.m.card.name} (DEF)`);
-          setDuelLog(`${aiMon.card.name} destruiu ${chosen.m.card.name} em Defesa!`);
+        } else if (aiAtkVal < chosen.defVal) {
+          const recoil = chosen.defVal - aiAtkVal;
+          duel.oppLP -= recoil;
+          if (chosen.m.pos === 'ATK') {
+            duel.oppGY.push(aiMon.card);
+            duel.oppMon[aiIdx] = null;
+            atkDead = true;
+          }
+          setDuelLog(`Contra-ataque! Rival perdeu ${recoil} LP!`);
+        }
+        if (typeof resolvePostBattleMonsterEffects === 'function') {
+          resolvePostBattleMonsterEffects({
+            atkSlot: aiMon, atkIdx: aiIdx, atkSide: 'opp',
+            defSlot: chosen.m, defIdx: chosen.i, defSide: 'plr',
+            atkDestroyed: atkDead, defDestroyed: defDead, battleDmgToDef: dealt
+          });
         }
         renderDuelBoard();
         if (checkDuelEnd()) {
@@ -2107,7 +2228,8 @@ async function runTacticalAITurn() {
   duel.attackerSlotIdx = null;
   duel.pendingTribute = null;
   duel.pendingEquip = null;
-  duel.plrMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; } });
+  duel.plrMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; m.extraAttackUsed = false; } });
+  if (typeof applyStandbyMonsterEffects === 'function') applyStandbyMonsterEffects('plr');
 
   // Official Draw Phase: Player draws 1 card (respects skip draw)
   if (duel.plrSkipDraw) {

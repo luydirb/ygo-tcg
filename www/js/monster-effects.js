@@ -1,0 +1,681 @@
+'use strict';
+
+/* ============================================================================
+   MONSTER-EFFECTS.JS — MOTOR COMPLETO DE MONSTROS DE EFEITO (205 CARTAS)
+   - Desvantagens oficiais de ★4 fortes (Goblin Attack Force, Jirai Gumo, etc.)
+   - Auras dinâmicas de ATK/DEF (Atributos, GY, Mão, Equipamentos)
+   - Combate (Perfurante, Ataque Duplo, Sanga/Suijin/Kazejin, Direto, Ao Destruir)
+   - Buscadores / Recrutadores ao morrer em batalha (Tomate, Anjo, Rato, etc.)
+   - Efeitos Ao Invocar, FLIP, Mudança de Posição e Standby Phase
+   ============================================================================ */
+
+const MONSTER_PIERCING_IDS = new Set([
+  65287621, // Driceratops Negro
+  79870141, // Besta Louca da Espada
+  76909279  // Touro Guerreiro Enfurecido (também dá piercing a Besta/Besta Alada/Besta-Guerreira)
+]);
+
+const MONSTER_DIRECT_ATTACK_IDS = new Set([
+  32809211, // Jinzo Nº 7
+  98049915, // Lâmpada Mística
+  21347810, // Flor Arco-íris
+  5901497,  // Sósia da Rainha
+  12472242, // Leghul
+  58861941  // Ooguchi
+]);
+
+const MONSTER_TOON_IDS = new Set([53183600, 91842653, 38369349, 65458948]);
+
+const MONSTER_DOUBLE_ATTACK_IDS = new Set([
+  22609617, // Mataza, o Surpreendente
+  21015833  // Cavaleiro Hayabusa
+]);
+
+const MONSTER_ZERO_ATTACKER_ONCE_IDS = new Set([
+  25955164, // Sanga do Trovão
+  98434877, // Suijin
+  62340868  // Kazejin
+]);
+
+// Auras de Atributo em campo (+500 para um atributo, -400 para o oposto)
+const MONSTER_ATTR_AURAS = {
+  28470714: { up: 'WIND',  down: 'EARTH' }, // Mosca-Lâmina
+  68658728: { up: 'FIRE',  down: 'WATER' }, // Quimera Pequena
+  8201910:  { up: 'WATER', down: 'FIRE'  }, // Menino Estrela
+  80741828: { up: 'DARK',  down: 'LIGHT' }, // Aprendiz de Bruxa
+  67629977: { up: 'LIGHT', down: 'DARK'  }, // Hoshiningen
+  7489323:  { up: 'EARTH', down: 'WIND'  }  // Milus Radiante
+};
+
+// Recrutadores de Atributo ao morrer em batalha (invoca 1 monstro <= 1500 ATK do Deck)
+const MONSTER_BATTLE_RECRUITERS = {
+  83011277: 'DARK',  // Tomate Místico
+  95956346: 'LIGHT', // Anjo Resplandecente
+  97017120: 'EARTH', // Rato Gigante
+  57839750: 'WATER', // Mãe Ursa Parda
+  60806437: 'FIRE',  // Tartaruga Disco Voador
+  84834865: 'WIND'   // Kamakiri Voador #1
+};
+
+function _isUmiActive() {
+  return Boolean(duel && duel.activeFieldCard && (duel.activeFieldCard.id === 22702055 || hasCardName(duel.activeFieldCard, 'Umi')));
+}
+
+function _isToonWorldActive() {
+  return Boolean(duel && duel.activeFieldCard && hasCardName(duel.activeFieldCard, 'Toon World'));
+}
+
+// ============================================================================
+// 1. MODIFICADORES DINÂMICOS DE ATK / DEF (chamados por getDynamicAtk/Def)
+// ============================================================================
+function getExtendedDynamicAtkMod(slotObj, side) {
+  if (!duel || !slotObj || !slotObj.card) return 0;
+  const c = slotObj.card;
+  const id = Number(c.id);
+  const ownHand = side === 'plr' ? duel.plrHand : duel.oppHand;
+  const ownMon = side === 'plr' ? duel.plrMon : duel.oppMon;
+  const foeMon = side === 'plr' ? duel.oppMon : duel.plrMon;
+  const ownGY = side === 'plr' ? duel.plrGY : duel.oppGY;
+  let delta = 0;
+
+  // Desvantagens de ★4 fortes
+  if (id === 96890582) delta -= ownHand.length * 400; // Assaltante Relâmpago (-400 por carta na mão)
+  if (id === 21340051 && foeMon.some(Boolean)) delta -= 1000; // Soldado Javali (-1000 se rival tem monstro)
+  if (id === 12953226) delta -= foeMon.filter(Boolean).length * 200; // Nuvia o Malvado (-200 por monstro rival)
+
+  // Escalonadores clássicos
+  if (id === 30778711) delta += ownGY.filter(x => String(x.type || '').includes('Monster')).length * 100; // Carniçal das Sombras
+  if (id === 1434352)  delta += ownGY.filter(x => String(x.type || '').includes('Monster')).length * 300; // Necromante do Caos
+  if (id === 46657337) delta += ownHand.length * 300; // Muka Muka
+  if (id === 93013676) delta += (slotObj.equipCount || 0) * 500; // Maha Vailo
+  if (id === 40453765) delta += ownMon.filter(m => m && m.card.id === 20394040).length * 500; // Guarda do Pântano + Lava
+  if (id === 20394040) delta += ownMon.filter(m => m && m.card.id === 40453765).length * 500; // Guarda da Lava + Pântano
+  if (id === 36584821) delta += Math.min(4000, ownGY.length * 250 + 1); // Gren Maju Da Eiza (substitui -1)
+
+  // Auras de Atributo globais em campo
+  const attr = String(c.attribute || '').toUpperCase();
+  if (attr) {
+    [...duel.plrMon, ...duel.oppMon].forEach(m => {
+      if (!m || !m.card) return;
+      const aura = MONSTER_ATTR_AURAS[Number(m.card.id)];
+      if (!aura) return;
+      if (attr === aura.up) delta += 500;
+      else if (attr === aura.down) delta -= 400;
+    });
+  }
+
+  return delta;
+}
+
+function getExtendedDynamicDefMod(slotObj, side) {
+  if (!duel || !slotObj || !slotObj.card) return 0;
+  const id = Number(slotObj.card.id);
+  const ownHand = side === 'plr' ? duel.plrHand : duel.oppHand;
+  const ownGY = side === 'plr' ? duel.plrGY : duel.oppGY;
+  let delta = 0;
+  if (id === 46657337) delta += ownHand.length * 300; // Muka Muka
+  if (id === 36584821) delta += Math.min(4000, ownGY.length * 250 + 1); // Gren Maju Da Eiza
+  return delta;
+}
+
+// ============================================================================
+// 2. REGRAS DE PERMISSÃO DE ATAQUE & CUSTO AO ATACAR
+// ============================================================================
+function canMonsterDirectAttack(slotObj, side) {
+  if (!slotObj || !slotObj.card) return false;
+  const id = Number(slotObj.card.id);
+  if (MONSTER_DIRECT_ATTACK_IDS.has(id)) return true;
+  if (MONSTER_TOON_IDS.has(id) && _isToonWorldActive()) return true;
+  if (id === 64342551 && _isUmiActive()) return true; // Bugroth Anfíbio MK-3
+  if (id === 38670435) { // Tyranno Negro (se rival só tem monstros em DEF)
+    const foeMon = side === 'plr' ? duel.oppMon : duel.plrMon;
+    const foeList = foeMon.filter(Boolean);
+    if (foeList.length > 0 && foeList.every(m => m.pos === 'DEF')) return true;
+  }
+  return false;
+}
+
+function monsterHasPiercing(slotObj, side) {
+  if (!slotObj || !slotObj.card) return false;
+  const id = Number(slotObj.card.id);
+  if (MONSTER_PIERCING_IDS.has(id)) return true;
+  // Touro Guerreiro Enfurecido dá Perfurante a Besta / Besta Alada / Besta-Guerreira
+  const ownMon = side === 'plr' ? duel.plrMon : duel.oppMon;
+  const race = String(slotObj.card.race || '');
+  if (['Beast', 'Winged Beast', 'Beast-Warrior'].includes(race) && ownMon.some(m => m && m.card.id === 76909279)) {
+    return true;
+  }
+  return false;
+}
+
+// Retorna { blocked: bool, reason?: string } ANTES de resolver a batalha
+function checkBeforeMonsterAttack(atkSlot, atkSide, targetIdx) {
+  if (!duel || !atkSlot || !atkSlot.card) return { blocked: false };
+  const id = Number(atkSlot.card.id);
+  const isPlr = atkSide === 'plr';
+
+  // Zombyra, o Negro: NÃO pode atacar diretamente!
+  if (id === 88472456 && targetIdx === null) {
+    return { blocked: true, reason: 'Zombyra, o Negro não pode atacar diretamente o oponente!' };
+  }
+
+  // Elfa Negra: paga 1000 LP para declarar ataque!
+  if (id === 21417692) {
+    const lp = isPlr ? duel.plrLP : duel.oppLP;
+    if (lp <= 1000) return { blocked: true, reason: 'Elfa Negra precisa de mais de 1.000 LP para atacar!' };
+    if (isPlr) duel.plrLP -= 1000; else duel.oppLP -= 1000;
+    setDuelLog('Elfa Negra pagou 1.000 LP para atacar!');
+  }
+
+  // Jirai Gumo: cara ou coroa — se perder, perde metade dos seus LP!
+  if (id === 94773007) {
+    if (Math.random() < 0.5) {
+      if (isPlr) {
+        const loss = Math.floor(duel.plrLP / 2);
+        duel.plrLP -= loss;
+        setDuelLog(`🕷️ Jirai Gumo (ERROU MOEDA)! Você perdeu ${loss} LP!`);
+      } else {
+        const loss = Math.floor(duel.oppLP / 2);
+        duel.oppLP -= loss;
+        setDuelLog(`🕷️ Jirai Gumo rival errou a moeda (-${loss} LP)!`);
+      }
+    }
+  }
+
+  return { blocked: false };
+}
+
+// Sanga / Suijin / Kazejin: 1x em campo, zera o ATK do atacante durante o cálculo de dano!
+function checkDefenderZeroAttacker(defSlot, atkSlot) {
+  if (!defSlot || !defSlot.card || !atkSlot) return false;
+  const id = Number(defSlot.card.id);
+  if (MONSTER_ZERO_ATTACKER_ONCE_IDS.has(id) && !defSlot.usedZeroEffect) {
+    defSlot.usedZeroEffect = true;
+    setDuelLog(`⚡ ${defSlot.card.name} ativou seu poder! ATK de ${atkSlot.card.name} reduzido a 0 nesta batalha!`);
+    return true;
+  }
+  return false;
+}
+
+// ============================================================================
+// 3. EFEITOS PÓS-BATALHA (AO DESTRUIR, AO CAUSAR DANO, AO MORRER, DESVANTAGENS)
+// ============================================================================
+function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, defIdx, defSide, atkDestroyed, defDestroyed, battleDmgToDef }) {
+  if (!duel) return;
+  const atkMonArr = atkSide === 'plr' ? duel.plrMon : duel.oppMon;
+  const defMonArr = defSide === 'plr' ? duel.plrMon : duel.oppMon;
+  const atkGY = atkSide === 'plr' ? duel.plrGY : duel.oppGY;
+  const defGY = defSide === 'plr' ? duel.plrGY : duel.oppGY;
+  const atkHand = atkSide === 'plr' ? duel.plrHand : duel.oppHand;
+  const defHand = defSide === 'plr' ? duel.plrHand : duel.oppHand;
+  const atkDeck = atkSide === 'plr' ? duel.plrDeck : duel.oppDeck;
+  const defDeck = defSide === 'plr' ? duel.plrDeck : duel.oppDeck;
+  const addAtkLP = (v) => { if (atkSide === 'plr') duel.plrLP += v; else duel.oppLP += v; };
+  const addDefLP = (v) => { if (defSide === 'plr') duel.plrLP += v; else duel.oppLP += v; };
+
+  // --- A) Efeitos no ATACANTE (se sobreviveu) ---
+  if (atkSlot && !atkDestroyed && atkMonArr[atkIdx]) {
+    const aid = Number(atkSlot.card.id);
+
+    // Força de Ataque dos Goblins: muda para DEF após atacar!
+    if (aid === 78658564) {
+      atkSlot.pos = 'DEF';
+      atkSlot.changedPos = true;
+      setDuelLog('Força de Ataque dos Goblins mudou para Posição de Defesa após atacar!');
+    }
+    // Ataque Duplo (Mataza / Hayabusa / BLS Envoy ao destruir)
+    if ((MONSTER_DOUBLE_ATTACK_IDS.has(aid) || (aid === 72989439 && defDestroyed)) && !atkSlot.extraAttackUsed) {
+      atkSlot.extraAttackUsed = true;
+      atkSlot.attacked = false;
+      setDuelLog(`⚔️ ${atkSlot.card.name} pode atacar mais uma vez nesta Fase de Batalha!`);
+    }
+    // Zombyra: perde -200 ATK cada vez que destrói um monstro
+    if (aid === 88472456 && defDestroyed) {
+      atkSlot.atkMod = (atkSlot.atkMod || 0) - 200;
+    }
+    // Joan, o Anjo da Guarda: ganha LP igual ao ATK do monstro destruído!
+    if (aid === 68007326 && defDestroyed && defSlot) {
+      const heal = Number(defSlot.card.atk) || 0;
+      if (heal > 0) { addAtkLP(heal); setDuelLog(`👼 Joan recuperou +${heal} LP!`); }
+    }
+    // Caçador das Espadas: +200 ATK por monstro destruído!
+    if (aid === 51345461 && defDestroyed) {
+      atkSlot.atkMod = (atkSlot.atkMod || 0) + 200;
+    }
+    // Princesa Inseto: +500 ATK ao destruir Inseto!
+    if (aid === 37957847 && defDestroyed && defSlot && defSlot.card.race === 'Insect') {
+      atkSlot.atkMod = (atkSlot.atkMod || 0) + 500;
+    }
+    // Inferno: causa 1500 de dano ao destruir monstro em batalha!
+    if (aid === 74823665 && defDestroyed) {
+      addDefLP(-1500);
+      setDuelLog('🔥 Inferno causou 1.500 de dano de efeito!');
+    }
+    // Bebê Vampiro: invoca o monstro destruído no seu lado!
+    if (aid === 56387350 && defDestroyed && defSlot) {
+      const empty = atkMonArr.findIndex(s => s === null);
+      if (empty !== -1) {
+        atkMonArr[empty] = { card: defSlot.card, pos: 'ATK', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        setDuelLog(`🧛 Bebê Vampiro reviveu ${defSlot.card.name} no seu campo!`);
+      }
+    }
+    // Efeitos ao causar dano de batalha
+    if (battleDmgToDef > 0) {
+      if (aid === 15150365 && defHand.length > 0) { // Chapéu Mágico Branco
+        defGY.push(defHand.pop());
+        setDuelLog('🎩 Chapéu Mágico Branco fez o rival descartar 1 carta!');
+      }
+      if (aid === 10189126 && atkDeck.length > 0) { // Feiticeiro Mascarado
+        atkHand.push(atkDeck.shift());
+        setDuelLog('🃏 Feiticeiro Mascarado comprou 1 carta!');
+      }
+      if (aid === 71107816) { // O Carniceiro do Bar (desvantagem: rival compra 2!)
+        for (let i = 0; i < 2 && defDeck.length > 0; i++) defHand.push(defDeck.shift());
+        setDuelLog('🍖 O Carniceiro do Bar: oponente comprou 2 cartas!');
+      }
+      if (aid === 77379481) { // Samurai Sasuke #3 (rival compra até 7!)
+        while (defHand.length < 7 && defDeck.length > 0) defHand.push(defDeck.shift());
+      }
+      if (aid === 88240808) { // Kycoo: bane 2 monstros do GY rival
+        let b = 0;
+        for (let i = defGY.length - 1; i >= 0 && b < 2; i--) {
+          if (defGY[i].type.includes('Monster')) { defGY.splice(i, 1); b++; }
+        }
+      }
+    }
+    // Hiper Cabeça de Martelo: devolve defensor sobrevivente à mão!
+    if (aid === 2671330 && defSlot && !defDestroyed && defMonArr[defIdx]) {
+      defHand.push(defSlot.card);
+      defMonArr[defIdx] = null;
+      setDuelLog(`🦕 Hiper Cabeça de Martelo devolveu ${defSlot.card.name} à mão!`);
+    }
+  }
+
+  // --- B) Efeitos de Batalha Mútua (Ryu Kokki / Getsu Fuhma / Canguru Des / Fada de Espinhos) ---
+  if (atkSlot && defSlot) {
+    const aid = Number(atkSlot.card.id);
+    const did = Number(defSlot.card.id);
+    // Ryu Kokki destrói Guerreiros e Magos
+    if (aid === 57281778 && !defDestroyed && defMonArr[defIdx] && ['Warrior', 'Spellcaster'].includes(defSlot.card.race)) {
+      defGY.push(defSlot.card); defMonArr[defIdx] = null;
+      setDuelLog(`💀 Ryu Kokki destruiu ${defSlot.card.name} após a batalha!`);
+    }
+    if (did === 57281778 && !atkDestroyed && atkMonArr[atkIdx] && ['Warrior', 'Spellcaster'].includes(atkSlot.card.race)) {
+      atkGY.push(atkSlot.card); atkMonArr[atkIdx] = null;
+      setDuelLog(`💀 Ryu Kokki destruiu ${atkSlot.card.name} após a batalha!`);
+    }
+    // Getsu Fuhma destrói Demônios e Zumbis
+    if (aid === 21887179 && !defDestroyed && defMonArr[defIdx] && ['Fiend', 'Zombie'].includes(defSlot.card.race)) {
+      defGY.push(defSlot.card); defMonArr[defIdx] = null;
+      setDuelLog(`⚔️ Getsu Fuhma destruiu ${defSlot.card.name}!`);
+    }
+    if (did === 21887179 && !atkDestroyed && atkMonArr[atkIdx] && ['Fiend', 'Zombie'].includes(atkSlot.card.race)) {
+      atkGY.push(atkSlot.card); atkMonArr[atkIdx] = null;
+      setDuelLog(`⚔️ Getsu Fuhma destruiu ${atkSlot.card.name}!`);
+    }
+    // Canguru Des: se atacante tinha ATK menor que DEF dele, destrói atacante!
+    if (did === 78613627 && !defDestroyed && !atkDestroyed && atkMonArr[atkIdx] && getDynamicAtk(atkSlot, atkSide) < getDynamicDef(defSlot)) {
+      atkGY.push(atkSlot.card); atkMonArr[atkIdx] = null;
+      setDuelLog(`🦘 Canguru Des nocauteou e destruiu ${atkSlot.card.name}!`);
+    }
+    // Fada de Espinhos: coloca atacante em DEF!
+    if (did === 91559748 && !atkDestroyed && atkMonArr[atkIdx]) {
+      atkMonArr[atkIdx].pos = 'DEF';
+    }
+  }
+
+  // --- C) Efeitos ao ser DESTRUÍDO EM BATALHA (Recrutadores, Granadora, Momonga, Germe, Necrofear, etc.) ---
+  const handleBattleDeath = (deadSlot, deadSide, killerSide) => {
+    if (!deadSlot || !deadSlot.card) return;
+    const id = Number(deadSlot.card.id);
+    const ownMon = deadSide === 'plr' ? duel.plrMon : duel.oppMon;
+    const foeMon = killerSide === 'plr' ? duel.plrMon : duel.oppMon;
+    const ownDeck = deadSide === 'plr' ? duel.plrDeck : duel.oppDeck;
+    const ownHand = deadSide === 'plr' ? duel.plrHand : duel.oppHand;
+    const ownGY = deadSide === 'plr' ? duel.plrGY : duel.oppGY;
+    const addOwnLP = (v) => { if (deadSide === 'plr') duel.plrLP += v; else duel.oppLP += v; };
+    const addFoeLP = (v) => { if (killerSide === 'plr') duel.plrLP += v; else duel.oppLP += v; };
+
+    // Recrutadores de Atributo (Tomate Místico, Anjo Resplandecente, Rato Gigante, Mãe Ursa, Tartaruga OVNI, Kamakiri)
+    const recAttr = MONSTER_BATTLE_RECRUITERS[id];
+    if (recAttr) {
+      const slot = ownMon.findIndex(s => s === null);
+      const di = ownDeck.findIndex(x => x.type.includes('Monster') && String(x.attribute || '').toUpperCase() === recAttr && (Number(x.atk) || 0) <= 1500);
+      if (slot !== -1 && di !== -1) {
+        const summoned = ownDeck.splice(di, 1)[0];
+        ownMon[slot] = { card: summoned, pos: 'ATK', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        setDuelLog(`✨ ${deadSlot.card.name} recrutou ${summoned.name} do Baralho!`);
+      }
+      return;
+    }
+    // Granadora: perde 2000 LP ao ser destruído!
+    if (id === 13944422) { addOwnLP(-2000); setDuelLog('💥 Granadora destruído (-2.000 LP)!'); return; }
+    // Joaninha Marca de Caveira: +1000 LP
+    if (id === 64306248) { addOwnLP(1000); setDuelLog('🐞 Joaninha Marca de Caveira: +1.000 LP!'); return; }
+    // Alga Ardente: rival +1000 LP
+    if (id === 41859700) { addFoeLP(1000); return; }
+    // Momonga Ágil: +1000 LP + invoca cópia do deck em DEF!
+    if (id === 22567609) {
+      addOwnLP(1000);
+      const slot = ownMon.findIndex(s => s === null);
+      const di = ownDeck.findIndex(x => x.id === 22567609);
+      if (slot !== -1 && di !== -1) {
+        ownMon[slot] = { card: ownDeck.splice(di, 1)[0], pos: 'DEF', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      }
+      setDuelLog('🐿️ Momonga Ágil: +1.000 LP e chamou reforço!');
+      return;
+    }
+    // Germe Gigante: 500 dano + invoca cópia do deck!
+    if (id === 95178994) {
+      addFoeLP(-500);
+      const slot = ownMon.findIndex(s => s === null);
+      const di = ownDeck.findIndex(x => x.id === 95178994);
+      if (slot !== -1 && di !== -1) {
+        ownMon[slot] = { card: ownDeck.splice(di, 1)[0], pos: 'ATK', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      }
+      setDuelLog('🦠 Germe Gigante: causou 500 de dano!');
+      return;
+    }
+    // Geleia Renascida: paga 1000 LP para reviver em DEF!
+    if (id === 31709826) {
+      const lp = deadSide === 'plr' ? duel.plrLP : duel.oppLP;
+      const slot = ownMon.findIndex(s => s === null);
+      if (lp > 1000 && slot !== -1) {
+        addOwnLP(-1000);
+        ownMon[slot] = { card: deadSlot.card, pos: 'DEF', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        setDuelLog('💧 Geleia Renascida pagou 1.000 LP e renasceu em Defesa!');
+      }
+      return;
+    }
+    // Gigantes: destrói todas as S/T no campo!
+    if (id === 47606319) {
+      for (let i = 0; i < 3; i++) {
+        if (duel.plrST[i]) { duel.plrGY.push(duel.plrST[i].card); duel.plrST[i] = null; }
+        if (duel.oppST[i]) { duel.oppGY.push(duel.oppST[i].card); duel.oppST[i] = null; }
+      }
+      setDuelLog('🪨 Gigantes destruiu todas as Magias/Armadilhas no campo!');
+      return;
+    }
+    // Necrofear das Trevas: rouba o monstro rival mais forte!
+    if (id === 31829185) {
+      const slot = ownMon.findIndex(s => s === null);
+      let bestIdx = -1, bestA = -1;
+      for (let i = 0; i < 3; i++) {
+        if (foeMon[i] && getDynamicAtk(foeMon[i], killerSide) > bestA) { bestA = getDynamicAtk(foeMon[i], killerSide); bestIdx = i; }
+      }
+      if (slot !== -1 && bestIdx !== -1) {
+        ownMon[slot] = foeMon[bestIdx];
+        foeMon[bestIdx] = null;
+        setDuelLog(`👻 Necrofear das Trevas possuiu ${ownMon[slot].card.name}!`);
+      }
+      return;
+    }
+    // Lorde Veneno: revive 1 Planta do GY
+    if (id === 40320754) {
+      const slot = ownMon.findIndex(s => s === null);
+      const gi = ownGY.findIndex(x => x.type.includes('Monster') && x.race === 'Plant' && x.id !== 40320754);
+      if (slot !== -1 && gi !== -1) {
+        ownMon[slot] = { card: ownGY.splice(gi, 1)[0], pos: 'ATK', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        setDuelLog(`🌿 Lorde Veneno reviveu ${ownMon[slot].card.name}!`);
+      }
+      return;
+    }
+    // Gafanhoto Saltitão / A Coisa na Cratera: invoca Inseto/Piro da mão
+    if (id === 26185991 || id === 78243409) {
+      const raceNeed = id === 26185991 ? 'Insect' : 'Pyro';
+      const slot = ownMon.findIndex(s => s === null);
+      const hi = ownHand.findIndex(x => x.type.includes('Monster') && x.race === raceNeed);
+      if (slot !== -1 && hi !== -1) {
+        ownMon[slot] = { card: ownHand.splice(hi, 1)[0], pos: 'ATK', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        setDuelLog(`✨ ${deadSlot.card.name} invocou ${ownMon[slot].card.name} da mão!`);
+      }
+    }
+  };
+
+  if (defDestroyed) handleBattleDeath(defSlot, defSide, atkSide);
+  if (atkDestroyed) handleBattleDeath(atkSlot, atkSide, defSide);
+}
+
+// ============================================================================
+// 4. EFEITOS AO INVOCAR, FLIP, MUDANÇA DE POSIÇÃO & STANDBY PHASE
+// ============================================================================
+function applyExtendedOnSummonEffect(slotIdx, side) {
+  if (!duel) return;
+  const ownMon = side === 'plr' ? duel.plrMon : duel.oppMon;
+  const foeMon = side === 'plr' ? duel.oppMon : duel.plrMon;
+  const foeSide = side === 'plr' ? 'opp' : 'plr';
+  const ownHand = side === 'plr' ? duel.plrHand : duel.oppHand;
+  const ownDeck = side === 'plr' ? duel.plrDeck : duel.oppDeck;
+  const ownGY = side === 'plr' ? duel.plrGY : duel.oppGY;
+  const foeGY = side === 'plr' ? duel.oppGY : duel.plrGY;
+  const slotObj = ownMon[slotIdx];
+  if (!slotObj || !slotObj.card) return;
+  const c = slotObj.card;
+  const id = Number(c.id);
+  const addOwnLP = (v) => { if (side === 'plr') duel.plrLP += v; else duel.oppLP += v; };
+  const addFoeLP = (v) => { if (side === 'plr') duel.oppLP += v; else duel.plrLP += v; };
+
+  // Gorila Enraivecido: autodestrói se invocado em DEF!
+  if (id === 39168895 && slotObj.pos === 'DEF') {
+    ownGY.push(c); ownMon[slotIdx] = null;
+    setDuelLog('🦍 Gorila Enraivecido não pode ficar em Defesa e se destruiu!');
+    return;
+  }
+  // Granadora: +1000 LP ao invocar
+  if (id === 13944422) { addOwnLP(1000); setDuelLog('💚 Granadora: +1.000 LP ao invocar!'); return; }
+
+  // Dragão Revólver (Barrel Dragon): 3 moedas — 2+ caras destrói monstro rival mais forte!
+  if (id === 81480460) {
+    let best = -1, bestA = -1;
+    for (let i = 0; i < 3; i++) if (foeMon[i] && getDynamicAtk(foeMon[i], foeSide) > bestA) { bestA = getDynamicAtk(foeMon[i], foeSide); best = i; }
+    if (best !== -1) {
+      const heads = (Math.random() < 0.5 ? 1 : 0) + (Math.random() < 0.5 ? 1 : 0) + (Math.random() < 0.5 ? 1 : 0);
+      if (heads >= 2) {
+        const dead = foeMon[best].card; foeGY.push(dead); foeMon[best] = null;
+        setDuelLog(`🔫 Dragão Revólver (${heads}/3 CARAS)! Destruiu ${dead.name}!`);
+      } else {
+        setDuelLog(`🔫 Dragão Revólver (${heads}/3 caras): o disparo errou!`);
+      }
+    }
+    return;
+  }
+
+  // Mago do Tempo (Time Wizard): 50% limpa campo rival / 50% limpa seu campo!
+  if (id === 71625222) {
+    if (Math.random() < 0.5) {
+      for (let i = 0; i < 3; i++) if (foeMon[i]) { foeGY.push(foeMon[i].card); foeMon[i] = null; }
+      setDuelLog('⏱️ Mago do Tempo (ACERTOU)! Todos os monstros rivais envelheceram e foram destruídos!');
+    } else {
+      let dmg = 0;
+      for (let i = 0; i < 3; i++) if (ownMon[i]) { dmg += Math.floor((Number(ownMon[i].card.atk) || 0) / 2); ownGY.push(ownMon[i].card); ownMon[i] = null; }
+      addOwnLP(-dmg);
+      setDuelLog(`⏱️ Mago do Tempo (ERROU)! Seus monstros foram destruídos (-${dmg} LP)!`);
+    }
+    return;
+  }
+
+  // Renunciado (Relinquished): absorve monstro rival mais forte!
+  if (id === 64631466) {
+    let best = -1, bestA = -1;
+    for (let i = 0; i < 3; i++) if (foeMon[i] && getDynamicAtk(foeMon[i], foeSide) > bestA) { bestA = getDynamicAtk(foeMon[i], foeSide); best = i; }
+    if (best !== -1) {
+      const abs = foeMon[best].card;
+      foeGY.push(abs); foeMon[best] = null;
+      slotObj.atkMod = Number(abs.atk) || 0;
+      slotObj.defMod = Number(abs.def) || 0;
+      setDuelLog(`👁️ Renunciado absorveu ${abs.name} (${slotObj.atkMod}/${slotObj.defMod})!`);
+    }
+    return;
+  }
+
+  // Dragão Imperador do Caos: causa 300 por carta rival em campo
+  if (id === 82301904) {
+    const foeCnt = foeMon.filter(Boolean).length + (side === 'plr' ? duel.oppST : duel.plrST).filter(Boolean).length;
+    if (foeCnt > 0) {
+      addFoeLP(-(foeCnt * 300));
+      setDuelLog(`🐉 Dragão Imperador do Caos causou ${foeCnt * 300} de dano!`);
+    }
+    return;
+  }
+
+  // Buscadores de Ritual (Manju, Senju, Pássaro Sônico)
+  if (id === 95492061 || id === 23401839 || id === 57617178) {
+    const wantSpell = id === 57617178;
+    const di = ownDeck.findIndex(x => wantSpell ? (x.race === 'Ritual' && x.type.includes('Spell')) : (x.type.includes('Ritual')));
+    if (di !== -1) {
+      const found = ownDeck.splice(di, 1)[0];
+      ownHand.push(found);
+      setDuelLog(`✨ ${c.name} adicionou ${found.name} do Baralho à mão!`);
+    }
+    return;
+  }
+
+  // Tartaruga Don: invoca cópias extras da mão
+  if (id === 3493978) {
+    for (let i = ownHand.length - 1; i >= 0; i--) {
+      const empty = ownMon.findIndex(s => s === null);
+      if (empty !== -1 && ownHand[i].id === 3493978) {
+        ownMon[empty] = { card: ownHand.splice(i, 1)[0], pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      }
+    }
+  }
+}
+
+function applyExtendedFlipEffect(defSlot, defSide) {
+  if (!duel || !defSlot || !defSlot.card) return false;
+  const c = defSlot.card;
+  const id = Number(c.id);
+  const atkSide = defSide === 'plr' ? 'opp' : 'plr';
+  const ownMon = defSide === 'plr' ? duel.plrMon : duel.oppMon;
+  const foeMon = atkSide === 'plr' ? duel.plrMon : duel.oppMon;
+  const foeST  = atkSide === 'plr' ? duel.plrST  : duel.oppST;
+  const ownHand = defSide === 'plr' ? duel.plrHand : duel.oppHand;
+  const foeHand = atkSide === 'plr' ? duel.plrHand : duel.oppHand;
+  const ownDeck = defSide === 'plr' ? duel.plrDeck : duel.oppDeck;
+  const ownGY   = defSide === 'plr' ? duel.plrGY   : duel.oppGY;
+  const foeGY   = atkSide === 'plr' ? duel.plrGY   : duel.oppGY;
+  const addOwnLP = (v) => { if (defSide === 'plr') duel.plrLP += v; else duel.oppLP += v; };
+  const addFoeLP = (v) => { if (atkSide === 'plr') duel.plrLP += v; else duel.oppLP += v; };
+
+  if (id === 7089711 || id === 77491079) { // Hane-Hane / Lagarto Gale: devolve monstro rival à mão
+    const idx = foeMon.findIndex(Boolean);
+    if (idx !== -1) {
+      const m = foeMon[idx].card; foeHand.push(m); foeMon[idx] = null;
+      setDuelLog(`🌪️ FLIP ${c.name}: devolveu ${m.name} à mão!`);
+      return true;
+    }
+  }
+  if (id === 31560081) { // Maga da Fé: recupera 1 Magia do GY
+    const gi = ownGY.findIndex(x => String(x.type || '').includes('Spell'));
+    if (gi !== -1) { const sp = ownGY.splice(gi, 1)[0]; ownHand.push(sp); setDuelLog(`✨ FLIP Maga da Fé recuperou ${sp.name}!`); return true; }
+  }
+  if (id === 28933734) { // Máscara da Escuridão: recupera 1 Armadilha do GY
+    const gi = ownGY.findIndex(x => String(x.type || '').includes('Trap'));
+    if (gi !== -1) { const tr = ownGY.splice(gi, 1)[0]; ownHand.push(tr); setDuelLog(`🎭 FLIP Máscara da Escuridão recuperou ${tr.name}!`); return true; }
+  }
+  if (id === 83994646) { // Ladybug de 4 Estrelas: destrói todos os Nível 4 rivais!
+    let n = 0;
+    for (let i = 0; i < 3; i++) if (foeMon[i] && (Number(foeMon[i].card.level) || 4) === 4) { foeGY.push(foeMon[i].card); foeMon[i] = null; n++; }
+    if (n > 0) { setDuelLog(`🐞 FLIP Ladybug de 4 Estrelas destruiu ${n} monstro(s) ★4!`); return true; }
+  }
+  if (id === 34124316) { // Jarro Cibernético: destrói todos os monstros e cada lado invoca até 2 monstros ≤★4!
+    for (let i = 0; i < 3; i++) {
+      if (duel.plrMon[i]) { duel.plrGY.push(duel.plrMon[i].card); duel.plrMon[i] = null; }
+      if (duel.oppMon[i]) { duel.oppGY.push(duel.oppMon[i].card); duel.oppMon[i] = null; }
+    }
+    const refill = (deck, hand, monArr) => {
+      for (let k = 0; k < 5 && deck.length > 0; k++) {
+        const card = deck.shift();
+        const empty = monArr.findIndex(s => s === null);
+        if (card.type.includes('Monster') && (Number(card.level) || 4) <= 4 && empty !== -1) {
+          monArr[empty] = { card, pos: 'ATK', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        } else {
+          hand.push(card);
+        }
+      }
+    };
+    refill(duel.plrDeck, duel.plrHand, duel.plrMon);
+    refill(duel.oppDeck, duel.oppHand, duel.oppMon);
+    setDuelLog('🏺 FLIP Jarro Cibernético: campo limpo e 5 cartas escavadas para cada lado!');
+    return true;
+  }
+  if (id === 51371017) { // Princesa de Tsurugi: 500 por S/T rival
+    const dmg = Math.max(500, foeST.filter(Boolean).length * 500);
+    addFoeLP(-dmg);
+    setDuelLog(`🗡️ FLIP Princesa de Tsurugi causou ${dmg} de dano!`);
+    return true;
+  }
+  if (id === 90147755 || id === 27132350) { // Dama Assaltante das Chamas / Feiticeira do Fogo: 800 dano
+    addFoeLP(-800);
+    setDuelLog(`🔥 FLIP ${c.name} causou 800 de dano!`);
+    return true;
+  }
+  if (id === 3510565) { addFoeLP(-1000); setDuelLog('🦅 FLIP Pássaro Furtivo causou 1.000 de dano!'); return true; }
+  if (id === 84926738) { addOwnLP(3000); setDuelLog('⚡ FLIP O Imortal do Trovão: +3.000 LP!'); return true; }
+  if (id === 33066139 || id === 9076207 || id === 14618326) { // Ceifador / Ninjas: destroem 1 S/T rival
+    const si = foeST.findIndex(Boolean);
+    if (si !== -1) { foeGY.push(foeST[si].card); foeST[si] = null; setDuelLog(`💥 FLIP ${c.name} destruiu 1 M/A rival!`); return true; }
+  }
+  if (id === 71283180) { // Pássaro Tornado: devolve S/T à mão
+    for (let i = 0; i < 3; i++) if (foeST[i]) { foeHand.push(foeST[i].card); foeST[i] = null; }
+    setDuelLog('🌪️ FLIP Pássaro Tornado devolveu M/A rivais à mão!');
+    return true;
+  }
+  if (id === 6104968) { // Verme Bubônico: invoca cópia do deck em DEF
+    const empty = ownMon.findIndex(s => s === null);
+    const di = ownDeck.findIndex(x => x.id === 6104968);
+    if (empty !== -1 && di !== -1) { ownMon[empty] = { card: ownDeck.splice(di, 1)[0], pos: 'DEF', attacked: true, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 }; return true; }
+  }
+  if (id === 50122883) { // Sapatos Mordedores: muda posição de 1 monstro rival
+    const idx = foeMon.findIndex(Boolean);
+    if (idx !== -1) { foeMon[idx].pos = foeMon[idx].pos === 'ATK' ? 'DEF' : 'ATK'; return true; }
+  }
+  return false;
+}
+
+// Standby Phase: efeitos passivos de início de turno (Sereia Restauradora, Fada Dançarina, Bowganian, Maria no GY)
+function applyStandbyMonsterEffects(turnSide) {
+  if (!duel) return;
+  const ownMon = turnSide === 'plr' ? duel.plrMon : duel.oppMon;
+  const ownGY  = turnSide === 'plr' ? duel.plrGY  : duel.oppGY;
+  const addOwnLP = (v) => { if (turnSide === 'plr') duel.plrLP += v; else duel.oppLP += v; };
+  const addFoeLP = (v) => { if (turnSide === 'plr') duel.oppLP += v; else duel.plrLP += v; };
+
+  ownMon.forEach(m => {
+    if (!m || !m.card) return;
+    const id = Number(m.card.id);
+    if (id === 85802526) addOwnLP(800); // Sereia Restauradora
+    if (id === 90925163 && m.pos === 'DEF') addOwnLP(1000); // Fada Dançarina
+    if (id === 53530069 && m.pos === 'ATK') addOwnLP(1000); // Espírito da Brisa
+    if (id === 52090844) addFoeLP(-600); // Bowganian
+    if (id === 93900406) addOwnLP(-300); // Homem Cogumelo Nº2
+  });
+
+  // Senhora Obscura Maria no Cemitério (+200 LP por cópia)
+  const marieCnt = ownGY.filter(x => x && x.id === 57579381).length;
+  if (marieCnt > 0) addOwnLP(marieCnt * 200);
+}
+
+// Efeitos ao mudar de posição (Palhaço dos Sonhos, Palhaço Grosseiro, Gorila Enraivecido)
+function applyPositionChangeMonsterEffect(slotIdx, side) {
+  if (!duel) return;
+  const ownMon = side === 'plr' ? duel.plrMon : duel.oppMon;
+  const foeMon = side === 'plr' ? duel.oppMon : duel.plrMon;
+  const ownGY  = side === 'plr' ? duel.plrGY  : duel.oppGY;
+  const foeGY  = side === 'plr' ? duel.oppGY  : duel.plrGY;
+  const foeHand = side === 'plr' ? duel.oppHand : duel.plrHand;
+  const m = ownMon[slotIdx];
+  if (!m || !m.card) return;
+  const id = Number(m.card.id);
+
+  if (id === 39168895 && m.pos === 'DEF') { // Gorila Enraivecido se destrói em DEF!
+    ownGY.push(m.card); ownMon[slotIdx] = null;
+    setDuelLog('🦍 Gorila Enraivecido foi destruído por ficar em Posição de Defesa!');
+  } else if (id === 13215230 && m.pos === 'DEF') { // Palhaço dos Sonhos: ATK->DEF destrói 1 monstro rival
+    const idx = foeMon.findIndex(Boolean);
+    if (idx !== -1) { const d = foeMon[idx].card; foeGY.push(d); foeMon[idx] = null; setDuelLog(`🤡 Palhaço dos Sonhos destruiu ${d.name}!`); }
+  } else if (id === 93889755 && m.pos === 'ATK') { // Palhaço Grosseiro: DEF->ATK devolve 1 monstro rival à mão
+    const idx = foeMon.findIndex(Boolean);
+    if (idx !== -1) { const d = foeMon[idx].card; foeHand.push(d); foeMon[idx] = null; setDuelLog(`🤡 Palhaço Grosseiro devolveu ${d.name} à mão!`); }
+  }
+}
