@@ -476,6 +476,9 @@ document.addEventListener('click', (e) => {
         if (c.type.includes('Spell') && typeof tryStartEquipSelection === 'function') {
           if (tryStartEquipSelection(c, 'st', idx)) return;
         }
+        if (typeof tryStartGraveyardReviveSelection === 'function') {
+          if (tryStartGraveyardReviveSelection(c, 'st', idx)) return;
+        }
         duel.plrST[idx] = null;
         duel.plrGY.push(c);
         const msg = applyCardEffect(c, 'plr');

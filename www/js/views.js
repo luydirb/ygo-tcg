@@ -783,13 +783,9 @@ function renderDeckBuilder() {
   poolEl.innerHTML = ownedList.map(card => {
     const ownedCnt = state.owned[card.id] || 0;
     const inDeck = usedMap[card.id] || 0;
-    const maxCanUse = Math.min(ownedCnt, 3);
-    const canAdd = inDeck < maxCanUse && count < 20;
-    const cardType = String(card.type || '');
-    const isMon = cardType.includes('Monster');
-    const atkVal = Number(card.atk) || 0;
-    const defVal = Number(card.def) || 0;
-    const lvlVal = Number(card.level) || 0;
+    const copyLimit = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(card.id) : 3;
+    const maxCanUse = Math.min(ownedCnt, copyLimit);
+    const canAdd = inDeck < maxCanUse && count < 30;
     const pwrVal = getCardPower(card);
     return buildAnimeCardHtml(card, {
       mode: 'deck',
@@ -797,7 +793,7 @@ function renderDeckBuilder() {
       countBadge: `${inDeck}/${maxCanUse}`,
       extraClass: 'deck-add-btn',
       extraAttrs: `data-deck-add-id="${card.id}"`,
-      extraStyle: `cursor:${canAdd ? 'pointer' : 'not-allowed'}; opacity:${canAdd ? '1' : '0.5'};`
+      extraStyle: `cursor:${canAdd ? 'pointer' : 'not-allowed'}; opacity:${canAdd ? '1' : '0.48'};`
     });
   }).join('');
   poolEl.scrollTop = prevScrollTop;

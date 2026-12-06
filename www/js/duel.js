@@ -824,10 +824,7 @@ function tryStartEquipSelection(card, source, sourceIdx) {
     setDuelLog(`${card.name}: nenhum monstro compatível em campo.`);
     return true;
   }
-  if (validIndices.length === 1) {
-    completeEquipActivation(card, source, sourceIdx, validIndices[0]);
-    return true;
-  }
+  // Sempre deixa o jogador escolher/confirmar qual monstro receberá o Equipamento!
   duel.pendingEquip = { card, source, sourceIdx, targetSide, validIndices };
   duel.selectedHandIdx = null;
   duel.attackerSlotIdx = null;
@@ -886,9 +883,15 @@ function canActivateSpell(card, side) {
   const ownLP = isPlr ? duel.plrLP : duel.oppLP;
   const cid = Number(card.id);
 
-  if (hasCardName(card, 'Monster Reborn') || hasCardName(card, 'Call of the Haunted')) {
+  if (hasCardName(card, 'Monster Reborn')) {
+    const anyMonInGY = ownGY.some(c => c.type.includes('Monster')) || (isPlr ? duel.oppGY : duel.plrGY).some(c => c.type.includes('Monster'));
+    if (!ownMon.some(s => s === null) || !anyMonInGY) {
+      return { ok: false, reason: `${card.name}: precisa de espaço livre e algum monstro nos Cemitérios!` };
+    }
+  }
+  if (hasCardName(card, 'Call of the Haunted')) {
     if (!ownMon.some(s => s === null) || !ownGY.some(c => c.type.includes('Monster'))) {
-      return { ok: false, reason: `${card.name}: precisa de espaço livre e monstro no Cemitério!` };
+      return { ok: false, reason: `${card.name}: precisa de espaço livre e monstro no seu Cemitério!` };
     }
   }
   if (hasCardName(card, 'Change of Heart') || hasCardName(card, 'Snatch Steal')) {
@@ -1200,7 +1203,8 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
     const summoned = actMon[targetSlotIdx];
     if (!summoned) return false;
     const thIdx = defST.findIndex(s => s && hasCardName(s.card, 'Trap Hole'));
-    if (thIdx !== -1 && getDynamicAtk(summoned, actingSide) >= 1000) {
+    // Para o jogador, Trap Hole agora pergunta no modal interativo (maybePromptPlayerTrapHole) para escolher se quer ativar ou guardar!
+    if (thIdx !== -1 && defenderSide !== 'plr' && getDynamicAtk(summoned, actingSide) >= 1000) {
       const trapCard = defST[thIdx].card;
       defGY.push(trapCard);
       defST[thIdx] = null;
@@ -1545,8 +1549,9 @@ async function playerPlaySelectedCard(actionMode) {
       return;
     }
 
-    // Activate Spell immediately from hand (Equip Spells allow choosing target monster!)
+    // Activate Spell immediately from hand (Equip Spells & Graveyard Revive Spells allow choosing target!)
     if (tryStartEquipSelection(card, 'hand', handIdx)) return;
+    if (tryStartGraveyardReviveSelection(card, 'hand', handIdx)) return;
 
     duel.busy = true;
     duel.plrHand.splice(handIdx, 1);
@@ -2049,13 +2054,23 @@ async function runTacticalAITurn() {
       await wait(520);
       if (!duel) return;
 
-      if (!checkReactiveTraps('ON_SUMMON', 'opp', slot)) {
-        applyOnSummonEffect(slot, 'opp');
-      } else {
+      if (checkReactiveTraps('ON_SUMMON', 'opp', slot)) {
         aiLogs.push(document.getElementById('duel-log-line').textContent);
         renderDuelBoard();
         await wait(520);
         if (!duel) return;
+      } else {
+        // Pergunta ao jogador se deseja ativar Buraco Armadilha (Trap Hole) neste monstro!
+        const trapHoleTriggered = await maybePromptPlayerTrapHole(slot);
+        if (!duel) return;
+        if (trapHoleTriggered) {
+          aiLogs.push(document.getElementById('duel-log-line').textContent);
+          renderDuelBoard();
+          await wait(520);
+          if (!duel) return;
+        } else {
+          applyOnSummonEffect(slot, 'opp');
+        }
       }
       if (checkDuelEnd()) {
         if (duel) duel.busy = false;
@@ -2324,6 +2339,7 @@ function checkDuelEnd() {
   }
   if (duel.oppLP <= 0) {
     stopDuelTurnTimer();
+    closeDuelPickerModal();
     state.stats.duelsWon++;
     let reward = 200;
     let dropCard = null;
@@ -2406,6 +2422,7 @@ function checkDuelEnd() {
 
   if (duel.plrLP <= 0) {
     stopDuelTurnTimer();
+    closeDuelPickerModal();
     state.stats.duelsLost++;
     let extraLine = duel.endReason ? `${duel.endReason}\n` : 'Seus Pontos de Vida chegaram a 0.\n';
     if (duel.mode === 'ranked') {
@@ -2501,8 +2518,8 @@ function startDuelTurnTimer() {
       updateDuelTurnTimerUI();
       return;
     }
-    // Pause timer during battle/spell animations so animations never eat player time
-    if (duel.busy) return;
+    // Pause timer during battle/spell animations or interactive picker modal
+    if (duel.busy || duel.pickerOpen) return;
 
     _duelTurnSeconds--;
     updateDuelTurnTimerUI();
@@ -2526,4 +2543,237 @@ function startDuelTurnTimer() {
       }
     }
   }, 1000);
+}
+
+// ==================== INTERACTIVE DUEL PICKER (GY REVIVE & TRAP HOLE) ====================
+function closeDuelPickerModal() {
+  const overlay = document.getElementById('duel-picker-overlay');
+  const grid = document.getElementById('duel-picker-grid');
+  const actions = document.getElementById('duel-picker-actions');
+  if (overlay) overlay.classList.remove('open');
+  if (grid) grid.innerHTML = '';
+  if (actions) {
+    actions.innerHTML = '<button type="button" id="btn-duel-picker-cancel" class="fm-btn-crimson" style="padding:7px 14px; font-size:10px;">CANCELAR</button>';
+  }
+  if (duel) duel.pickerOpen = false;
+}
+
+function tryStartGraveyardReviveSelection(card, source, sourceIdx) {
+  if (!duel || !card) return false;
+  const isReborn = card.id === 83764718 || hasCardName(card, 'Monster Reborn');
+  const isPremature = card.id === 70828912 || hasCardName(card, 'Premature Burial');
+  const isCall = card.id === 97077563 || hasCardName(card, 'Call of the Haunted');
+  if (!isReborn && !isPremature && !isCall) return false;
+
+  const emptySlot = duel.plrMon.findIndex(m => m === null);
+  if (emptySlot === -1) {
+    setDuelLog('Sua Zona de Monstros está cheia! Libere um espaço antes de reviver.');
+    return true;
+  }
+  if (isPremature && duel.plrLP <= 800) {
+    setDuelLog('LP insuficiente para pagar 800 LP de Enterro Prematuro!');
+    return true;
+  }
+
+  const candidates = [];
+  duel.plrGY.forEach((c, gyIdx) => {
+    if (c && c.type && c.type.includes('Monster')) {
+      candidates.push({ gySide: 'plr', gyIdx, card: c });
+    }
+  });
+  if (isReborn) {
+    duel.oppGY.forEach((c, gyIdx) => {
+      if (c && c.type && c.type.includes('Monster')) {
+        candidates.push({ gySide: 'opp', gyIdx, card: c });
+      }
+    });
+  }
+
+  if (!candidates.length) {
+    setDuelLog(`Não há monstros no Cemitério para ${card.name}!`);
+    return true;
+  }
+
+  const overlay = document.getElementById('duel-picker-overlay');
+  const titleEl = document.getElementById('duel-picker-title');
+  const subEl = document.getElementById('duel-picker-sub');
+  const gridEl = document.getElementById('duel-picker-grid');
+  const actionsEl = document.getElementById('duel-picker-actions');
+  if (!overlay || !gridEl) return false;
+
+  duel.pickerOpen = true;
+  if (titleEl) {
+    titleEl.textContent = isReborn
+      ? '✨ REVIVER MONSTRO'
+      : isPremature
+        ? '⚰️ ENTERRO PREMATURO (-800 LP)'
+        : '👻 CHAMADO DOS ASSOMBRADOS';
+  }
+  if (subEl) {
+    subEl.textContent = isReborn
+      ? 'Escolha qual monstro invocar (seu Cemitério ou do rival):'
+      : 'Escolha qual monstro invocar do seu Cemitério:';
+  }
+
+  // Sort strongest ATK first for easy scanning, keeping original GY indices
+  candidates.sort((a, b) => (b.card.atk || 0) - (a.card.atk || 0));
+
+  gridEl.innerHTML = candidates.map((item, idx) => `
+    <button type="button" class="duel-picker-item" data-pick-idx="${idx}">
+      <span class="duel-picker-tag ${item.gySide === 'opp' ? 'opp' : ''}">${item.gySide === 'opp' ? 'GY RIVAL' : 'SEU GY'}</span>
+      <img src="${getCardArtUrl(item.card.id)}" alt="${escapeHtml(item.card.name)}" />
+      <div class="duel-picker-name">${escapeHtml(item.card.name)}</div>
+      <div class="duel-picker-stats tabular">⚔️${item.card.atk || 0} / 🛡️${item.card.def || 0}</div>
+    </button>
+  `).join('');
+
+  if (actionsEl) {
+    actionsEl.innerHTML = '<button type="button" id="btn-duel-picker-cancel" class="fm-btn-crimson" style="padding:7px 14px; font-size:10px;">CANCELAR</button>';
+    const cancelBtn = document.getElementById('btn-duel-picker-cancel');
+    if (cancelBtn) {
+      cancelBtn.onclick = () => {
+        closeDuelPickerModal();
+        setDuelLog(`Seleção de ${card.name} cancelada.`);
+      };
+    }
+  }
+
+  gridEl.querySelectorAll('.duel-picker-item').forEach(btn => {
+    btn.onclick = () => {
+      if (!duel) {
+        closeDuelPickerModal();
+        return;
+      }
+      const picked = candidates[Number(btn.dataset.pickIdx)];
+      closeDuelPickerModal();
+      if (!picked) return;
+
+      const slot = duel.plrMon.findIndex(m => m === null);
+      if (slot === -1) {
+        setDuelLog('Sua Zona de Monstros está cheia!');
+        return;
+      }
+
+      // Consume the Spell/Trap card
+      if (source === 'hand') {
+        duel.plrHand.splice(sourceIdx, 1);
+        duel.selectedHandIdx = null;
+      } else if (source === 'st') {
+        duel.plrST[sourceIdx] = null;
+      }
+      duel.plrGY.push(card);
+
+      // Check opponent's Spell negation (Magic Jammer)
+      if (!isCall && checkReactiveTraps('ON_SPELL', 'plr', 0, card)) {
+        checkDuelEnd();
+        renderDuelBoard();
+        return;
+      }
+
+      if (isPremature) {
+        duel.plrLP = Math.max(0, duel.plrLP - 800);
+      }
+
+      // Remove chosen monster from its Graveyard
+      const srcGY = picked.gySide === 'opp' ? duel.oppGY : duel.plrGY;
+      const realIdx = srcGY.indexOf(picked.card);
+      if (realIdx !== -1) srcGY.splice(realIdx, 1);
+
+      duel.plrMon[slot] = {
+        card: picked.card,
+        pos: 'ATK',
+        attacked: duel.turn === 1,
+        changedPos: false,
+        atkMod: 0,
+        defMod: 0,
+        tempAtkMod: 0,
+        tempDefMod: 0,
+        equipCount: 0,
+        facedown: false
+      };
+
+      duelFxSpellOrTrap(card, isCall);
+      duelFxSummon('plr', slot, picked.card);
+      if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
+      const originLabel = picked.gySide === 'opp' ? 'do Cemitério rival' : 'do seu Cemitério';
+      setDuelLog(`✨ ${card.name} reviveu ${picked.card.name} ${originLabel}!`);
+
+      if (duel.mode === 'pvp' && pvp.role === 'host') {
+        broadcastPvpState({ type: 'SPELL', card, isTrap: isCall });
+      }
+      if (checkExodiaWin()) return;
+      checkDuelEnd();
+      renderDuelBoard();
+    };
+  });
+
+  overlay.classList.add('open');
+  return true;
+}
+
+function maybePromptPlayerTrapHole(oppSlotIdx) {
+  return new Promise(resolve => {
+    if (!duel || isJinzoOnField()) return resolve(false);
+    const summoned = duel.oppMon[oppSlotIdx];
+    if (!summoned) return resolve(false);
+    const atk = getDynamicAtk(summoned, 'opp');
+    if (atk < 1000) return resolve(false);
+
+    const thIdx = duel.plrST.findIndex(s => s && hasCardName(s.card, 'Trap Hole'));
+    if (thIdx === -1) return resolve(false);
+
+    const overlay = document.getElementById('duel-picker-overlay');
+    const titleEl = document.getElementById('duel-picker-title');
+    const subEl = document.getElementById('duel-picker-sub');
+    const gridEl = document.getElementById('duel-picker-grid');
+    const actionsEl = document.getElementById('duel-picker-actions');
+    if (!overlay || !gridEl || !actionsEl) return resolve(false);
+
+    duel.pickerOpen = true;
+    if (titleEl) titleEl.textContent = '🕳️ ATIVAR BURACO ARMADILHA?';
+    if (subEl) {
+      subEl.textContent = `O rival invocou ${summoned.card.name} (${atk} ATK). Destruir agora ou guardar a armadilha?`;
+    }
+
+    gridEl.innerHTML = `
+      <div class="duel-picker-item" style="grid-column: 1 / -1; max-width: 150px; margin: 0 auto; cursor: default;">
+        <span class="duel-picker-tag opp">MONSTRO RIVAL</span>
+        <img src="${getCardArtUrl(summoned.card.id)}" alt="${escapeHtml(summoned.card.name)}" />
+        <div class="duel-picker-name">${escapeHtml(summoned.card.name)}</div>
+        <div class="duel-picker-stats tabular">⚔️${atk} / 🛡️${getDynamicDef(summoned, 'opp')}</div>
+      </div>
+    `;
+
+    actionsEl.innerHTML = `
+      <button type="button" id="btn-th-activate" class="fm-btn-gold" style="padding:8px 14px; font-size:10px;">🕳️ ATIVAR E DESTRUIR</button>
+      <button type="button" id="btn-th-hold" class="fm-btn-crimson" style="padding:8px 14px; font-size:10px;">GUARDAR</button>
+    `;
+
+    const btnAct = document.getElementById('btn-th-activate');
+    const btnHold = document.getElementById('btn-th-hold');
+
+    btnAct.onclick = () => {
+      closeDuelPickerModal();
+      if (!duel || !duel.plrST[thIdx] || !duel.oppMon[oppSlotIdx]) return resolve(false);
+      const trapCard = duel.plrST[thIdx].card;
+      const targetMon = duel.oppMon[oppSlotIdx];
+      duel.plrGY.push(trapCard);
+      duel.plrST[thIdx] = null;
+      duel.oppGY.push(targetMon.card);
+      duel.oppMon[oppSlotIdx] = null;
+      duelFxSpellOrTrap(trapCard, true);
+      if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.hit();
+      setDuelLog(`🕳️ Seu Buraco Armadilha destruiu ${targetMon.card.name}!`);
+      renderDuelBoard();
+      resolve(true);
+    };
+
+    btnHold.onclick = () => {
+      closeDuelPickerModal();
+      setDuelLog(`🕳️ Você guardou Buraco Armadilha para outro monstro.`);
+      resolve(false);
+    };
+
+    overlay.classList.add('open');
+  });
 }

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/base.css?v=41" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=62" />
+  <link rel="stylesheet" href="css/arena.css?v=69" />
 </head>
 <body>
   <div id="app-shell">
@@ -597,6 +597,18 @@
                 <div id="clash-stage" class="clash-stage"></div>
                 <div id="clash-dmg" class="clash-dmg-banner tabular"></div>
               </div>
+
+              <!-- Interactive Duel Picker Overlay (Monster Reborn / Premature Burial / Call of the Haunted / Trap Hole) -->
+              <div id="duel-picker-overlay" class="duel-picker-overlay">
+                <div class="duel-picker-box">
+                  <div id="duel-picker-title" class="font-cinzel duel-picker-title">ESCOLHA UMA CARTA</div>
+                  <div id="duel-picker-sub" class="duel-picker-sub"></div>
+                  <div id="duel-picker-grid" class="duel-picker-grid no-scrollbar"></div>
+                  <div id="duel-picker-actions" class="duel-picker-actions">
+                    <button type="button" id="btn-duel-picker-cancel" class="fm-btn-crimson" style="padding:7px 14px; font-size:10px;">CANCELAR</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1043,15 +1055,15 @@
   <script src="js/state.js?v=66"></script>
   <script src="js/supabase-client.js?v=44"></script>
   <script src="js/api.js?v=53"></script>
-  <script src="js/cards-ui.js?v=39"></script>
+  <script src="js/cards-ui.js?v=69"></script>
   <script src="js/pack-opening.js?v=52"></script>
-  <script src="js/views.js?v=64"></script>
+  <script src="js/views.js?v=69"></script>
   <script src="js/duel-vfx.js?v=67"></script>
   <script src="js/card-effects.js?v=68"></script>
   <script src="js/monster-effects.js?v=66"></script>
-  <script src="js/duel.js?v=68"></script>
+  <script src="js/duel.js?v=69"></script>
   <script src="js/pvp.js?v=61"></script>
   <script src="js/trade.js?v=52"></script>
-  <script src="js/main.js?v=65"></script>
+  <script src="js/main.js?v=69"></script>
 </body>
 </html>

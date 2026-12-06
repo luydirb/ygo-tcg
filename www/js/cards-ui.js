@@ -336,7 +336,11 @@ function buildAnimeCardHtml(card, opts = {}) {
 
   const modeClass = mode === 'battle' ? 'is-battle' : mode === 'hand' ? 'is-hand' : '';
   const defClass = isDef ? 'is-def' : '';
-  const hasFx = isMon && typeof getDuelMonsterEffect === 'function' && Boolean(getDuelMonsterEffect(card));
+  const hasFx = isMon && (
+    cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Toon') || cardType.includes('Ritual') ||
+    (typeof getDuelMonsterEffect === 'function' && Boolean(getDuelMonsterEffect(card)))
+  );
+  const isLimited = mode === 'deck' && typeof getCardDeckCopyLimit === 'function' && getCardDeckCopyLimit(card.id) === 1;
 
   const atkVal = atkOverride !== null ? atkOverride : (Number(card.atk) || 0);
   const defVal = defOverride !== null ? defOverride : (Number(card.def) || 0);
@@ -375,7 +379,8 @@ function buildAnimeCardHtml(card, opts = {}) {
         <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" loading="lazy" draggable="false" />
         ${dpBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; left:2px; background:rgba(14,23,42,0.92); border:1px solid #38bdf8; color:#7dd3fc; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${dpBadge}</span>` : ''}
         ${countBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; right:2px; background:rgba(10,12,20,0.9); border:1px solid rgba(253,224,71,0.65); color:#fde047; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${countBadge}</span>` : ''}
-        ${hasFx ? `<span title="Monstro com Efeito Especial no Duelo" style="position:absolute; bottom:2px; right:2px; background:rgba(88,28,135,0.94); border:1px solid #e879f9; color:#f5d0fe; font-size:7px; font-weight:900; padding:0 3px; line-height:11px;">⚡FX</span>` : ''}
+        ${isLimited ? `<span title="Carta Limitada (máx. 1 por deck)" style="position:absolute; bottom:2px; left:2px; background:rgba(120,53,15,0.95); border:1px solid #fde047; color:#fef08a; font-size:7.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">①</span>` : ''}
+        ${hasFx ? `<span title="Monstro com Efeito Especial no Duelo" style="position:absolute; bottom:2px; right:2px; background:rgba(88,28,135,0.94); border:1px solid #e879f9; color:#f5d0fe; font-size:7px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">⚡FX</span>` : ''}
       </div>
       <div class="ygo-anime-panel">
         ${panelHtml}
