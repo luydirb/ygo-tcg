@@ -2762,7 +2762,9 @@ function maybePromptPlayerTrapHole(oppSlotIdx) {
       duel.oppGY.push(targetMon.card);
       duel.oppMon[oppSlotIdx] = null;
       duelFxSpellOrTrap(trapCard, true);
-      if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.hit();
+      if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.trap === 'function') {
+        DuelVFX.sfx.trap();
+      }
       setDuelLog(`🕳️ Seu Buraco Armadilha destruiu ${targetMon.card.name}!`);
       renderDuelBoard();
       resolve(true);
