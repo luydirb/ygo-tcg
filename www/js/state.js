@@ -410,6 +410,15 @@ const LIMITED_CARD_IDS = new Set([
   72302403, // Espadas da Luz Reveladora
   41420027, // Julgamento Solene (Solemn Judgment)
   53582587, // Tributo Torrencial (Torrential Tribute)
+  // Monstros Limitados da Banlist Clássica (1 cópia por deck)
+  82301904, // Dragão Imperador do Caos - Enviado do Fim
+  72989439, // Soldado do Lustro Negro - Enviado do Princípio
+  77585513, // Jinzo
+  34124316, // Jarro Cibernético
+  26202165, // Sangan
+  78010363, // Bruxa da Floresta Negra
+  31560081, // Maga da Fé
+  25833572, // Guardião do Portão
   // Peças do Exodia (1 de cada)
   33396948, 7902349, 70903634, 44519536, 8124921
 ]);
@@ -425,6 +434,7 @@ function getCardPower(card) {
     if (card.id === 33396948) return 350; // Exodia, o Proibido (Cabeça)
     if (card.id === 7902349 || card.id === 70903634 || card.id === 44519536 || card.id === 8124921) return 300; // Membros do Exodia (Kit total = 1.550 DP)
     if (card.id === 64631466 || card.id === 63519819) return 280; // Relinquished / Thousand-Eyes
+    if (card.id === 36584821) return 240; // Gren Maju Da Eiza (ATK dinâmico até 4000)
     const atk = Number(card.atk) || 0;
     const def = Number(card.def) || 0;
     const sum = atk + def;

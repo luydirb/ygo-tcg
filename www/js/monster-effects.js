@@ -350,6 +350,8 @@ function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, de
     }
     // Granadora: perde 2000 LP ao ser destruído!
     if (id === 13944422) { addOwnLP(-2000); setDuelLog('💥 Granadora destruído (-2.000 LP)!'); return; }
+    // O Imortal do Trovão: perde 5000 LP quando enviado ao Cemitério após virar!
+    if (id === 84926738 && deadSlot.immortalFlipped) { addOwnLP(-5000); setDuelLog('⚡ O Imortal do Trovão caiu no Cemitério (-5.000 LP)!'); return; }
     // Joaninha Marca de Caveira: +1000 LP
     if (id === 64306248) { addOwnLP(1000); setDuelLog('🐞 Joaninha Marca de Caveira: +1.000 LP!'); return; }
     // Alga Ardente: rival +1000 LP
@@ -611,7 +613,12 @@ function applyExtendedFlipEffect(defSlot, defSide) {
     return true;
   }
   if (id === 3510565) { addFoeLP(-1000); setDuelLog('🦅 FLIP Pássaro Furtivo causou 1.000 de dano!'); return true; }
-  if (id === 84926738) { addOwnLP(3000); setDuelLog('⚡ FLIP O Imortal do Trovão: +3.000 LP!'); return true; }
+  if (id === 84926738) {
+    defSlot.immortalFlipped = true;
+    addOwnLP(3000);
+    setDuelLog('⚡ FLIP O Imortal do Trovão: +3.000 LP (perderá 5.000 LP no Cemitério)!');
+    return true;
+  }
   if (id === 33066139 || id === 9076207 || id === 14618326) { // Ceifador / Ninjas: destroem 1 S/T rival
     const si = foeST.findIndex(Boolean);
     if (si !== -1) { foeGY.push(foeST[si].card); foeST[si] = null; setDuelLog(`💥 FLIP ${c.name} destruiu 1 M/A rival!`); return true; }
