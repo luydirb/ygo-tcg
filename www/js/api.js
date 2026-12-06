@@ -15,21 +15,11 @@ function mapApiRarity(apiRarity, rawCard) {
 
 async function syncClassicSetsFromAPI() {
   const badge = document.getElementById('api-status-badge');
-  const setQueries = [
-    { code: 'LOB', query: 'Legend of Blue Eyes White Dragon' },
-    { code: 'MRD', query: 'Metal Raiders' },
-    { code: 'MRL', query: 'Spell Ruler' },
-    { code: 'PSV', query: "Pharaoh's Servant" },
-    { code: 'LON', query: 'Labyrinth of Nightmare' },
-    { code: 'IOC', query: 'Invasion of Chaos' }
-  ];
 
   const loadedMap = new Map();
-  FALLBACK_CARDS.forEach(c => loadedMap.set(`${c.set}_${c.id}`, { ...c }));
-
   let loadedLocal = false;
   try {
-    const localRes = await fetch('assets/cards-db.json?v=53');
+    const localRes = await fetch('assets/cards-db.json?v=71');
     if (localRes.ok) {
       const localList = await localRes.json();
       if (Array.isArray(localList) && localList.length > 0) {
@@ -42,58 +32,8 @@ async function syncClassicSetsFromAPI() {
     }
   } catch (err) {}
 
-  let fetchedAny = loadedLocal;
   if (!loadedLocal) {
-    for (const item of setQueries) {
-      try {
-        const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?cardset=${encodeURIComponent(item.query)}`);
-        if (!res.ok) continue;
-        const json = await res.json();
-        if (Array.isArray(json.data)) {
-          fetchedAny = true;
-          json.data.forEach((rawCard, idx) => {
-            const key = `${item.code}_${rawCard.id}`;
-            const setEntry = Array.isArray(rawCard.card_sets)
-              ? rawCard.card_sets.find(cs =>
-                  (cs.set_name && cs.set_name.toLowerCase() === item.query.toLowerCase()) ||
-                  (cs.set_code && cs.set_code.toUpperCase().startsWith(item.code + '-'))
-                )
-              : null;
-
-            let officialNum = 9999 + idx;
-            if (setEntry && setEntry.set_code) {
-              const numMatch = String(setEntry.set_code).match(/(\d+)\s*$/);
-              if (numMatch) officialNum = parseInt(numMatch[1], 10);
-            }
-
-            const rarity = setEntry
-              ? mapApiRarity(setEntry.set_rarity, rawCard)
-              : mapApiRarity('', rawCard);
-
-            if (loadedMap.has(key)) {
-              const existing = loadedMap.get(key);
-              if (officialNum < 9000) existing.num = officialNum;
-              if (setEntry && setEntry.set_rarity) existing.rarity = rarity;
-              return;
-            }
-
-            loadedMap.set(key, {
-              id: rawCard.id,
-              set: item.code,
-              num: officialNum,
-              name: rawCard.name,
-              type: rawCard.type || 'Monster',
-              attribute: rawCard.attribute ? String(rawCard.attribute).toUpperCase() : '',
-              atk: rawCard.atk ?? 0,
-              def: rawCard.def ?? 0,
-              level: rawCard.level ?? 0,
-              rarity,
-              desc: rawCard.desc || ''
-            });
-          });
-        }
-      } catch (err) {}
-    }
+    FALLBACK_CARDS.forEach(c => loadedMap.set(`${c.set}_${c.id}`, { ...c }));
   }
 
   const bySet = {};
@@ -112,9 +52,47 @@ async function syncClassicSetsFromAPI() {
   });
 
   cardPool = finalPool;
+  // Migração suave: limpa cartas antigas fora do catálogo Forbidden Memories de saves antigos e reembolsa em Ouro
+  if (typeof state !== 'undefined' && state && loadedLocal && cardPool.length >= 700) {
+    const validSet = new Set(cardPool.map(c => Number(c.id)));
+    let refunded = 0;
+    let changed = false;
+    if (state.owned) {
+      Object.keys(state.owned).forEach(k => {
+        const cid = Number(k);
+        if (!validSet.has(cid)) {
+          refunded += (Number(state.owned[k]) || 1) * 40;
+          delete state.owned[k];
+          changed = true;
+        }
+      });
+    }
+    if (Array.isArray(state.decks)) {
+      state.decks.forEach(d => {
+        if (Array.isArray(d.cards)) {
+          const filtered = d.cards.filter(cid => validSet.has(Number(cid)));
+          if (filtered.length !== d.cards.length) {
+            d.cards = filtered;
+            changed = true;
+          }
+        }
+      });
+    }
+    if (Array.isArray(state.deck)) {
+      const filtered = state.deck.filter(cid => validSet.has(Number(cid)));
+      if (filtered.length !== state.deck.length) {
+        state.deck = filtered;
+        changed = true;
+      }
+    }
+    if (changed) {
+      if (refunded > 0) state.gold = (state.gold || 0) + refunded;
+      if (typeof saveState === 'function') saveState(true);
+    }
+  }
   if (badge) {
-    if (fetchedAny) {
-      badge.textContent = `● ${cardPool.length} Cartas Sincronizadas`;
+    if (loadedLocal) {
+      badge.textContent = `● ${cardPool.length} Cartas FM Sincronizadas`;
       badge.style.color = '#4ade80';
     } else {
       badge.textContent = `● Modo Local (${cardPool.length} Cartas)`;

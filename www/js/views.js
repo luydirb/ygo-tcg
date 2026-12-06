@@ -1190,7 +1190,7 @@ function resolveDeckCard(reqCard) {
     const norm = reqCard.name.toLowerCase();
     found = cardPool.find(c => c.name.toLowerCase() === norm || c.name.toLowerCase().startsWith(norm));
   }
-  return found || { id: reqCard.id, name: reqCard.name, set: 'LOB', num: 1, rarity: 'Ultra Rara' };
+  return found || { id: reqCard.id, name: reqCard.name, set: 'FLM', num: 1, rarity: 'Ultra Rara' };
 }
 
 function isCharacterDeckReady(deck) {

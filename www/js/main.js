@@ -3,7 +3,7 @@
 const SCREEN_HELP_CONTENT = {
   temple: {
     title: '🏛️ AJUDA — TEMPLO DE BOOSTERS',
-    body: '• Sempre que estiver com menos de 3 Boosters Grátis, o contador de 12 horas inicia e, ao zerar, recarrega de volta para 3/3 (não cumulativo).\n• Escolha qualquer coleção clássica (LOB a IOC) nas setas ou bolinhas.\n• Cada pacote contém 9 cartas: 6 Comuns, 2 Raras e 1 Super/Ultra/Secreta.\n• A 9ª carta pode vir em edição especial: Holo (H), Foil (F) ou Gold 24K (G), além da chance rara de Lucky Pack!'
+    body: '• Sempre que estiver com menos de 3 Boosters Grátis, o contador de 12 horas inicia e, ao zerar, recarrega de volta para 3/3 (não cumulativo).\n• Escolha entre as 2 coleções exclusivas de Forbidden Memories: Relíquias do Faraó (FLM) e Fúria dos Dragões (DRG).\n• Cada pacote contém 9 cartas: 6 Comuns, 2 Raras e 1 Super/Ultra/Secreta.\n• A 9ª carta pode vir em edição especial: Holo (H), Foil (F) ou Gold 24K (G), além da chance rara de Lucky Pack!'
   },
   collection: {
     title: '📖 AJUDA — COLEÇÃO',
