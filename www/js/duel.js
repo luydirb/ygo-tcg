@@ -1186,6 +1186,19 @@ function renderDuelBoard() {
       sharedFieldEl.innerHTML = `<span class="pile-tag" style="color:#86efac;">TERR.</span>`;
     }
   }
+  const fieldBgEl = document.getElementById('duel-field-backdrop');
+  if (fieldBgEl) {
+    if (duel.activeFieldCard) {
+      const bgUrl = `url('${getCardArtUrl(duel.activeFieldCard.id)}')`;
+      if (fieldBgEl.style.backgroundImage !== bgUrl) {
+        fieldBgEl.style.backgroundImage = bgUrl;
+      }
+      fieldBgEl.classList.add('active');
+    } else {
+      fieldBgEl.classList.remove('active');
+      fieldBgEl.style.backgroundImage = '';
+    }
+  }
   if (typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(sizeDuelBoardZones);
   }

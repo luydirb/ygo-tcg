@@ -46,9 +46,32 @@ body.in-duel #view-arena {
   background-repeat: no-repeat, no-repeat, no-repeat, repeat;
 }
 
+.duel-field-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: saturate(1.22) brightness(0.46) contrast(1.08);
+  transition: opacity 0.65s ease;
+}
+.duel-field-backdrop.active {
+  opacity: 1;
+}
+.duel-field-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, rgba(5, 8, 16, 0.16) 0%, rgba(5, 8, 16, 0.72) 100%);
+}
+
 .arena-rim {
   position: absolute;
   inset: 54px -32px 62px -32px;
+  z-index: 2;
   border: 2px solid rgba(212, 163, 56, 0.28);
   border-radius: 50% / 14%;
   pointer-events: none;
