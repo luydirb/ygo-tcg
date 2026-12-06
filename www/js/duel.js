@@ -929,6 +929,15 @@ function canActivateSpell(card, side) {
   if (cid === 79759861 && ownHand.length < 2) {
     return { ok: false, reason: `${card.name}: precisa de outra carta na mão para descartar!` };
   }
+  if (cid === 43973174) {
+    const hasDragonInHand = ownHand.some(hc =>
+      hc && String(hc.type || '').includes('Monster') &&
+      (hc.race === 'Dragon' || /drag[aã]o|dragon/i.test(`${hc.name || ''} ${hc.nameEn || ''}`))
+    );
+    if (!hasDragonInHand || !ownMon.some(s => s === null)) {
+      return { ok: false, reason: `${card.name}: precisa de pelo menos 1 Dragão na mão e espaço livre no campo!` };
+    }
+  }
 
   return { ok: true };
 }

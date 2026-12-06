@@ -732,6 +732,30 @@ const EXTENDED_CARD_EFFECTS = {
   22959079: (c, ctx) => { const idx = _weakestIdx(ctx.ownMon, ctx.ownSide); if (idx !== -1) ctx.ownMon[idx].pos = 'DEF'; return `${c.name}: protegeu seu monstro no vácuo dimensional!`; }, // Buraco Dimensional
 
   // ---------- MAGIAS DE INVOCAÇÃO ESPECIAL / TOKENS / FUSÃO / RITUAL ----------
+  43973174: (c, ctx) => { // A Flauta para Invocar Dragões (até 2 Dragões da mão por Invocação-Especial!)
+    const summoned = [];
+    for (let k = 0; k < 2; k++) {
+      const slot = ctx.ownMon.findIndex(s => s === null);
+      if (slot === -1) break;
+      // Escolhe o Dragão de maior ATK na mão
+      let bestIdx = -1, bestAtk = -1;
+      ctx.ownHand.forEach((hc, idx) => {
+        if (!hc || !String(hc.type || '').includes('Monster')) return;
+        const isDragon = hc.race === 'Dragon' || /drag[aã]o|dragon/i.test(`${hc.name || ''} ${hc.nameEn || ''}`);
+        if (isDragon && (Number(hc.atk) || 0) > bestAtk) {
+          bestAtk = Number(hc.atk) || 0;
+          bestIdx = idx;
+        }
+      });
+      if (bestIdx === -1) break;
+      const drg = ctx.ownHand.splice(bestIdx, 1)[0];
+      ctx.ownMon[slot] = { card: drg, pos: 'ATK', attacked: duel.turn === 1 && ctx.isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      summoned.push(drg.name);
+    }
+    return summoned.length > 0
+      ? `${c.name}: Invocou Especialmente ${summoned.join(' e ')} da mão!`
+      : `${c.name}: nenhum Dragão na mão ou campo cheio.`;
+  },
   43434803: (c, ctx) => { // O Túmulo Pouco Profundo
     const rev = (gy, monArr) => {
       const slot = monArr.findIndex(s => s === null);
