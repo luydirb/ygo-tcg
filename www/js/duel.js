@@ -1,8 +1,17 @@
 'use strict';
 
-/* ==================== DUEL ENGINE (4-ROW • 3 SLOTS • SISTEMA DE ESTRELAS) ==================== */
+/* ==================== DUEL ENGINE (REGRAS OFICIAIS YU-GI-OH!: TRIBUTOS • 1 INVOC./TURNO • MÃO 6) ==================== */
 let duel = null;
-const MAX_HAND_SIZE = 5;
+const MAX_HAND_SIZE = 6;
+const MAX_END_HAND_SIZE = 6;
+
+function getRequiredTributes(card) {
+  if (!card || !String(card.type || '').includes('Monster')) return 0;
+  const lv = typeof getCardStarCost === 'function' ? getCardStarCost(card) : (Number(card.level) || 4);
+  if (lv >= 7) return 2;
+  if (lv >= 5) return 1;
+  return 0;
+}
 
 const EXODIA_IDS = [33396948, 7902349, 70903634, 44519536, 8124921];
 
@@ -527,6 +536,8 @@ function startDuel(mode, targetObj = null) {
     plrStars: initStars,
     oppMaxStars: initStars,
     oppStars: initStars,
+    normalSummonUsed: false,
+    oppNormalSummonUsed: false,
     selectedHandIdx: null,
     attackerSlotIdx: null,
     pendingTribute: null,
@@ -563,7 +574,7 @@ function startDuel(mode, targetObj = null) {
       oppPortraitEl.style.display = 'none';
     }
   }
-  setDuelLog(`Turno 1: Você tem ${initStars} ★ para invocar monstros!`);
+  setDuelLog('Turno 1: 1 Invocação-Normal/turno (5–6★: 1 Tributo • 7★+: 2 Tributos)!');
   if (checkExodiaWin()) return;
   duel._dispOppLP = duel.oppLP;
   duel._dispPlrLP = duel.plrLP;
@@ -834,12 +845,12 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     const maxDraws = hasCardName(card, 'Pot of Greed') ? 2 : 1;
     let drawn = 0;
     for (let d = 0; d < maxDraws; d++) {
-      if (ownDeck.length > 0 && ownHand.length < MAX_HAND_SIZE) {
+      if (ownDeck.length > 0) {
         ownHand.push(ownDeck.shift());
         drawn++;
       }
     }
-    return drawn > 0 ? `${card.name}: Comprou ${drawn} carta(s)!` : `${card.name}: Mão já está cheia (5/5).`;
+    return drawn > 0 ? `${card.name}: Comprou ${drawn} carta(s)!` : `${card.name}: Baralho sem cartas.`;
   }
   if (hasCardName(card, 'Dark Hole') || hasCardName(card, 'Torrential')) {
     for (let i = 0; i < 3; i++) {
@@ -1148,8 +1159,8 @@ function renderDuelBoard() {
   if (plrFill) plrFill.style.width = plrPct;
   if (plrGhost) plrGhost.style.width = plrPct;
 
-  document.getElementById('duel-opp-stars').textContent = `${duel.oppStars}/${duel.oppMaxStars}`;
-  document.getElementById('duel-plr-stars').textContent = `${duel.plrStars}/${duel.plrMaxStars}`;
+  document.getElementById('duel-opp-stars').textContent = duel.oppNormalSummonUsed ? '0/1' : '1/1';
+  document.getElementById('duel-plr-stars').textContent = duel.normalSummonUsed ? '0/1' : '1/1';
   document.getElementById('duel-turn-badge').textContent = `T${duel.turn}`;
 
   // Update Rival Face-Down Hand, Deck/GY Counters, Shared Field Zone & Phase Strip
@@ -1274,12 +1285,14 @@ function renderDuelBoard() {
   document.getElementById('row-plr-mon').innerHTML = duel.plrMon.map((m, i) => renderSlot(m, 'plr-mon', i)).join('');
   document.getElementById('row-plr-st').innerHTML = duel.plrST.map((s, i) => renderSlot(s, 'plr-st', i)).join('');
 
+  const plrMonOnBoard = duel.plrMon.filter(Boolean).length;
+  const plrHasMonSlot = duel.plrMon.some(s => s === null);
   document.getElementById('duel-hand-bar').innerHTML = duel.plrHand.map((c, idx) => {
     const isMon = c.type.includes('Monster');
-    const cost = getCardStarCost(c);
-    const affordable = !isMon || duel.plrStars >= cost;
+    const tribNeed = isMon ? getRequiredTributes(c) : 0;
+    const playable = !isMon || (!duel.normalSummonUsed && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot));
     return `
-      <div class="hand-card-item ${duel.selectedHandIdx === idx ? 'selected' : ''}" data-hand-idx="${idx}" style="opacity:${affordable ? '1' : '0.46'};">
+      <div class="hand-card-item ${duel.selectedHandIdx === idx ? 'selected' : ''}" data-hand-idx="${idx}" style="opacity:${playable ? '1' : '0.52'};">
         ${buildAnimeCardHtml(c, { mode: 'hand' })}
       </div>
     `;
@@ -1287,9 +1300,9 @@ function renderDuelBoard() {
 
   const selCard = duel.selectedHandIdx !== null ? duel.plrHand[duel.selectedHandIdx] : null;
   const selIsMon = selCard && selCard.type.includes('Monster');
-  const selCost = selCard ? getCardStarCost(selCard) : 0;
-  const canAffordMon = !selIsMon || (duel.plrStars >= selCost && duel.plrMon.some(s => s === null));
-  const canAct = duel.isPlayerTurn && selCard !== null && canAffordMon;
+  const selTrib = selIsMon ? getRequiredTributes(selCard) : 0;
+  const canSummonSel = !selIsMon || (!duel.normalSummonUsed && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot));
+  const canAct = duel.isPlayerTurn && selCard !== null && canSummonSel;
   const btnPrimary = document.getElementById('btn-duel-summon-atk');
   const btnSecondary = document.getElementById('btn-duel-summon-def');
   const btnDiscard = document.getElementById('btn-duel-discard');
@@ -1311,8 +1324,16 @@ function renderDuelBoard() {
     btnPrimary.textContent = 'INVOCAR ATK';
     btnSecondary.textContent = 'DEF';
   } else if (selIsMon) {
-    btnPrimary.textContent = `ATK (${selCost}★)`;
-    btnSecondary.textContent = `DEF (${selCost}★)`;
+    if (duel.normalSummonUsed) {
+      btnPrimary.textContent = 'JÁ INVOCOU';
+      btnSecondary.textContent = '1/TURNO';
+    } else if (selTrib === 0) {
+      btnPrimary.textContent = 'INVOCAR ATK';
+      btnSecondary.textContent = 'BAIXAR DEF';
+    } else {
+      btnPrimary.textContent = `ATK (${selTrib} TRIB)`;
+      btnSecondary.textContent = `DEF (${selTrib} TRIB)`;
+    }
   } else if (selCard.type.includes('Trap')) {
     btnPrimary.textContent = 'BAIXAR';
     btnSecondary.disabled = true;
@@ -1324,27 +1345,49 @@ function renderDuelBoard() {
 
   const battleBtn = document.getElementById('btn-duel-battle');
   if (battleBtn) {
-    battleBtn.innerHTML = duel.attackerSlotIdx !== null ? 'CANCEL.<br/>ATK' : 'PASSAR<br/>TURNO';
+    if (duel.pendingTribute) {
+      battleBtn.innerHTML = 'CANCEL.<br/>TRIB.';
+    } else if (duel.attackerSlotIdx !== null) {
+      battleBtn.innerHTML = 'CANCEL.<br/>ATK';
+    } else {
+      battleBtn.innerHTML = 'PASSAR<br/>TURNO';
+    }
   }
 }
 
-function completePlayerSummon(card, pos, handIdx) {
-  const cost = getCardStarCost(card);
-  if (duel.plrStars < cost) {
-    setDuelLog(`Precisa de ${cost} ★ (você tem ${duel.plrStars} ★)!`);
+function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
+  if (duel.normalSummonUsed) {
+    setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
     return;
   }
+  const needed = getRequiredTributes(card);
+  if (tributeIndices.length < needed) {
+    setDuelLog(`Precisa sacrificar ${needed} monstro(s) no campo para invocar ${card.name}!`);
+    return;
+  }
+  const sacrificedNames = [];
+  tributeIndices.forEach(tIdx => {
+    const mon = duel.plrMon[tIdx];
+    if (mon) {
+      sacrificedNames.push(mon.card.name);
+      duel.plrGY.push(mon.card);
+      duel.plrMon[tIdx] = null;
+    }
+  });
   const emptyIdx = duel.plrMon.findIndex(s => s === null);
   if (emptyIdx === -1) {
     setDuelLog('Campo de monstros cheio (máx. 3)!');
     return;
   }
 
-  duel.plrStars -= cost;
-  duel.plrMon[emptyIdx] = { card, pos, attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0 };
+  duel.normalSummonUsed = true;
+  duel.pendingTribute = null;
+  duel.plrMon[emptyIdx] = { card, pos, attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
   duel.plrHand.splice(handIdx, 1);
   duel.selectedHandIdx = null;
-  setDuelLog(`Invocou ${card.name} (${cost}★) em ${pos}! Restam ${duel.plrStars}★.`);
+  if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
+  const tribMsg = sacrificedNames.length ? ` (sacrificou ${sacrificedNames.join(' + ')})` : '';
+  setDuelLog(`Invocou ${card.name} em ${pos}${tribMsg}!`);
 
   if (!checkReactiveTraps('ON_SUMMON', 'plr', emptyIdx)) {
     applyOnSummonEffect(emptyIdx, 'plr');
@@ -1423,8 +1466,25 @@ async function playerPlaySelectedCard(actionMode) {
     return;
   }
 
-  if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
-  completePlayerSummon(card, actionMode, handIdx);
+  // Official Normal Summon / Set (1 per turn + Tributes for 5-6★ and 7★+)
+  if (duel.normalSummonUsed) {
+    setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
+    return;
+  }
+  const needed = getRequiredTributes(card);
+  const onBoardCount = duel.plrMon.filter(Boolean).length;
+  if (needed > 0) {
+    if (onBoardCount < needed) {
+      setDuelLog(`Precisa sacrificar ${needed} monstro(s) no campo para invocar ${card.name}!`);
+      return;
+    }
+    duel.pendingTribute = { card, pos: actionMode, handIdx, needed, chosen: [] };
+    duel.selectedHandIdx = null;
+    setDuelLog(`Toque em ${needed} monstro(s) seu(s) para sacrificar por ${card.name}!`);
+    renderDuelBoard();
+    return;
+  }
+  completePlayerSummon(card, actionMode, handIdx, []);
 }
 
 function playerDiscardSelectedCard() {
@@ -1440,7 +1500,10 @@ function playerDiscardSelectedCard() {
   duel.selectedHandIdx = null;
   if (discarded) {
     duel.plrGY.push(discarded);
-    setDuelLog(`Descartou ${discarded.name} (compra até 2 cartas no próximo turno).`);
+    const excess = Math.max(0, duel.plrHand.length - MAX_END_HAND_SIZE);
+    setDuelLog(excess > 0
+      ? `Descartou ${discarded.name}. Ainda precisa descartar ${excess} para ficar com 6.`
+      : `Descartou ${discarded.name} para o Cemitério.`);
   }
   if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
   renderDuelBoard();
@@ -1585,14 +1648,19 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
 
   if (checkDuelEnd()) return;
   // Auto-end player turn only once all eligible ATK monsters on board have attacked
+  // AND hand is within the 6-card End Phase limit
   const hasMoreAttackers = duel.plrMon.some(m => m && m.pos === 'ATK' && !m.attacked);
-  if (!hasMoreAttackers) {
+  if (!hasMoreAttackers && duel.plrHand.length <= MAX_END_HAND_SIZE) {
     duel.isPlayerTurn = false;
     duel.phase = 'EP';
     renderDuelBoard();
     if (typeof DuelVFX !== 'undefined') await DuelVFX.wait(420);
     if (duel) runTacticalAITurn();
   } else {
+    if (!hasMoreAttackers && duel.plrHand.length > MAX_END_HAND_SIZE) {
+      const excess = duel.plrHand.length - MAX_END_HAND_SIZE;
+      setDuelLog(`Fase Final: descarte ${excess} carta(s) até ficar com ${MAX_END_HAND_SIZE} e passe o turno!`);
+    }
     renderDuelBoard();
   }
 }
@@ -1615,26 +1683,20 @@ async function runTacticalAITurn() {
   if (!duel) return;
 
   const aiLogs = [];
-  if (duel.oppHand.length < MAX_HAND_SIZE) {
-    if (duel.oppDeck.length === 0) {
-      duel.oppLP = 0;
-      duel.endReason = 'DECK OUT! O baralho do oponente acabou!';
-      duel.busy = false;
-      checkDuelEnd();
-      return;
-    }
-    let aiDrawn = 0;
-    while (duel.oppHand.length < MAX_HAND_SIZE && duel.oppDeck.length > 0 && aiDrawn < 2) {
-      duel.oppHand.push(duel.oppDeck.shift());
-      aiDrawn++;
-    }
-    if (aiDrawn > 0) {
-      setDuelLog(`Rival comprou ${aiDrawn} carta(s)...`);
-      renderDuelBoard();
-      await wait(340);
-      if (!duel) return;
-    }
+  // Official Draw Phase: draw 1 card per turn
+  if (duel.oppDeck.length === 0) {
+    duel.oppLP = 0;
+    duel.endReason = 'DECK OUT! O baralho do oponente acabou!';
+    duel.busy = false;
+    checkDuelEnd();
+    return;
   }
+  duel.oppHand.push(duel.oppDeck.shift());
+  duel.oppNormalSummonUsed = false;
+  setDuelLog('Rival comprou 1 carta...');
+  renderDuelBoard();
+  await wait(340);
+  if (!duel) return;
 
   duel.phase = 'M1';
   renderDuelBoard();
@@ -1651,7 +1713,7 @@ async function runTacticalAITurn() {
     const isBuffOrEquip = Boolean(EQUIP_SPELL_RULES[sp.id] || FIELD_SPELL_RULES[sp.id] || hasCardName(sp, 'Toon World'));
     if (phase === 'pre') {
       if (isBuffOrEquip) return false;
-      if (hasCardName(sp, 'Pot of Greed') || hasCardName(sp, 'Jar of Greed')) return duel.oppHand.length < MAX_HAND_SIZE && duel.oppDeck.length > 0;
+      if (hasCardName(sp, 'Pot of Greed') || hasCardName(sp, 'Jar of Greed')) return duel.oppDeck.length > 0;
       if (hasCardName(sp, 'Raigeki') || hasCardName(sp, 'Fissure')) return plrMons.length > 0;
       if (hasCardName(sp, 'Dark Hole')) return plrMons.length > 0 && (plrMax > oppMax || plrMons.length > oppMons.length);
       if (hasCardName(sp, "Harpie's Feather Duster") || hasCardName(sp, 'Heavy Storm') || hasCardName(sp, 'Mystical Space Typhoon')) {
@@ -1736,33 +1798,63 @@ async function runTacticalAITurn() {
   }
   if (!duel) return;
 
-  // 2. AI Star-Mana Summoning (1 by 1 with visual pacing)
-  duel.oppMaxStars = getTurnMaxStars(duel.turn);
-  duel.oppStars = duel.oppMaxStars;
+  // 2. AI Official Normal Summon (MAX 1 per turn, with 1-Tribute / 2-Tribute logic!)
+  const aiMonsInHand = duel.oppHand
+    .map((c, idx) => ({ c, idx, trib: getRequiredTributes(c), atk: Number(c.atk) || 0, def: Number(c.def) || 0 }))
+    .filter(x => x.c.type.includes('Monster'));
+  const aiBoardList = duel.oppMon
+    .map((m, slotIdx) => m ? { m, slotIdx, val: Math.max(getDynamicAtk(m, 'opp'), getDynamicDef(m)) } : null)
+    .filter(Boolean)
+    .sort((a, b) => a.val - b.val);
 
-  let summonedLoop = true;
-  while (summonedLoop && duel) {
-    summonedLoop = false;
+  let aiSummonPick = null;
+  let aiTributeSlots = [];
+
+  // Option A: 2-Tribute Boss (7★+) if AI has >=2 monsters and boss beats strongest on board
+  const boss2 = aiMonsInHand.filter(x => x.trib === 2).sort((a, b) => b.atk - a.atk)[0];
+  if (boss2 && aiBoardList.length >= 2 && boss2.atk > aiBoardList[aiBoardList.length - 1].val + 200) {
+    aiSummonPick = boss2;
+    aiTributeSlots = [aiBoardList[0].slotIdx, aiBoardList[1].slotIdx];
+  }
+  // Option B: 1-Tribute Monster (5-6★) if AI has >=1 monster and it beats weakest on board
+  if (!aiSummonPick) {
+    const mid1 = aiMonsInHand.filter(x => x.trib === 1).sort((a, b) => b.atk - a.atk)[0];
+    if (mid1 && aiBoardList.length >= 1 && mid1.atk > aiBoardList[0].val + 150) {
+      aiSummonPick = mid1;
+      aiTributeSlots = [aiBoardList[0].slotIdx];
+    }
+  }
+  // Option C: 0-Tribute Monster (1-4★) if there is an empty slot
+  if (!aiSummonPick && duel.oppMon.some(s => s === null)) {
+    const low0 = aiMonsInHand.filter(x => x.trib === 0).sort((a, b) => Math.max(b.atk, b.def) - Math.max(a.atk, a.def))[0];
+    if (low0) {
+      aiSummonPick = low0;
+      aiTributeSlots = [];
+    }
+  }
+
+  if (aiSummonPick && duel) {
+    const sacNames = [];
+    aiTributeSlots.forEach(sIdx => {
+      if (duel.oppMon[sIdx]) {
+        sacNames.push(duel.oppMon[sIdx].card.name);
+        duel.oppGY.push(duel.oppMon[sIdx].card);
+        duel.oppMon[sIdx] = null;
+      }
+    });
     const slot = duel.oppMon.findIndex(s => s === null);
-    if (slot === -1) break;
-
-    const playableMons = duel.oppHand
-      .map((c, idx) => ({ c, idx, cost: getCardStarCost(c) }))
-      .filter(x => x.c.type.includes('Monster') && x.cost <= duel.oppStars)
-      .sort((a, b) => (b.c.atk || 0) - (a.c.atk || 0));
-
-    if (playableMons.length) {
-      const pick = playableMons[0];
+    if (slot !== -1) {
       const maxPlrAtk = Math.max(0, ...duel.plrMon.filter(Boolean).map(m => getDynamicAtk(m, 'plr')));
-      const pos = (maxPlrAtk > pick.c.atk && pick.c.def > pick.c.atk) ? 'DEF' : 'ATK';
-      duel.oppStars -= pick.cost;
-      duel.oppMon[slot] = { card: pick.c, pos, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
-      duel.oppHand.splice(pick.idx, 1);
-      setDuelLog(`Rival invocou ${pick.c.name} em ${pos}!`);
+      const pos = (maxPlrAtk > aiSummonPick.atk && aiSummonPick.def > aiSummonPick.atk) ? 'DEF' : 'ATK';
+      duel.oppNormalSummonUsed = true;
+      duel.oppMon[slot] = { card: aiSummonPick.c, pos, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
+      duel.oppHand.splice(aiSummonPick.idx, 1);
+      const sacTxt = sacNames.length ? ` (sacrificou ${sacNames.join(' + ')})` : '';
+      setDuelLog(`Rival invocou ${aiSummonPick.c.name} em ${pos}${sacTxt}!`);
       renderDuelBoard();
-      duelFxSummon('row-opp-mon', slot);
+      duelFxSummon('opp', slot, aiSummonPick.c);
       if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
-      await wait(480);
+      await wait(520);
       if (!duel) return;
 
       if (!checkReactiveTraps('ON_SUMMON', 'opp', slot)) {
@@ -1777,7 +1869,6 @@ async function runTacticalAITurn() {
         if (duel) duel.busy = false;
         return;
       }
-      summonedLoop = true;
     }
   }
 
@@ -1920,34 +2011,35 @@ async function runTacticalAITurn() {
     return;
   }
 
+  // AI End Phase: discard excess cards down to 6
+  while (duel.oppHand.length > MAX_END_HAND_SIZE) {
+    duel.oppGY.push(duel.oppHand.pop());
+  }
+
   duel.turn++;
   duel.isPlayerTurn = true;
   duel.phase = 'M1';
   duel.busy = false;
-  duel.plrMaxStars = getTurnMaxStars(duel.turn);
-  duel.plrStars = duel.plrMaxStars;
+  duel.normalSummonUsed = false;
+  duel.oppNormalSummonUsed = false;
   duel.attackerSlotIdx = null;
   duel.pendingTribute = null;
   duel.pendingEquip = null;
   duel.plrMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; } });
-  let drawnCount = 0;
-  if (duel.plrHand.length < MAX_HAND_SIZE) {
-    if (duel.plrDeck.length === 0) {
-      duel.plrLP = 0;
-      duel.endReason = 'DECK OUT! Seu baralho ficou sem cartas!';
-      checkDuelEnd();
-      return;
-    }
-    while (duel.plrHand.length < MAX_HAND_SIZE && duel.plrDeck.length > 0 && drawnCount < 2) {
-      duel.plrHand.push(duel.plrDeck.shift());
-      drawnCount++;
-    }
+
+  // Official Draw Phase: Player draws 1 card
+  if (duel.plrDeck.length === 0) {
+    duel.plrLP = 0;
+    duel.endReason = 'DECK OUT! Seu baralho ficou sem cartas!';
+    checkDuelEnd();
+    return;
   }
+  duel.plrHand.push(duel.plrDeck.shift());
   if (checkExodiaWin()) return;
   if (aiLogs.length) {
-    setDuelLog(`${aiLogs[aiLogs.length - 1]} • Turno ${duel.turn} (${duel.plrStars}★, +${drawnCount}c)`);
+    setDuelLog(`${aiLogs[aiLogs.length - 1]} • Turno ${duel.turn} (+1 carta)`);
   } else {
-    setDuelLog(`Turno ${duel.turn}: ${duel.plrStars} ★ • +${drawnCount} carta(s) comprada(s)!`);
+    setDuelLog(`Turno ${duel.turn}: +1 carta comprada! (1 Invocação-Normal disponível)`);
   }
   renderDuelBoard();
   startDuelTurnTimer();
@@ -2155,6 +2247,10 @@ function startDuelTurnTimer() {
       duel.attackerSlotIdx = null;
       duel.pendingTribute = null;
       duel.pendingEquip = null;
+      // Enforce official 6-card End Phase hand limit on timeout
+      while (duel.plrHand.length > MAX_END_HAND_SIZE) {
+        duel.plrGY.push(duel.plrHand.pop());
+      }
       setDuelLog('⏱️ Tempo esgotado! Turno passado automaticamente.');
       if (duel.mode === 'pvp') {
         if (pvp.role === 'host') hostEndTurn('plr');

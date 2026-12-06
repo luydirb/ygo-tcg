@@ -461,6 +461,10 @@ document.addEventListener('click', (e) => {
         hasCardName(c, 'Torrential')
       );
       if (!isReactiveTrap) {
+        if (c.type.includes('Trap') && stObj.setTurn >= duel.turn) {
+          setDuelLog('Armadilhas só podem ser ativadas a partir do turno seguinte ao que foram baixadas!');
+          return;
+        }
         if (c.type.includes('Trap') && isJinzoOnField()) {
           setDuelLog('Jinzo em campo impede ativar Armadilhas!');
           return;
@@ -843,6 +847,10 @@ document.getElementById('btn-duel-battle').addEventListener('click', () => {
     duel.attackerSlotIdx = null;
     setDuelLog('Ataque cancelado.');
     renderDuelBoard();
+  } else if (duel.plrHand.length > MAX_END_HAND_SIZE) {
+    const excess = duel.plrHand.length - MAX_END_HAND_SIZE;
+    setDuelLog(`Fase Final: descarte ${excess} carta(s) da mão (máx. ${MAX_END_HAND_SIZE}) antes de passar o turno!`);
+    return;
   } else if (duel.mode === 'pvp') {
     if (pvp.role === 'host') hostEndTurn('plr');
     else sendPvpMsg({ kind: 'ACTION', action: { type: 'END_TURN' } });

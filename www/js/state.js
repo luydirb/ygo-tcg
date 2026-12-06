@@ -393,19 +393,24 @@ const POWER_STAPLE_KEYWORDS = [
 ];
 
 function getCardPower(card) {
-  if (!card) return 100;
+  if (!card) return 60;
   const typeStr = String(card.type || '');
   if (typeStr.includes('Monster')) {
-    if (card.id === 33396948) return 500; // Exodia, o Proibido (Cabeça)
-    if (card.id === 7902349 || card.id === 70903634 || card.id === 44519536 || card.id === 8124921) return 450; // Membros do Exodia (Kit total = 2.300 DP)
-    if (card.id === 64631466 || card.id === 63519819) return 400; // Relinquished / Thousand-Eyes
+    if (card.id === 33396948) return 350; // Exodia, o Proibido (Cabeça)
+    if (card.id === 7902349 || card.id === 70903634 || card.id === 44519536 || card.id === 8124921) return 300; // Membros do Exodia (Kit total = 1.550 DP)
+    if (card.id === 64631466 || card.id === 63519819) return 280; // Relinquished / Thousand-Eyes
     const atk = Number(card.atk) || 0;
     const def = Number(card.def) || 0;
-    return Math.max(50, Math.round((atk + def) / 10));
+    const sum = atk + def;
+    // Curva progressiva: valoriza cartas fracas (25–85 DP) e equilibra decks de 30 cartas dentro dos limites
+    if (sum <= 1600) return Math.max(25, Math.round(sum / 22));
+    if (sum <= 2800) return Math.round(sum / 19);
+    if (sum <= 3800) return Math.round(sum / 15);
+    return Math.round(sum / 12);
   }
   const nameAll = `${card.name || ''} ${card.nameEn || ''}`;
-  if (POWER_STAPLE_KEYWORDS.some(kw => nameAll.includes(kw))) return 280;
-  return 160;
+  if (POWER_STAPLE_KEYWORDS.some(kw => nameAll.includes(kw))) return 220;
+  return 90;
 }
 
 function getDeckPower(cardList) {

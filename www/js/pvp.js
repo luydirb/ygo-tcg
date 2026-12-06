@@ -285,42 +285,30 @@ function hostEndTurn(bySide) {
   const stars = getTurnMaxStars(duel.turn);
 
   if (nextIsHost) {
-    duel.plrMaxStars = stars;
-    duel.plrStars = stars;
+    duel.normalSummonUsed = false;
     duel.plrMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; } });
-    let drawn = 0;
-    if (duel.plrHand.length < MAX_HAND_SIZE) {
-      if (duel.plrDeck.length === 0) {
-        duel.plrLP = 0;
-        duel.endReason = 'DECK OUT! Seu baralho acabou!';
-        broadcastPvpState();
-        finishPvpDuel(false, duel.endReason);
-        return;
-      }
-      while (duel.plrHand.length < MAX_HAND_SIZE && duel.plrDeck.length > 0 && drawn < 2) {
-        duel.plrHand.push(duel.plrDeck.shift());
-        drawn++;
-      }
+    while (duel.oppHand.length > MAX_END_HAND_SIZE) duel.oppGY.push(duel.oppHand.pop());
+    if (duel.plrDeck.length === 0) {
+      duel.plrLP = 0;
+      duel.endReason = 'DECK OUT! Seu baralho acabou!';
+      broadcastPvpState();
+      finishPvpDuel(false, duel.endReason);
+      return;
     }
-    setDuelLog(`Turno ${duel.turn}: SUA VEZ (${stars}★, +${drawn}c)!`);
+    duel.plrHand.push(duel.plrDeck.shift());
+    setDuelLog(`Turno ${duel.turn}: SUA VEZ (+1 carta, 1 Invocação-Normal disponível)!`);
   } else {
-    duel.oppMaxStars = stars;
-    duel.oppStars = stars;
+    duel.oppNormalSummonUsed = false;
     duel.oppMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; } });
-    let drawn = 0;
-    if (duel.oppHand.length < MAX_HAND_SIZE) {
-      if (duel.oppDeck.length === 0) {
-        duel.oppLP = 0;
-        duel.endReason = `DECK OUT! Baralho de ${pvp.oppName} acabou!`;
-        broadcastPvpState();
-        finishPvpDuel(true, duel.endReason);
-        return;
-      }
-      while (duel.oppHand.length < MAX_HAND_SIZE && duel.oppDeck.length > 0 && drawn < 2) {
-        duel.oppHand.push(duel.oppDeck.shift());
-        drawn++;
-      }
+    while (duel.plrHand.length > MAX_END_HAND_SIZE) duel.plrGY.push(duel.plrHand.pop());
+    if (duel.oppDeck.length === 0) {
+      duel.oppLP = 0;
+      duel.endReason = `DECK OUT! Baralho de ${pvp.oppName} acabou!`;
+      broadcastPvpState();
+      finishPvpDuel(true, duel.endReason);
+      return;
     }
+    duel.oppHand.push(duel.oppDeck.shift());
     setDuelLog(`Turno ${duel.turn}: Vez de ${pvp.oppName}...`);
   }
 

@@ -407,7 +407,7 @@
           </div>
 
           <div class="fm-window" style="padding:9px 10px; font-size:10.5px; color:var(--text-muted); line-height:1.38;">
-            <strong style="color:var(--gold-bright);">Regras (Sistema de Estrelas ★):</strong> 8.000 LP, deck de 15–30 cartas, sem tributos! Você começa com <strong>4 ★</strong> no Turno 1 e ganha <strong>+1 ★</strong> por turno (até 12 ★). Limite de <strong>5 cartas na mão</strong> — descarte cartas indesejadas para recomprar até 5 no próximo turno.
+            <strong style="color:var(--gold-bright);">Regras Oficiais:</strong> 8.000 LP, deck de 15–30 cartas • <strong>1 Invocação-Normal/turno</strong> (★1–4 livre • ★5–6: 1 Tributo • ★7+: 2 Tributos) • Especiais, Magias e Armadilhas sem limite (Traps ativam no turno seguinte) • <strong>Limite de 6 cartas</strong> na Fase Final.
           </div>
 
           <button type="button" id="btn-start-ranked" class="fm-btn-gold" style="padding:12px; font-size:13px;">
@@ -449,7 +449,7 @@
           </div>
 
           <div class="fm-window" style="padding:9px 10px; font-size:10.5px; color:var(--text-muted); line-height:1.4;">
-            <strong style="color:var(--gold-bright);">Regras do PvP:</strong> 8.000 LP • Sistema de Estrelas ★ • Usa seu Deck ativo (🃏 no topo) • Sem custo de Energia ⚡ • Vitória rende <strong style="color:#4ade80;">+250 G</strong> e <strong style="color:#f0abfc;">+50 Pó de Fusão</strong>!
+            <strong style="color:var(--gold-bright);">Regras do PvP:</strong> 8.000 LP • Regras Oficiais (1 Invocação-Normal/turno + Tributos • 6 cartas na Fase Final) • Usa seu Deck ativo • Sem custo de Energia ⚡ • Vitória rende <strong style="color:#4ade80;">+250 G</strong> e <strong style="color:#f0abfc;">+50 Pó de Fusão</strong>!
           </div>
         </div>
 
@@ -671,12 +671,18 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
             <select id="deck-auto-dp" style="width:100%; min-width:0; background:#101728; color:#7dd3fc; border:1px solid rgba(212,163,56,0.52); border-radius:6px; padding:3px 5px; font-family:'Exo 2',sans-serif; font-size:10px; font-weight:700;">
               <option value="0">Auto DP: Sem Limite</option>
-              <option value="3500">Auto DP: ≤ 3.500 DP</option>
-              <option value="3800">Auto DP: ≤ 3.800 DP</option>
-              <option value="4600">Auto DP: ≤ 4.600 DP</option>
-              <option value="5200">Auto DP: ≤ 5.200 DP</option>
-              <option value="6200">Auto DP: ≤ 6.200 DP</option>
-              <option value="7500">Auto DP: ≤ 7.500 DP</option>
+              <option value="3500">Auto DP: ≤ 3.500 (Iniciante)</option>
+              <option value="3600">Auto DP: ≤ 3.600 (Chefe 1)</option>
+              <option value="3900">Auto DP: ≤ 3.900 (Chefe 2 / Pena)</option>
+              <option value="4200">Auto DP: ≤ 4.200 (Chefe 3)</option>
+              <option value="4600">Auto DP: ≤ 4.600 (Fogo/Água)</option>
+              <option value="5200">Auto DP: ≤ 5.200 (Terra/Vento)</option>
+              <option value="5700">Auto DP: ≤ 5.700 (Isis)</option>
+              <option value="6200">Auto DP: ≤ 6.200 (Luz/Trevas)</option>
+              <option value="7300">Auto DP: ≤ 7.300 (Atenza)</option>
+              <option value="8200">Auto DP: ≤ 8.200 (Kepura)</option>
+              <option value="8800">Auto DP: ≤ 8.800 (Heishin)</option>
+              <option value="9600">Auto DP: ≤ 9.600 (DarkNite)</option>
             </select>
             <select id="deck-auto-attr" style="width:100%; min-width:0; background:#101728; color:#fde047; border:1px solid rgba(212,163,56,0.52); border-radius:6px; padding:3px 5px; font-family:'Exo 2',sans-serif; font-size:10px; font-weight:700;">
               <option value="ALL">Auto Foco: Equilibrado</option>
@@ -1032,17 +1038,17 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/data.js?v=60"></script>
-  <script src="js/state.js?v=60"></script>
+  <script src="js/data.js?v=61"></script>
+  <script src="js/state.js?v=61"></script>
   <script src="js/supabase-client.js?v=44"></script>
   <script src="js/api.js?v=53"></script>
   <script src="js/cards-ui.js?v=39"></script>
   <script src="js/pack-opening.js?v=52"></script>
   <script src="js/views.js?v=57"></script>
   <script src="js/duel-vfx.js?v=56"></script>
-  <script src="js/duel.js?v=59"></script>
-  <script src="js/pvp.js?v=57"></script>
+  <script src="js/duel.js?v=61"></script>
+  <script src="js/pvp.js?v=61"></script>
   <script src="js/trade.js?v=52"></script>
-  <script src="js/main.js?v=59"></script>
+  <script src="js/main.js?v=61"></script>
 </body>
 </html>
