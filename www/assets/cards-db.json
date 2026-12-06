@@ -12,7 +12,7 @@
     "atk": 800,
     "def": 2000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "Uma elfa delicada com pouco poder de ataque, mas com uma incrível defesa proveniente de poderes místicos."
   },
   {
@@ -76,7 +76,7 @@
     "atk": 1800,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Ganha 500 de ATK para cada \"Guarda de Batalha da Lava\" que você controla."
   },
   {
@@ -188,7 +188,7 @@
     "atk": 1000,
     "def": 1000,
     "level": 3,
-    "rarity": "Secreta Rara",
+    "rarity": "Ultra Rara",
     "desc": "Se você tiver \"Perna Direita de \"O Proibido\"\", \"Perna Esquerda de \"O Proibido\"\", \"Braço Direito de \"O Proibido\"\" e \"Braço Esquerdo de \"O Proibido\"\", além de este card na sua mão, você vence o Duelo."
   },
   {
@@ -236,7 +236,7 @@
     "atk": 800,
     "def": 1200,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Protegido por um sólido corpo de rocha, este monstro desfere socos capazes de quebrar ossos."
   },
   {
@@ -252,7 +252,7 @@
     "atk": 1200,
     "def": 900,
     "level": 3,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Servo Caveira\" + \"Guerreiro Batalhador\""
   },
   {
@@ -268,7 +268,7 @@
     "atk": 2200,
     "def": 1500,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Este guerreiro luta até o fim com a sua clava e nunca se rende."
   },
   {
@@ -284,7 +284,7 @@
     "atk": 600,
     "def": 1500,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este palhaço aparece do nada e usa movimentos estranhos para se esquivar de ataques inimigos."
   },
   {
@@ -316,7 +316,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro com serpentes venenosas na cabeça. Um vislumbre desse monstro pode transformar o oponente em pedra."
   },
   {
@@ -348,7 +348,7 @@
     "atk": 1400,
     "def": 1200,
     "level": 4,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "Um elfo que aprendeu a empunhar uma espada e confunde os inimigos com ataques relâmpagos."
   },
   {
@@ -364,7 +364,7 @@
     "atk": 1200,
     "def": 2200,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Manipula os ataques inimigos com o poder da ilusão."
   },
   {
@@ -380,7 +380,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"Guerreiro M nº 1\" + \"Guerreiro M nº 2\""
   },
   {
@@ -396,7 +396,7 @@
     "atk": 1600,
     "def": 1000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma boneca letal dotada de poderes místicos. É especialmente poderosa ao atacar as forças das trevas."
   },
   {
@@ -428,7 +428,7 @@
     "atk": 300,
     "def": 200,
     "level": 1,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Durante o cálculo de dano, se um monstro do seu oponente atacar (Efeito Rápido): você pode descartar este card; você não sofre dano de batalha dessa batalha."
   },
   {
@@ -444,7 +444,7 @@
     "atk": 1600,
     "def": 800,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Um tubarão branco gigante com dentes afiados como lâminas."
   },
   {
@@ -460,7 +460,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um caçador de homens com braços poderosos, capazes de esmagar grandes rochas."
   },
   {
@@ -492,7 +492,7 @@
     "atk": 1200,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma medusa semi-transparente, quase invisível, que vagueia pelo mar."
   },
   {
@@ -540,7 +540,7 @@
     "atk": 920,
     "def": 1930,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "VIRE: Aumenta o ATK e DEF de todos os monstros do Tipo Zumbi em 200 pontos. Enquanto este card permanecer no Campo com a face para cima, o ATK e DEF dos monstros do Tipo Zumbi continuam a aumentar em 200 pontos durante cada uma das suas Standby Phases. Este efeito continua até ao 4º turno após o card ter sido Activado."
   },
   {
@@ -572,7 +572,7 @@
     "atk": 2000,
     "def": 1530,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Empunha o poder das trevas para destruir os seus inimigos."
   },
   {
@@ -588,7 +588,7 @@
     "atk": 1380,
     "def": 1530,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Panda frenético\" + \"Ryu-Kishin\"\n"
   },
   {
@@ -604,7 +604,7 @@
     "atk": 1610,
     "def": 1460,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Um monstro cospidor de fogo que habita o mundo inferior.''\n"
   },
   {
@@ -620,7 +620,7 @@
     "atk": 1150,
     "def": 2150,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "A fiend guarding the treasures of the netherworld, it's most at home in the dark."
   },
   {
@@ -636,7 +636,7 @@
     "atk": 1000,
     "def": 2000,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "Uma vez por turno: você pode oferecer 1 monstro como Tributo; cause dano ao seu oponente igual à metade do ATK que o monstro oferecido como Tributo tinha no campo."
   },
   {
@@ -652,7 +652,7 @@
     "atk": 1800,
     "def": 2000,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este Anjo usa o seu poder místico para proteger os fracos e fornecer apoio espiritual."
   },
   {
@@ -684,7 +684,7 @@
     "atk": 1350,
     "def": 1400,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Quando este card é mudado da Posição de Defesa para a Posição de Ataque, devolva 1 monstro no Campo do seu adversário para a mão do seu dono."
   },
   {
@@ -700,7 +700,7 @@
     "atk": 1500,
     "def": 0,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este guerreiro brande cegamente uma lâmina letal, com uma força devastadora."
   },
   {
@@ -716,7 +716,7 @@
     "atk": 1600,
     "def": 0,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um dragão renascido por feitiçaria. O seu hálito é altamente corrosivo."
   },
   {
@@ -748,7 +748,7 @@
     "atk": 1800,
     "def": 2000,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Enquanto \"Castelo das Ilusões Sombrias\" permanecer no Campo com a face para cima, aumente o ATK e DEF deste card em 100 pontos. O ATK e DEF deste card continua a aumentar em 100 pontos durante cada uma das suas Standby Phases. Este efeito continua até ao 4º turno após o card ter sido Activado."
   },
   {
@@ -780,7 +780,7 @@
     "atk": 800,
     "def": 1300,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "''Um espelho perverso que bloqueia os efeitos danosos de um ataque.''\n"
   },
   {
@@ -860,7 +860,7 @@
     "atk": 1600,
     "def": 1400,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este anjo governa a morte e administra-a quando necessário."
   },
   {
@@ -908,7 +908,7 @@
     "atk": 1300,
     "def": 1100,
     "level": 4,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Duende místico\" + \"Cortina dos perversos\"\n"
   },
   {
@@ -956,7 +956,7 @@
     "atk": 1200,
     "def": 900,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Quando este card é mudado da Posição de Ataque para a Posição de Defesa, escolha e destrua 1 monstro no Campo do seu adversário."
   },
   {
@@ -988,7 +988,7 @@
     "atk": 1700,
     "def": 1200,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um guerreiro silencioso e mortal especializado em assassínios."
   },
   {
@@ -1036,7 +1036,7 @@
     "atk": 1600,
     "def": 1400,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Com a cabeça de um peixe e as pernas de um polvo, essa estranha criatura ataca os inimigos atirando lanças.''\n"
   },
   {
@@ -1180,7 +1180,7 @@
     "atk": 600,
     "def": 900,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Um guerreiro escondido dentro de um ovo que ataca inimigos arremessando cascas de ovo."
   },
   {
@@ -1212,7 +1212,7 @@
     "atk": 1400,
     "def": 1200,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Este espírito emerge de uma lâmpada mística e obedece aos desejos de quem o invocou."
   },
   {
@@ -1308,7 +1308,7 @@
     "atk": 1250,
     "def": 800,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Se este card em Posição de Ataque for colocado em Posição de Defesa com a face para cima: embaralhe seu Deck."
   },
   {
@@ -1356,7 +1356,7 @@
     "atk": 1000,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Enquanto este card permanecer no Campo com a face para a cima, os Life Points do controlador deste card aumentam em 500 pontos por cada monstro Invocado (excluindo Invocação-Especial, mas incluindo os monstros do seu adversário)."
   },
   {
@@ -1404,7 +1404,7 @@
     "atk": 1200,
     "def": 1000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "VIRE: Veja os 5 cards do topo do seu Deck e, depois, coloque-os no topo do Deck em qualquer ordem."
   },
   {
@@ -1532,7 +1532,7 @@
     "atk": 1000,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um tigre protegido por uma carapaça, que usa suas presas afiadas como lâminas para atacar."
   },
   {
@@ -1612,7 +1612,7 @@
     "atk": 900,
     "def": 800,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Quando esta carta é enviada diretamente do seu Deck ao Cemitério por um efeito de carta controlada pelo seu oponente, retorne todas as cartas do seu Cemitério para o seu Deck.\n"
   },
   {
@@ -1708,7 +1708,7 @@
     "atk": 1000,
     "def": 800,
     "level": 3,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"Servo Caveira\" + \"Dissolve-rocha\""
   },
   {
@@ -1772,7 +1772,7 @@
     "atk": 2100,
     "def": 1800,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Lâmpada Mística\" + \"Hyosube\""
   },
   {
@@ -1788,7 +1788,7 @@
     "atk": 500,
     "def": 1100,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "VIRE: Destrói 1 Card de Armadilha no Campo. Se o alvo deste card está com a face para baixo, vire a face para cima. Se for um Card de Armadilha é destruído. Se não, coloque-o novamente com a face para baixo. O card virado não é Activado."
   },
   {
@@ -1852,7 +1852,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "\"Fusionista\" + \"Sereia Fascinante\""
   },
   {
@@ -1916,7 +1916,7 @@
     "atk": 900,
     "def": 1200,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Increase this card's ATK by 100 points for every Plant-Type monster that is face-up on the field."
   },
   {
@@ -2204,7 +2204,7 @@
     "atk": 800,
     "def": 1300,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Ofereça 1 monstro no seu Campo como Tributo para aumentar o ATK deste monstro em 700 pontos até ao final do turno."
   },
   {
@@ -2316,7 +2316,7 @@
     "atk": 600,
     "def": 1500,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Esta árvore anciã utiliza-se do seu vasto conhecimento para evitar os danos de ataques de seus inimigos.''\n"
   },
   {
@@ -2332,7 +2332,7 @@
     "atk": 500,
     "def": 1600,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este jovem rei das florestas vive num mundo verde cheio de árvores e vida selvagem."
   },
   {
@@ -2380,7 +2380,7 @@
     "atk": 800,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Enquanto o rei está ausente, esta rainha protege seu trono com uma defesa vigorosa."
   },
   {
@@ -2396,7 +2396,7 @@
     "atk": 1500,
     "def": 1000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Nada pode parar o ataque enlouquecido desta poderosa criatura."
   },
   {
@@ -2412,7 +2412,7 @@
     "atk": 1200,
     "def": 900,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Mestre do Yin e Yang, este feiticeiro manipula um delicado equilíbrio de magicas e contra mágicas.\n"
   },
   {
@@ -2428,7 +2428,7 @@
     "atk": 600,
     "def": 1400,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Se este card estiver sendo atacado por um monstro de LUZ, sua DEF é diminuída pela metade, apenas durante o cálculo de dano."
   },
   {
@@ -2476,7 +2476,7 @@
     "atk": 1200,
     "def": 900,
     "level": 3,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"Armaill\" + \"Dragão Escudo de Um Só Olho\""
   },
   {
@@ -2492,7 +2492,7 @@
     "atk": 1200,
     "def": 900,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "''Uma moça que usa o som para a sua vantagem, ela empunha uma foice, que é a forma de uma nota musical.''\n"
   },
   {
@@ -2508,7 +2508,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a um monstro Guerreiro. Ele ganha 300 de ATK/DEF."
   },
   {
@@ -2524,7 +2524,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro do Tipo Demônio, equipado com este card, aumenta o seu ATK e DEF em 300 pontos."
   },
   {
@@ -2540,7 +2540,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a um monstro Inseto. Ele ganha 300 de ATK/DEF."
   },
   {
@@ -2588,7 +2588,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "O monstro equipado ganha 500 de ATK. Quando este card for enviado do campo para o Cemitério: cause 500 de dano ao seu oponente."
   },
   {
@@ -2604,7 +2604,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "O monstro equipado ganha 800 de DEF. Quando esta carta é enviada do campo ao Cemitério, você pode pagar 500 LPs para retornar esta carta para o topo do seu Deck.\n"
   },
   {
@@ -2620,7 +2620,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro do Tipo Dragão equipado com este card aumenta o seu ATK e DEF em 300 pontos."
   },
   {
@@ -2636,7 +2636,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a \"Lady Harpia\" ou \"Irmãs de Lady Harpia\". Ele ganha 500 de ATK."
   },
   {
@@ -2652,7 +2652,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a um monstro do Tipo Besta-Guerreira. Ele ganha 300 de ATK e DEF."
   },
   {
@@ -2668,7 +2668,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "O monstro equipado ganha 700 de ATK. Quando este card for enviado do campo para o Cemitério: você pode pagar 500 PV; coloque este card no topo do seu Deck."
   },
   {
@@ -2684,7 +2684,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro do Tipo Mago equipado com este card aumenta o seu ATK e DEF em 300 pontos."
   },
   {
@@ -2700,7 +2700,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a um monstro Máquina. Ele ganha 300 de ATK/DEF."
   },
   {
@@ -2716,7 +2716,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro do Tipo Besta Alada equipado com este card aumenta o seu ATK e DEF em 300 pontos."
   },
   {
@@ -2732,7 +2732,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Enquanto este card permanece no Campo com a face para cima, todos os monstros do Tipo Dragão no Campo, mudam para Posição de Defesa."
   },
   {
@@ -2812,7 +2812,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Destrua todos os monstros no campo."
   },
   {
@@ -2828,7 +2828,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Você ganha 800 LPs.\n"
   },
   {
@@ -2844,7 +2844,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Inflija 600 pontos de dano aos Life Points do seu adversário."
   },
   {
@@ -2860,7 +2860,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Inflija 1000 pontos de dano aos Life Points do seu adversário e 500 pontos de dano aos seus Life Points."
   },
   {
@@ -2876,7 +2876,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Depois da ativação deste card, ele permanece no campo, mas você deve destruí-lo durante a Fase Final do 3º turno do seu oponente. Quando este card for ativado: se seu oponente controlar um monstro com a face para baixo, vire com a face para cima todos os monstros que ele controla. Enquanto este card estiver com a face para cima no campo, os monstros do seu oponente não podem declarar um ataque."
   },
   {
@@ -2892,7 +2892,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "Ative este card ao escolher 1 monstro que seu oponente controla; ele não pode atacar ou mudar sua posição de batalha. Quando esse monstro for destruído, destrua este card."
   },
   {
@@ -2908,7 +2908,7 @@
     "atk": 1300,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "A treasure box containing a monster that attacks any unwary bandit."
   },
   {
@@ -2924,7 +2924,7 @@
     "atk": 1400,
     "def": 1400,
     "level": 4,
-    "rarity": "Comum",
+    "rarity": "Ultra Rara",
     "desc": "A lady warrior armed with sword and shield, she floats lightly and stings sharply."
   },
   {
@@ -2956,7 +2956,7 @@
     "atk": 1100,
     "def": 800,
     "level": 3,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "A pair of friendly skeletons, lean and fat, that travel with extreme difficulty."
   },
   {
@@ -2972,7 +2972,7 @@
     "atk": 2800,
     "def": 2300,
     "level": 8,
-    "rarity": "Ultra Rara",
+    "rarity": "Secreta Rara",
     "desc": "Esta carta só pode ser convocada por ritual com a carta de mágica de ritual, \"Zera Ritual\".\n"
   },
   {
@@ -3004,7 +3004,7 @@
     "atk": 0,
     "def": 3000,
     "level": 5,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Dizem que esse escudo famoso pertencia a um antigo Faraó egípcio. As lendas dizem que seu poder é capaz de bloquear qualquer ataque."
   },
   {
@@ -3020,7 +3020,7 @@
     "atk": 1400,
     "def": 1000,
     "level": 4,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "''Esse monstro alado é conhecido por levar felicidade a todos.''\n"
   },
   {
@@ -3036,7 +3036,7 @@
     "atk": 3000,
     "def": 2500,
     "level": 8,
-    "rarity": "Secreta Rara",
+    "rarity": "Rara",
     "desc": "Você pode Invocar este card por Invocação-Ritual com \"Ritual do Lustro Negro\"."
   },
   {
@@ -3052,7 +3052,7 @@
     "atk": 2100,
     "def": 1800,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Você pode Invocar este card por Invocação-Ritual com \"Ritual do Espelho Bestial\".\n"
   },
   {
@@ -3068,7 +3068,7 @@
     "atk": 0,
     "def": 3000,
     "level": 5,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Estas paredes formam um labirinto sem saída para os inimigos."
   },
   {
@@ -3100,7 +3100,7 @@
     "atk": 1600,
     "def": 3000,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Não pode ser Invocado por Invocação-Normal/Baixado. Primeiro deve ser Invocado por Invocação-Especial com \"Labirinto Mágico\"."
   },
   {
@@ -3116,7 +3116,7 @@
     "atk": 2600,
     "def": 2200,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Durante o cálculo de dano do turno do seu oponente, se este card estiver sendo atacado: você pode escolher o monstro atacante; o ATK do alvo se torna 0 apenas durante o cálculo de dano (este é um Efeito Rápido). Este efeito só pode ser usado uma vez enquanto este card estiver com a face para cima no campo."
   },
   {
@@ -3132,7 +3132,7 @@
     "atk": 2400,
     "def": 2200,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Durante o cálculo de dano do turno do seu oponente, se este card estiver sendo atacado: você pode escolher o monstro atacante; o ATK do alvo se torna 0 apenas durante o cálculo de dano (este é um Efeito Rápido). Este efeito só pode ser usado uma vez enquanto este card estiver com a face para cima no campo."
   },
   {
@@ -3148,7 +3148,7 @@
     "atk": 2500,
     "def": 2400,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Durante o cálculo de dano do turno do seu oponente, se este card estiver sendo atacado: você pode escolher o monstro atacante; o ATK do alvo se torna 0 apenas durante o cálculo de dano (este é um Efeito Rápido). Este efeito só pode ser usado uma vez enquanto este card estiver com a face para cima no campo."
   },
   {
@@ -3180,7 +3180,7 @@
     "atk": 1800,
     "def": 1600,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um mestre de monstros que exerce controle sobre várias criaturas."
   },
   {
@@ -3196,7 +3196,7 @@
     "atk": 1600,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um gárgula melhorado pelos poderes das trevas. Garras bem afiadas o tornam um forte adversário."
   },
   {
@@ -3212,7 +3212,7 @@
     "atk": 2000,
     "def": 1600,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro formado pelas almas vingativas daqueles que pereceram em batalha."
   },
   {
@@ -3228,7 +3228,7 @@
     "atk": 1800,
     "def": 1000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um gênio da lâmpada que está sempre à disposição do seu mestre."
   },
   {
@@ -3244,7 +3244,7 @@
     "atk": 2300,
     "def": 2000,
     "level": 7,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Palhaço Grosseiro\" + \"Palhaço dos Sonhos\""
   },
   {
@@ -3260,7 +3260,7 @@
     "atk": 400,
     "def": 300,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro pode atacar diretamente os Life Points do seu adversário."
   },
   {
@@ -3276,7 +3276,7 @@
     "atk": 1850,
     "def": 1500,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Guardião do Labirinto\" + \"Protetora do Trono\""
   },
   {
@@ -3292,7 +3292,7 @@
     "atk": 250,
     "def": 200,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "A monster attacked by this card will be destroyed during the End Phase of the 5th turn after the attack."
   },
   {
@@ -3308,7 +3308,7 @@
     "atk": 1550,
     "def": 1650,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Com uma aparência assustadora, esta criatura usa o seu grande olho e orelhas para acompanhar qualquer movimento."
   },
   {
@@ -3324,7 +3324,7 @@
     "atk": 300,
     "def": 250,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro pode atacar diretamente os Life Points do seu adversário."
   },
   {
@@ -3340,7 +3340,7 @@
     "atk": 250,
     "def": 250,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Se este card atacou um monstro do oponente, depois do cálculo de dano: destrua esse monstro durante a 5ª Fase Final depois do ataque."
   },
   {
@@ -3356,7 +3356,7 @@
     "atk": 2150,
     "def": 1950,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "''Um boi demônio restaurado pelas artes negras, este monstro aparece de um jarro.''\n"
   },
   {
@@ -3388,7 +3388,7 @@
     "atk": 2000,
     "def": 2300,
     "level": 7,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "''Um dragão formado por pedras enormes que também são usados para atacar o inimigo.''\n"
   },
   {
@@ -3404,7 +3404,7 @@
     "atk": 300,
     "def": 400,
     "level": 1,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "VIRE: Escolha 1 Magia no seu Cemitério; adicione o alvo à sua mão."
   },
   {
@@ -3420,7 +3420,7 @@
     "atk": 950,
     "def": 700,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Uma vez por turno: Você pode jogar uma moeda e chamar Heads ou Tails. Se você chamar corretamente, dobre o ATK desta carta durante este turno. Se você chamar errado, reduza pela metade seu ATK durante este turno.\n"
   },
   {
@@ -3532,7 +3532,7 @@
     "atk": 1900,
     "def": 1600,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Habitante das Profundezas\" + \"Tongyo\""
   },
   {
@@ -3548,7 +3548,7 @@
     "atk": 1650,
     "def": 1700,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Esta é uma criatura marinha cuja ira outros monstros temem enfrentar."
   },
   {
@@ -3564,7 +3564,7 @@
     "atk": 1800,
     "def": 800,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um raro peixe arco-íris que nunca foi apanhado por homens mortais."
   },
   {
@@ -3612,7 +3612,7 @@
     "atk": 1800,
     "def": 800,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "Uma cobra que vive no mar e ataca os inimigos com suas presas afiadas."
   },
   {
@@ -3628,7 +3628,7 @@
     "atk": 1250,
     "def": 2100,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "''Uma tartaruga enorme que existe há mais de 30.000 anos.''\n"
   },
   {
@@ -3660,7 +3660,7 @@
     "atk": 2000,
     "def": 2200,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Por quase um milênio, este golem serviu como guardião de um antigo tesouro."
   },
   {
@@ -3676,7 +3676,7 @@
     "atk": 1500,
     "def": 1000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um golem com uma poderosa mão direita e que a usa para esmagar as suas vítimas."
   },
   {
@@ -3772,7 +3772,7 @@
     "atk": 2200,
     "def": 1800,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Senhor da Lampada\" + \"Invasor de Outra Dimenção\""
   },
   {
@@ -3788,7 +3788,7 @@
     "atk": 2100,
     "def": 1600,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "''Um monstro que se alimenta de oxigênio, sufocando qualquer um que ficar perto dele.''\n"
   },
   {
@@ -3836,7 +3836,7 @@
     "atk": 400,
     "def": 500,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro pode atacar diretamente os Life Points do seu adversário."
   },
   {
@@ -3868,7 +3868,7 @@
     "atk": 750,
     "def": 700,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "FLIP: You can pay 2000 Life Points to inflict 1000 damage to your opponent."
   },
   {
@@ -3900,7 +3900,7 @@
     "atk": 1550,
     "def": 1400,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "Este card ganha 500 de ATK para cada Card de Equipamento equipado a este card."
   },
   {
@@ -3932,7 +3932,7 @@
     "atk": 1750,
     "def": 1500,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Bruxa da Floresta Negra\" + \"Lady da Fé\""
   },
   {
@@ -3948,7 +3948,7 @@
     "atk": 900,
     "def": 1700,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Quando este card é mudado da Posição de Ataque para a Posição de Defesa, você pode devolver qualquer número de cards da sua mão para o fundo do seu Deck na ordem que você desejar."
   },
   {
@@ -3964,7 +3964,7 @@
     "atk": 1550,
     "def": 1300,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um estranho demônio com longos braços e garras afiadas como lâminas."
   },
   {
@@ -4028,7 +4028,7 @@
     "atk": 1600,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um peixe voador que ataca com sua cabeça pontiaguda."
   },
   {
@@ -4108,7 +4108,7 @@
     "atk": 1300,
     "def": 1600,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Ele aparece do sub-solo e ataca com longos tentáculos em forma de serpentes."
   },
   {
@@ -4124,7 +4124,7 @@
     "atk": 1450,
     "def": 2200,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "''A stone turtle that is nearly indestructible.''"
   },
   {
@@ -4140,7 +4140,7 @@
     "atk": 1600,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Uma lula que prospera em chamas e calor.''\n"
   },
   {
@@ -4156,7 +4156,7 @@
     "atk": 1900,
     "def": 1700,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "An unusual turtle that not only swims at tremendous speeds, but can also sail across the skies."
   },
   {
@@ -4172,7 +4172,7 @@
     "atk": 1800,
     "def": 1000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Quando este card inflige dano de batalha ao seu adversário, o seu adversário compra 2 cards do seu próprio Deck."
   },
   {
@@ -4220,7 +4220,7 @@
     "atk": 1750,
     "def": 1900,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um demônio que leva uma foice e dispara raios devastadores dos seus olhos."
   },
   {
@@ -4252,7 +4252,7 @@
     "atk": 2100,
     "def": 1700,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Soldado de Pedra Gigante\" + \"Elfo Ancião\""
   },
   {
@@ -4268,7 +4268,7 @@
     "atk": 1900,
     "def": 900,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Secreta Rara",
     "desc": "Elfos gêmeos que alternam os seus ataques."
   },
   {
@@ -4300,7 +4300,7 @@
     "atk": 900,
     "def": 400,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Vire: Compre 1 card."
   },
   {
@@ -4316,7 +4316,7 @@
     "atk": 1400,
     "def": 1600,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um peixe lança-mísseis protegido por espinhos letais."
   },
   {
@@ -4348,7 +4348,7 @@
     "atk": 1700,
     "def": 1900,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "\"Cabelos de Cobras\" + \"Dragão de Fogo da Terra Negra\""
   },
   {
@@ -4380,7 +4380,7 @@
     "atk": 350,
     "def": 300,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Quando o controle desta carta virada para cima no campo é passado para outro jogador, você ganha 3000 LPs. Esse efeito somente pode ser utilizado uma vez enquanto esta carta permanecer virada para cima no campo.\n"
   },
   {
@@ -4428,7 +4428,7 @@
     "atk": 1250,
     "def": 800,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Enquanto este card estiver no Campo com a face para cima, o controlador deste monstro perde 300 Life Points durante cada uma das suas Standby Phases. O controle deste card passa para o seu adversário se você pagar 500 Life Points na sua End Phase."
   },
   {
@@ -4444,7 +4444,7 @@
     "atk": 1550,
     "def": 1800,
     "level": 5,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Ganha 500 de ATK para cada \"Guarda de Batalha do Pântano\" que você controla."
   },
   {
@@ -4508,7 +4508,7 @@
     "atk": 2200,
     "def": 1800,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "\"Cabelos de Cobras\" + \"Dragão Zumbi\""
   },
   {
@@ -4524,7 +4524,7 @@
     "atk": 2100,
     "def": 1300,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Kamen do Mar\" + \"Gosma Horripilante\" + \"Amazona dos Mares\""
   },
   {
@@ -4556,7 +4556,7 @@
     "atk": 2100,
     "def": 1700,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Sósia da Rainha\" + \"Hibikime\""
   },
   {
@@ -4620,7 +4620,7 @@
     "atk": 1800,
     "def": 1700,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Uma criatura popular da mitologia que profere ataques fatais com uma lança afiada.''\n"
   },
   {
@@ -4636,7 +4636,7 @@
     "atk": 950,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "VIRE: Destrua todas as \"Espadas da Luz Reveladora\" viradas para cima de seu no campo. Se \"Espadas da Luz Reveladora\" for destruída, você pode conduzir sua Battle Phase duas vezes neste turno (ou no seu próximo turno, se ativado durante o turno de seu oponente).\n"
   },
   {
@@ -4668,7 +4668,7 @@
     "atk": 650,
     "def": 900,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "FLIP: Target 2 Set Spell/Trap Cards on the field; destroy those targets."
   },
   {
@@ -4700,7 +4700,7 @@
     "atk": 700,
     "def": 600,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Ultra Rara",
     "desc": "VIRE: Os dois duelistas descartam tantos cards quanto possível de suas mãos e, depois, cada duelista compra 5 cards."
   },
   {
@@ -4732,7 +4732,7 @@
     "atk": 1400,
     "def": 1800,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Uma tartaruga de casco carmesim que se alimenta de chamas.''\n"
   },
   {
@@ -4748,7 +4748,7 @@
     "atk": 2000,
     "def": 1800,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "\"Diabrete Selvagem\" + \"Serpentyashi\""
   },
   {
@@ -4764,7 +4764,7 @@
     "atk": 1600,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro com um apetite pesado que nunca foi satisfeito.\n"
   },
   {
@@ -4780,7 +4780,7 @@
     "atk": 1550,
     "def": 800,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Esse monstro pode chamar correntezas de chuvas poderosas.''\n"
   },
   {
@@ -4796,7 +4796,7 @@
     "atk": 1050,
     "def": 1200,
     "level": 4,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "This fiend brings out the worst in everyone."
   },
   {
@@ -4828,7 +4828,7 @@
     "atk": 750,
     "def": 500,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "VIRE: Você pode escolher até 2 monstros no campo; devolva os alvos para a mão."
   },
   {
@@ -4940,7 +4940,7 @@
     "atk": 1100,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "If this card is Normal or Flip Summoned, its original ATK and DEF are halved until the End Phase of your next turn. After that, the original ATK and DEF are doubled."
   },
   {
@@ -4956,7 +4956,7 @@
     "atk": 1700,
     "def": 1600,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Mago da Água\" + \"Behegon\""
   },
   {
@@ -4972,7 +4972,7 @@
     "atk": 1900,
     "def": 1700,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"Dama Sônica\" + \"Bela Caçadora-de-Cabeças\"\n"
   },
   {
@@ -5020,7 +5020,7 @@
     "atk": 1650,
     "def": 1300,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma indigna maga guerreira perita em mágicas letais."
   },
   {
@@ -5036,7 +5036,7 @@
     "atk": 1600,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''This monster blasts enemies with unexpected bursts of wind.''"
   },
   {
@@ -5068,7 +5068,7 @@
     "atk": 1650,
     "def": 1300,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um guerreiro meio peixe, muito ágil e conhecido pelos seus ataques implacáveis."
   },
   {
@@ -5084,7 +5084,7 @@
     "atk": 1600,
     "def": 1100,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Esta fada protege uma fonte de qualquer um que procure sujar suas águas.''\n"
   },
   {
@@ -5116,7 +5116,7 @@
     "atk": 550,
     "def": 500,
     "level": 2,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Enquanto este card permanecer no Campo com a face para a cima, aumente o ATK de todos os monstros das TREVAS em 500 pontos e diminua o ATK de todos os monstros da LUZ em 400 pontos."
   },
   {
@@ -5132,7 +5132,7 @@
     "atk": 1500,
     "def": 1300,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Uma feiticeira abençoada pela luz lunar com poderes muito além da compreensão mortal.''\n"
   },
   {
@@ -5148,7 +5148,7 @@
     "atk": 1600,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Uma criatura formada por pedras gigantes''\n"
   },
   {
@@ -5196,7 +5196,7 @@
     "atk": 350,
     "def": 300,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro pode atacar diretamente os Life Points do seu adversário."
   },
   {
@@ -5212,7 +5212,7 @@
     "atk": 1500,
     "def": 1800,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um guardião das florestas. Acredita-se que esta árvore sólida é imortal."
   },
   {
@@ -5228,7 +5228,7 @@
     "atk": 1800,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Rainha da Floresta de Esmeraldas e esposa do Rei Espírito, ela vive rodeada por folhas de um vermelho vívido.''\n"
   },
   {
@@ -5244,7 +5244,7 @@
     "atk": 1850,
     "def": 1300,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Ground Attacker Bugroth\" + \"Defender of the Sea\""
   },
   {
@@ -5260,7 +5260,7 @@
     "atk": 1350,
     "def": 1700,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "VIRAR: Selecione 1 monstro no campo de seu oponente e troque o controle dele com esse card. Esse efeito não pode ser ativado durante a Fase de Batalha.\n"
   },
   {
@@ -5292,7 +5292,7 @@
     "atk": 1500,
     "def": 900,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este anfíbio tem um ataque forte, mas deixa muito a desejar quanto às suas defesas."
   },
   {
@@ -5324,7 +5324,7 @@
     "atk": 1650,
     "def": 1600,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Ataca dos céus com uma cauda similar a um chicote."
   },
   {
@@ -5340,7 +5340,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Ative 1 ou os dois efeitos abaixo (simultaneamente).\n●Quando um monstro do oponente declarar um ataque: escolha o monstro atacante; mude o alvo para a Posição de Defesa.\n●Escolha 1 monstro com a face para cima que você controla; equipe este card no alvo. Ele ganha 500 de ATK."
   },
   {
@@ -5356,7 +5356,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Destrua todos os monstros Guerreiro no campo."
   },
   {
@@ -5372,7 +5372,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Aumenta o ATK e a DEF de um monstro Fada em 500 pontos."
   },
   {
@@ -5404,7 +5404,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Ritual supremo que reúne Sanga, Suijin e Kazejin no Guardião do Portão."
   },
   {
@@ -5420,7 +5420,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "Ative este card ao escolher 1 monstro com a face para cima que seu oponente controla; ele perde 700 de ATK e, além disso, ele não pode atacar ou mudar sua posição de batalha. Quando ele deixar o campo, destrua este card."
   },
   {
@@ -5436,7 +5436,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "Este card é usado para a Invocação-Ritual de \"Soldado do Lustro Negro\". Você também deve oferecer como Tributo monstros da sua mão ou do campo cuja soma dos Níveis seja igual a 8 ou mais."
   },
   {
@@ -5452,7 +5452,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Ritual lendário capaz de invocar o Dragão Definitivo de Olhos Azuis."
   },
   {
@@ -5468,7 +5468,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Se o DEF de um monstro chamado por seu oponente (excluindo Invocação Especial) é de 500 pontos ou menos, o monstro é destruído.\n"
   },
   {
@@ -5484,7 +5484,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Quando o oponente invoca ou ataca com um monstro de 1500 ou menos de ATK, destrua-o."
   },
   {
@@ -5500,7 +5500,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Secreta Rara",
     "desc": "Escolha 1 monstro em Posição de Defesa com a face para baixo no campo; vire-o com a face para cima e, depois, destrua-o se sua DEF for 2000 ou menos, ou coloque-o com a face para baixo se sua DEF for mais de 2000."
   },
   {
@@ -5516,7 +5516,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Quando um monstro de nível 2 ou inferior é Flip Summoned, destrua-o. Seus efeitos não são ativados naquele momento.\n"
   },
   {
@@ -5532,7 +5532,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Até a Fase Final, todos os efeitos de adicionar ou subtrair ATK ou DEF são invertidos. (Adições agora subtraem e subtrações agora adicionam. Multiplicações e divisões, incluindo efeitos de dobrar ou diminuir pela metade, não são afetados.)"
   },
   {
@@ -5548,7 +5548,7 @@
     "atk": 1950,
     "def": 1850,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Este cartão só pode ser convocado por ritual com o cartão mágica de ritual, \"Commencement Dance\". Você também deve oferecer um monstro como tributo cujo nível seja igual ou superior a 6 de campo ou da sua mão.\n"
   },
   {
@@ -5564,7 +5564,7 @@
     "atk": 2000,
     "def": 1850,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Este carta só pode ser invocada por ritual com o a carta mágica de ritual, \"Hamburger Recipe\". Você também deve oferecer com tributo um monstros cujo total Level seja igual ou superior a 6 do campo ou da sua mão.\n"
   },
   {
@@ -5596,7 +5596,7 @@
     "atk": 2050,
     "def": 2500,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Este monstro de ritual só podem ser convocados com o cartão de magia ritual, \"Novox's Prayer\". Você também deve oferecer monstros cujo nível total seja igual ou superior a 7 como um tributo a partir do campo ou da sua mão.\n"
   },
   {
@@ -5612,7 +5612,7 @@
     "atk": 2650,
     "def": 2250,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "\"Sabedoria Corrompida\" + \"Cérebro Ancião\""
   },
   {
@@ -5628,7 +5628,7 @@
     "atk": 2900,
     "def": 2450,
     "level": 8,
-    "rarity": "Secreta Rara",
+    "rarity": "Ultra Rara",
     "desc": "Rainha das galáxias e patrona das estrelas."
   },
   {
@@ -5644,7 +5644,7 @@
     "atk": 2450,
     "def": 2000,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Você pode Invocar este card por Invocação-Ritual com \"Ressurreição de Chakra\"."
   },
   {
@@ -5660,7 +5660,7 @@
     "atk": 2550,
     "def": 2500,
     "level": 8,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Este monstro só pode ser invocado por ritual com a carta mágica de ritual, \"Turtle Oath\". Você também deve oferecer monstros cujo total Level em estrelas igual ou superior a 8 como um tributo a partir do campo ou a sua mão.\n"
   },
   {
@@ -5676,7 +5676,7 @@
     "atk": 2000,
     "def": 2350,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Uma marionete sinistra controlada por forças psíquicas sombrias."
   },
   {
@@ -5692,7 +5692,7 @@
     "atk": 2550,
     "def": 2150,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Este carta só pode ser invocada por ritual com a carta mágica de ritual, \"Garma Sword Oath\".\n"
   },
   {
@@ -5724,7 +5724,7 @@
     "atk": 1900,
     "def": 1850,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Este monstro só pode ser invocado por ritual com o Carta Mágica de Ritual, \"Revival of Dokurorider\". Você também deve oferecer monstros cujo total Level em estrelas igualdade de 6 ou mais como um tributo de seu campo ou a sua mão.\n"
   },
   {
@@ -5740,7 +5740,7 @@
     "atk": 2000,
     "def": 1800,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Uma máscara mística que concentra o poder absoluto da luz e das trevas."
   },
   {
@@ -5756,7 +5756,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Este card é usado para a Invocação-Ritual de \"Mago do Caos das Trevas\". Você também deve oferecer como Tributo monstros da sua mão ou do campo cuja soma dos Níveis seja igual a 8 ou mais."
   },
   {
@@ -5772,7 +5772,7 @@
     "atk": 2800,
     "def": 2600,
     "level": 8,
-    "rarity": "Secreta Rara",
+    "rarity": "Comum",
     "desc": "Você pode Invocar este card por Invocação-Ritual com \"Ritual de Magia Negra\"."
   },
   {
@@ -5820,7 +5820,7 @@
     "atk": 1200,
     "def": 700,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Muito mais que um filhote, este dragão é dotado de poderes ainda não revelados."
   },
   {
@@ -5836,7 +5836,7 @@
     "atk": 1400,
     "def": 1200,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Um dragão normalmente encontrado protegendo fortalezas das montanhas. O seu ataque característico é um mergulho arrebatador vindo do céu."
   },
   {
@@ -5868,7 +5868,7 @@
     "atk": 1500,
     "def": 800,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Um dragão que vive nas profundezas da escuridão. A sua grande vulnerabilidade é a sua fraca visão."
   },
   {
@@ -5884,7 +5884,7 @@
     "atk": 1750,
     "def": 2030,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este gigante Jurássico tem a espinha coberta de lâminas similares a espadas e uma cauda capaz de esmagar crâneos."
   },
   {
@@ -5916,7 +5916,7 @@
     "atk": 1800,
     "def": 1300,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um touro monstruoso muitas vezes encontrado na floresta, ele ataca os monstros inimigos com o seu par de chifres mortíferos."
   },
   {
@@ -5932,7 +5932,7 @@
     "atk": 1400,
     "def": 700,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este card é devolvido para a sua mão no final do seu turno."
   },
   {
@@ -5964,7 +5964,7 @@
     "atk": 1700,
     "def": 1000,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Um monstro com tremendo poder que destrói seus inimigos com um único golpe do seu machado."
   },
   {
@@ -5980,7 +5980,7 @@
     "atk": 1200,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "O que falta a esta criatura em tamanho, ela compensa em defesa quando combate na pradaria."
   },
   {
@@ -6012,7 +6012,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um dragão malígno que cospe fogo. As suas chamas maléficas corrompem as almas de suas vítimas."
   },
   {
@@ -6028,7 +6028,7 @@
     "atk": 1600,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro poderoso cujas duas cabeças atacam como uma só."
   },
   {
@@ -6044,7 +6044,7 @@
     "atk": 2600,
     "def": 2100,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Secreta Rara",
     "desc": "\"Gaia, o Cavaleiro Impetuoso\" + \"Maldição do Dragão\""
   },
   {
@@ -6060,7 +6060,7 @@
     "atk": 2000,
     "def": 1500,
     "level": 5,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Um dragão perverso que se apoia nas forças das trevas para executar um poderoso ataque."
   },
   {
@@ -6076,7 +6076,7 @@
     "atk": 200,
     "def": 1800,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "VIRE: Destrói \"Jarro de Captura de Dragões\", e todos os monstros do Tipo Dragão com a face para cima mudam para a Posição de Ataque."
   },
   {
@@ -6108,7 +6108,7 @@
     "atk": 1200,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "A grossa couraça desse monstro desvia a maioria dos ataques."
   },
   {
@@ -6124,7 +6124,7 @@
     "atk": 1200,
     "def": 600,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "''Apesar de um defensor pobre, os chifre afiado deste monstro lhe dá uma vantagem ao atacar.''\n"
   },
   {
@@ -6140,7 +6140,7 @@
     "atk": 1200,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma formiga gigante que vive na floresta e é muito poderosa tanto atacando quanto defendendo."
   },
   {
@@ -6172,7 +6172,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Um lagarto com uma couraça muito resistente e uma mordida feroz."
   },
   {
@@ -6188,7 +6188,7 @@
     "atk": 1500,
     "def": 2000,
     "level": 5,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Um grande besouro com uma carapaça dura e um chifre perigoso."
   },
   {
@@ -6220,7 +6220,7 @@
     "atk": 1200,
     "def": 1400,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "''Uma barata, grande esférica que ataca os seus inimigos rolando sobre eles.''\n"
   },
   {
@@ -6236,7 +6236,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Uma pulga enorme que se alimenta de sangue do seus inimigos.''\n"
   },
   {
@@ -6252,7 +6252,7 @@
     "atk": 500,
     "def": 400,
     "level": 2,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Este monstro não pode ser Invocado a não ser por Invocação-Especial oferecendo \"Pequeno Moth\" como Tributo no seu 2º turno depois do turno em que \"Pequeno Moth\" foi equipado com \"Casulo de Evolução\"."
   },
   {
@@ -6268,7 +6268,7 @@
     "atk": 2600,
     "def": 2500,
     "level": 8,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Este card não pode ser invocado por Invocação-Normal ou Baixado. Este card só pode ser Invocado por Invocação-Especial oferecendo \"Pequeno Moth\" como Tributo no seu 4º turno depois do turno em que \"Pequeno Moth\" foi equipado com \"Casulo de Evolução\"."
   },
   {
@@ -6316,7 +6316,7 @@
     "atk": 1300,
     "def": 1400,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Este animal alado com forma humana, embora agrade aos olhos, é absolutamente letal em batalha."
   },
   {
@@ -6332,7 +6332,7 @@
     "atk": 1950,
     "def": 2100,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Não pode ser Invocado por Invocação-Normal/Baixado. Primeiro deve ser Invocado por Invocação-Especial com \"Egotista Elegante\"."
   },
   {
@@ -6348,7 +6348,7 @@
     "atk": 1300,
     "def": 1100,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Uma besta guerreira veloz e poderosa que brande um machado."
   },
   {
@@ -6396,7 +6396,7 @@
     "atk": 1800,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma besta guerreiro com cabeça de dragão que brande um machado."
   },
   {
@@ -6412,7 +6412,7 @@
     "atk": 2400,
     "def": 2000,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Secreta Rara",
     "desc": "\"Mago do Tempo\" + \"Dragão Filhote\""
   },
   {
@@ -6428,7 +6428,7 @@
     "atk": 0,
     "def": 2000,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "Você pode escolher 1 \"Pequeno Moth\" que você controla; equipe este card da sua mão no alvo. Enquanto estiver equipado por este efeito, o ATK/DEF originais desse \"Pequeno Moth\" se tornam o ATK/DEF de \"Casulo de Evolução\"."
   },
   {
@@ -6444,7 +6444,7 @@
     "atk": 1800,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este dragão marinho, conhecido como Rei do Oceano, ataca seus inimigos com enormes maremotos."
   },
   {
@@ -6492,7 +6492,7 @@
     "atk": 1700,
     "def": 1150,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "Um monstro de tremenda força e agilidade que brande seu machado."
   },
   {
@@ -6524,7 +6524,7 @@
     "atk": 1500,
     "def": 800,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Rápido como o vento, este dinossauro dilacera os inimigos com suas garras afiadas."
   },
   {
@@ -6540,7 +6540,7 @@
     "atk": 1600,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um dragão poderoso com dentes capazes de transformar quase tudo em pó."
   },
   {
@@ -6572,7 +6572,7 @@
     "atk": 1300,
     "def": 1550,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Sendo metade homem, metade cavalo, este monstro é conhecido por sua enorme velocidade."
   },
   {
@@ -6588,7 +6588,7 @@
     "atk": 2000,
     "def": 1700,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "\"Touro Guerreiro\" + \"Centauro Místico\""
   },
   {
@@ -6604,7 +6604,7 @@
     "atk": 1600,
     "def": 1400,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este dragão enfraquecido já não pode voar, mas ainda é uma força letal a ser reconhecida."
   },
   {
@@ -6620,7 +6620,7 @@
     "atk": 700,
     "def": 1000,
     "level": 3,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "Um guerreiro que luta com as mãos nuas!!!"
   },
   {
@@ -6748,7 +6748,7 @@
     "atk": 700,
     "def": 1700,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Um animal feroz que dorme o dia todo.As vezes é melhor deixa-lo dormindo.''\n"
   },
   {
@@ -6796,7 +6796,7 @@
     "atk": 1700,
     "def": 1400,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma máquina destruidora descoberta nas Ruínas dos Antigos."
   },
   {
@@ -6812,7 +6812,7 @@
     "atk": 1500,
     "def": 1100,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Esse pássaro de rabo cumprido cega seus inimigos com uma luz mística."
   },
   {
@@ -6844,7 +6844,7 @@
     "atk": 1100,
     "def": 800,
     "level": 3,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"Monstro Ovo\" + \"Alma Hinotama\""
   },
   {
@@ -7100,7 +7100,7 @@
     "atk": 1500,
     "def": 1250,
     "level": 4,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"Relva-Fogo\" + \"Pequeno Dragão\""
   },
   {
@@ -7292,7 +7292,7 @@
     "atk": 900,
     "def": 700,
     "level": 3,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"Pequeno Anjo\" + \"Ovelha Mística nº 2\""
   },
   {
@@ -7420,7 +7420,7 @@
     "atk": 600,
     "def": 500,
     "level": 2,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "Um monstro que fere seus inimigos com seu bico enorme e estridentes lamentos.\n"
   },
   {
@@ -7516,7 +7516,7 @@
     "atk": 3200,
     "def": 2500,
     "level": 9,
-    "rarity": "Secreta Rara",
+    "rarity": "Ultra Rara",
     "desc": "\"Caveira Invocada\" + \"Dragão Negro de Olhos Vermelhos\"\n\n(Este card deve ser sempre considerado como um card \"Arquidemônio\".)"
   },
   {
@@ -7708,7 +7708,7 @@
     "atk": 1100,
     "def": 900,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "A pussycat-fairy. Contrary to her lovely beauty, she claws on her enemies."
   },
   {
@@ -7740,7 +7740,7 @@
     "atk": 500,
     "def": 2000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Esta criatura é protegida por uma rigída camada de pêlos e é excelente ao defender-se."
   },
   {
@@ -7820,7 +7820,7 @@
     "atk": 1300,
     "def": 900,
     "level": 4,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Tyhone\" + \"Asas da Chama Perversa\""
   },
   {
@@ -7836,7 +7836,7 @@
     "atk": 1500,
     "def": 1000,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um robô de batalha terrestre que já foi usado em combates marítimos."
   },
   {
@@ -7932,7 +7932,7 @@
     "atk": 1500,
     "def": 1800,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um mecanoide indestrutível criado com o único propósito de guardar os portões."
   },
   {
@@ -8092,7 +8092,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a um monstro de TREVAS. Ele ganha 400 de ATK e perde 200 de DEF."
   },
   {
@@ -8108,7 +8108,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Ultra Rara",
     "desc": "(Este card deve ser sempre considerado como um card \"Arquidemônio\".)\nO monstro equipado ganha 1000 de ATK. Quando este card for enviado do campo para o Cemitério: você pode oferecer 1 monstro como Tributo; coloque este card no topo do seu Deck."
   },
   {
@@ -8124,7 +8124,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "Só pode ser equipado a um monstro Inseto. Ele ganha 700 de ATK."
   },
   {
@@ -8140,7 +8140,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro do Tipo Besta equipado com este card aumenta o seu ATK e DEF em 300 pontos."
   },
   {
@@ -8156,7 +8156,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro do Tipo Planta equipado com este card aumenta o seu ATK e DEF em 300 pontos."
   },
   {
@@ -8172,7 +8172,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro do Tipo Anjo equipado com este card aumenta o seu ATK e DEF em 300 pontos."
   },
   {
@@ -8204,7 +8204,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro do Tipo Trovão equipado com este card aumenta o seu ATK e DEF em 300 pontos."
   },
   {
@@ -8220,7 +8220,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Se \"Lady Harpia\" estiver no campo: Invoque por Invocação-Especial 1 \"Lady Harpia\" ou \"Irmãs de Lady Harpia\" da sua mão ou do Deck."
   },
   {
@@ -8252,7 +8252,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a um monstro Zumbi. Ele ganha 300 de ATK/DEF."
   },
   {
@@ -8268,7 +8268,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro da TERRA equipado com este card aumenta o seu ATK em 400 pontos e diminui o seu DEF em 200 pontos."
   },
   {
@@ -8284,7 +8284,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a um monstro Dinossauro. Ele ganha 300 de ATK/DEF."
   },
   {
@@ -8300,7 +8300,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Só pode ser equipado a um monstro Aqua. Ele ganha 300 de ATK/DEF."
   },
   {
@@ -8348,7 +8348,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Secreta Rara",
+    "rarity": "Super Rara",
     "desc": "Destrua todos os monstros que seu oponente controla."
   },
   {
@@ -8364,7 +8364,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Choose 1 player; that player gains 200 Life Points."
   },
   {
@@ -8396,7 +8396,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Aumente os Life Points do jogador à sua escolha em 600 pontos."
   },
   {
@@ -8412,7 +8412,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Aumente os seus Life Points em 1000 pontos."
   },
   {
@@ -8460,7 +8460,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Inflija 800 pontos de dano aos Life Points do seu adversário."
   },
   {
@@ -8476,7 +8476,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Vire todos os monstros virados para baixo no lado do campo do seu oponente para cima.\n"
   },
   {
@@ -8492,7 +8492,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "A member of a race of sea serpents that freely travels through the sea."
   },
   {
@@ -8508,7 +8508,7 @@
     "atk": 1500,
     "def": 1800,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "''Feita de metal misterioso, esse monstro é uma máquina do Juízo Final a partir da borda do universo.''\n"
   },
   {
@@ -8524,7 +8524,7 @@
     "atk": 2300,
     "def": 2100,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Secreta Rara",
     "desc": "Você pode Invocar este card por Invocação-Ritual com \"Ritual do Leão-de-Guerra\"."
   },
   {
@@ -8540,7 +8540,7 @@
     "atk": 1600,
     "def": 1800,
     "level": 5,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "''Este monstro tem três cabeças cuspidoras de fogo e podem formar um mar de chamas ardentes.''\n"
   },
   {
@@ -8556,7 +8556,7 @@
     "atk": 2500,
     "def": 2300,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Secreta Rara",
     "desc": "Um dragão místico que queima os indignos com suas chamas místicas."
   },
   {
@@ -8572,7 +8572,7 @@
     "atk": 2200,
     "def": 100,
     "level": 4,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Quando este card declarar um ataque: lance uma moeda e escolha cara ou coroa. Se você perder, perca metade dos seus Pontos de Vida."
   },
   {
@@ -8588,7 +8588,7 @@
     "atk": 2400,
     "def": 2400,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "\"Lobo Giga-Tech\" + \"Soldado Canhão\""
   },
   {
@@ -8604,7 +8604,7 @@
     "atk": 1800,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Escondido sob o chão de um labirinto, ele engole qualquer um que passe por cima dele."
   },
   {
@@ -8636,7 +8636,7 @@
     "atk": 800,
     "def": 1600,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro jacaré vindo diretamente dos desenhos animados."
   },
   {
@@ -8652,7 +8652,7 @@
     "atk": 1800,
     "def": 1600,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Com um machado em cada mão, este monstro causa grandes estragos."
   },
   {
@@ -8668,7 +8668,7 @@
     "atk": 2000,
     "def": 1300,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um dragão dos desenhos animados que é mais perigoso do que aparenta."
   },
   {
@@ -8684,7 +8684,7 @@
     "atk": 1100,
     "def": 1500,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Ele salta para cima, para baixo, e por toda parte! Ninguém consegue tocar esse coelhinho engraçado."
   },
   {
@@ -8700,7 +8700,7 @@
     "atk": 2000,
     "def": 2500,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Secreta Rara",
     "desc": "Ganha 300 de ATK/DEF para cada \"Lady Harpia\" no campo."
   },
   {
@@ -8716,7 +8716,7 @@
     "atk": 1750,
     "def": 2000,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma terrível máquina de tortura com uma grande lâmina em pêndulo."
   },
   {
@@ -8732,7 +8732,7 @@
     "atk": 2200,
     "def": 2500,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Uma aranha mecânica com lança-foguetes capazes de realizar disparos aleatórios."
   },
   {
@@ -8748,7 +8748,7 @@
     "atk": 2600,
     "def": 1900,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Um monstro cujo máximo potencial pode ser alcançado em conjunto com \"Metalmorfo\"."
   },
   {
@@ -8764,7 +8764,7 @@
     "atk": 3000,
     "def": 2300,
     "level": 8,
-    "rarity": "Secreta Rara",
+    "rarity": "Comum",
     "desc": "Não pode ser Invocado por Invocação-Normal/Baixado. Você primeiro deve Invocá-lo por Invocação-Especial (do seu Deck) ao oferecer como Tributo \"Zoa\" equipada com \"Metalmorfo\"."
   },
   {
@@ -8780,7 +8780,7 @@
     "atk": 250,
     "def": 300,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro que não seja do Tipo Máquina, que esteja atacando \"Escorpião de Aço\" é destruído na End Phase do 2º turno do seu adversário depois do turno do ataque."
   },
   {
@@ -8812,7 +8812,7 @@
     "atk": 300,
     "def": 350,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro pode atacar diretamente os Life Points do seu adversário."
   },
   {
@@ -8844,7 +8844,7 @@
     "atk": 1750,
     "def": 1550,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro enorme com uma juba parecida com a do Rei das Bestas."
   },
   {
@@ -8860,7 +8860,7 @@
     "atk": 1350,
     "def": 1600,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Um monstro bizarro com o torso de um cavalo e uma cauda de peixe. Ele galopa através do mar como se fosse o vento.''\n"
   },
   {
@@ -8876,7 +8876,7 @@
     "atk": 1450,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um motor letal de destruição que empunha duas lâminas afiadas."
   },
   {
@@ -8908,7 +8908,7 @@
     "atk": 2200,
     "def": 2000,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Este card ganha 100 de ATK para cada monstro do Tipo Máquina no campo."
   },
   {
@@ -8924,7 +8924,7 @@
     "atk": 1750,
     "def": 1900,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro brande um machado capaz de estremecer a terra que não pode ser bloqueado por uma espada comum."
   },
   {
@@ -8940,7 +8940,7 @@
     "atk": 1850,
     "def": 1700,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"Ogre de Aço da Gruta nº 1\" + \"Dragão Inferior\""
   },
   {
@@ -8956,7 +8956,7 @@
     "atk": 400,
     "def": 500,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "If this card attacks a DARK monster, destroy the attack target after damage calculation."
   },
   {
@@ -9036,7 +9036,7 @@
     "atk": 1850,
     "def": 800,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Ultra Rara",
     "desc": "Um caçador que persegue incansavelmente seu alvo por ordem do Rei Máquina."
   },
   {
@@ -9052,7 +9052,7 @@
     "atk": 850,
     "def": 1800,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Constructed from several components, this monster can launch them in a pincer attack."
   },
   {
@@ -9068,7 +9068,7 @@
     "atk": 800,
     "def": 900,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Ofereça este card com a face para cima como Tributo durante a sua Standby Phase, para destruir 2 monstros com a face para cima com um ATK de 1000 pontos ou menos."
   },
   {
@@ -9084,7 +9084,7 @@
     "atk": 900,
     "def": 1600,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Um gigante de ferro que aparece em uma fenda dimensional.''\n"
   },
   {
@@ -9100,7 +9100,7 @@
     "atk": 1700,
     "def": 1800,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma bola de aço massiva que arrasta tudo em seu caminho."
   },
   {
@@ -9116,7 +9116,7 @@
     "atk": 700,
     "def": 500,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Secreta Rara",
     "desc": "(Este card não é considerado como um card \"Ciber\".)\nVocê pode pagar 5000 PV; Invoque por Invocação-Especial 1 Monstro de Fusão do seu Deck Adicional em Posição de Ataque."
   },
   {
@@ -9148,7 +9148,7 @@
     "atk": 500,
     "def": 400,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro pode atacar diretamente os Life Points do seu adversário."
   },
   {
@@ -9180,7 +9180,7 @@
     "atk": 1900,
     "def": 1800,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Um dragão voador com quatro asas abrigando algumas lâminas muito perigosas.''\n"
   },
   {
@@ -9196,7 +9196,7 @@
     "atk": 1600,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Você pode descartar este card; adicione até 2 \"Dragão do Trovão\" do seu Deck à sua mão."
   },
   {
@@ -9212,7 +9212,7 @@
     "atk": 2300,
     "def": 2000,
     "level": 7,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Winged Dragon, Guardian of the Fortress #1\" + \"Fairy Dragon\""
   },
   {
@@ -9244,7 +9244,7 @@
     "atk": 1600,
     "def": 1900,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Um peixe de metal com uma barbatana caudal afiada como navalha.''\n"
   },
   {
@@ -9276,7 +9276,7 @@
     "atk": 2250,
     "def": 1900,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Fairy Dragon\" + \"Amazon of the Seas\" + \"Zone Eater\""
   },
   {
@@ -9324,7 +9324,7 @@
     "atk": 1600,
     "def": 1300,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Usando os espinhos que brotam por todo seu corpo, esta criatura apunhala seus oponentes e inunda-os de eletricidade."
   },
   {
@@ -9372,7 +9372,7 @@
     "atk": 1900,
     "def": 1400,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Ocubeam\" + \"Mega Esfera de Trovão\""
   },
   {
@@ -9404,7 +9404,7 @@
     "atk": 1400,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Depois de render um oponente imóvel por cuspir uma gosma pegajosa, este monstro se aproxima para o ataque.''\n"
   },
   {
@@ -9436,7 +9436,7 @@
     "atk": 1500,
     "def": 1300,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "VIRE: Aumente os seus Life Points em 3000 pontos. Depois disso, quando este card for enviado do Campo para o Cemitério você perde 5000 Life Points."
   },
   {
@@ -9452,7 +9452,7 @@
     "atk": 800,
     "def": 900,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Quando esta carta é descartada da sua mão ao Cemitério por um efeito de carta controlada pelo seu oponente, compre 2 cartas.\n"
   },
   {
@@ -9484,7 +9484,7 @@
     "atk": 2100,
     "def": 1800,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Coroa de Asas Azuis\" + \"Niwatori\""
   },
   {
@@ -9500,7 +9500,7 @@
     "atk": 1550,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro mergulha dos céus e ataca com uma chuva de facas guardadas em suas asas."
   },
   {
@@ -9516,7 +9516,7 @@
     "atk": 2300,
     "def": 1800,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Pássaro da Fé\" + \"Pássaro da Crista Vermelha\""
   },
   {
@@ -9532,7 +9532,7 @@
     "atk": 1200,
     "def": 2000,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Este monstro ataca inimigos usando seu enorme bico.''\n"
   },
   {
@@ -9548,7 +9548,7 @@
     "atk": 1900,
     "def": 1500,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Rhaimundos da Espada Vermelha\" + \"Fireyarou\""
   },
   {
@@ -9564,7 +9564,7 @@
     "atk": 300,
     "def": 250,
     "level": 1,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Durante sua Fase de Apoio, se este card estiver no seu Cemitério: você pode adicioná-lo à sua mão e, além disso, banir 1 \"Serpente Sinistra\" do seu Cemitério durante a próxima Fase Final do seu oponente. Você só pode usar este efeito de \"Serpente Sinistra\" uma vez por turno."
   },
   {
@@ -9612,7 +9612,7 @@
     "atk": 1000,
     "def": 800,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "O ATK deste card aumenta em 1000 pontos durante o Damage Step, sempre que atacar um monstro do VENTO."
   },
   {
@@ -9628,7 +9628,7 @@
     "atk": 800,
     "def": 900,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "Quando está carta é enviada ao cemitério, retorna para o topo do seu deck.\n"
   },
   {
@@ -9676,7 +9676,7 @@
     "atk": 1900,
     "def": 1500,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Trakodon\" + \"Víbora de Chama\"\n"
   },
   {
@@ -9740,7 +9740,7 @@
     "atk": 1800,
     "def": 1400,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "\"O Presa de Prata\" + \"Espinhos do Mundo das Trevas\""
   },
   {
@@ -9756,7 +9756,7 @@
     "atk": 1700,
     "def": 1500,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Um grande pavão que lança suas penas em um ataque letal.''\n"
   },
   {
@@ -9772,7 +9772,7 @@
     "atk": 1000,
     "def": 1200,
     "level": 4,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "''Um coelho raivoso que rasga o seu caminho através da oposição, com suas garras afiadas.''\n"
   },
   {
@@ -9788,7 +9788,7 @@
     "atk": 250,
     "def": 300,
     "level": 1,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "''Ataca inimigos cospindo teias finas e grudentas.''\n"
   },
   {
@@ -9804,7 +9804,7 @@
     "atk": 450,
     "def": 600,
     "level": 2,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "VIRE: Escolha 1 monstro no campo; destrua-o."
   },
   {
@@ -9868,7 +9868,7 @@
     "atk": 1800,
     "def": 1400,
     "level": 5,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Malabarista Explosivo\" + \"Rei Rex de Duas Cabeças\"\n\n(Este card não é considerado como um card \"Ciber\".)"
   },
   {
@@ -9884,7 +9884,7 @@
     "atk": 2200,
     "def": 2000,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Rei Rex de Duas Cabeças\" + \"Dragão Rastejante #2\""
   },
   {
@@ -9916,7 +9916,7 @@
     "atk": 1650,
     "def": 1600,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Um guarda robô construído para proteger salas de trono. Está armado com mísseis automáticos.''\n"
   },
   {
@@ -9948,7 +9948,7 @@
     "atk": 1900,
     "def": 1700,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "\"Takuhee\" + \"Templo de Crânios\""
   },
   {
@@ -10012,7 +10012,7 @@
     "atk": 2100,
     "def": 1800,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Conhecido por muitos como \"Carrasco em Chamas\", este monstro é capaz de transformar seus inimigos em cinzas."
   },
   {
@@ -10044,7 +10044,7 @@
     "atk": 850,
     "def": 750,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Quando esta carta é descartada diretamente da sua mão ao Cemitério por um efeito de carta controlada pelo seu oponente, inflija 1000 de dano ao seu oponente.\n"
   },
   {
@@ -10124,7 +10124,7 @@
     "atk": 450,
     "def": 500,
     "level": 2,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "VIRE: Devolva para a mão do seu dono 1 Card de Monstro no Campo à sua escolha."
   },
   {
@@ -10204,7 +10204,7 @@
     "atk": 1700,
     "def": 1900,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "A crimson dragon that spits fireballs to create a blazing sea of fire."
   },
   {
@@ -10220,7 +10220,7 @@
     "atk": 1400,
     "def": 1800,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um ídolo de aço adorado na Terra das Máquinas."
   },
   {
@@ -10364,7 +10364,7 @@
     "atk": 2100,
     "def": 1800,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "''A jet-black dragon found in the deepest jungles who normally devours trees.''"
   },
   {
@@ -10396,7 +10396,7 @@
     "atk": 1800,
     "def": 1900,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''Esta criatura adota a forma de um bode branco vivendo na floresta, mas é na verdade um Ancião da Floresta.''\n"
   },
   {
@@ -10444,7 +10444,7 @@
     "atk": 1100,
     "def": 900,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "Durante sua Fase de Espera, você pode olhar 1 carta virada para baixo que foi Baixada por seu oponente, enquanto esta carta permanecer virada para cima no campo.\n"
   },
   {
@@ -10556,7 +10556,7 @@
     "atk": 1500,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Com a sua pele tingida por um branco azulado, é difícil suportar a aparência aterradora desta estranha criatura."
   },
   {
@@ -10588,7 +10588,7 @@
     "atk": 1100,
     "def": 1200,
     "level": 4,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "This beautiful Dragon spirit harbors hidden strength."
   },
   {
@@ -10604,7 +10604,7 @@
     "atk": 750,
     "def": 800,
     "level": 3,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "''Um rato de campo mal-educado que vai afundar seus dentes em tudo.''\n"
   },
   {
@@ -10620,7 +10620,7 @@
     "atk": 1250,
     "def": 1300,
     "level": 4,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "''Esta besta tem uma boca que irá engolir qualquer coisa.''\n"
   },
   {
@@ -10652,7 +10652,7 @@
     "atk": 850,
     "def": 800,
     "level": 3,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Um monstro que não seja do Tipo Zumbi que esteja atacando \"Lagarto Elétrico\" não pode atacar no seu turno seguinte."
   },
   {
@@ -10668,7 +10668,7 @@
     "atk": 2800,
     "def": 2100,
     "level": 7,
-    "rarity": "Secreta Rara",
+    "rarity": "Super Rara",
     "desc": "\"Dragão do Trovão\" + \"Dragão do Trovão\""
   },
   {
@@ -10684,7 +10684,7 @@
     "atk": 1600,
     "def": 1400,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Este monstro come tudo o que apanhar sua teia."
   },
   {
@@ -10700,7 +10700,7 @@
     "atk": 1900,
     "def": 2000,
     "level": 6,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Uma rápida e letal criatura com garras muito perigosas."
   },
   {
@@ -10748,7 +10748,7 @@
     "atk": 1600,
     "def": 1200,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "Com cabelo em forma de coroa e corpo envolto por chamas branco-azuladas, este pásssaro é uma visão formidável."
   },
   {
@@ -10764,7 +10764,7 @@
     "atk": 900,
     "def": 700,
     "level": 3,
-    "rarity": "Ultra Rara",
+    "rarity": "Comum",
     "desc": "''Uma lagarta gigante que secreta uma névoa de ácido que derrete qualquer coisa.''\n"
   },
   {
@@ -10828,7 +10828,7 @@
     "atk": 1900,
     "def": 2200,
     "level": 6,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "''Um soldado mecanizado criado para proteger a realeza.''\n"
   },
   {
@@ -10844,7 +10844,7 @@
     "atk": 1600,
     "def": 1300,
     "level": 5,
-    "rarity": "Rara",
+    "rarity": "Comum",
     "desc": "''This machine, created to lead charges into enemy territory, mows down enemies by rushing.''"
   },
   {
@@ -10876,7 +10876,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Rara",
+    "rarity": "Secreta Rara",
     "desc": "Só pode ser equipado a um monstro de FOGO. Ele ganha 700 de ATK."
   },
   {
@@ -10924,7 +10924,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Secreta Rara",
+    "rarity": "Ultra Rara",
     "desc": "Enquanto você tiver menos PV que seu oponente, o ATK do monstro equipado se torna o dobro do seu ATK original. Enquanto você tiver mais PV que seu oponente, o ATK do monstro equipado se torna metade do seu ATK original."
   },
   {
@@ -10940,7 +10940,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Secreta Rara",
     "desc": "Escolha 1 monstro com a face para cima no campo; equipe este card no alvo. Ele ganha 300 de ATK/DEF. Se ele atacar, ele ganha ATK igual à metade do ATK do alvo do ataque, apenas durante o cálculo de dano."
   },
   {
@@ -10956,7 +10956,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Destrua todos os monstros Machine virados para cima no campo.\n"
   },
   {
@@ -10988,7 +10988,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Destrua todos os monstros Inseto no campo."
   },
   {
@@ -11004,7 +11004,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Destura todos os monstros do tipo peixe virados para cima no campo.\n"
   },
   {
@@ -11052,7 +11052,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Equipe somente em um monstro LIGHT. Ele ganha 700 de ATK.\n"
   },
   {
@@ -11068,7 +11068,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Secreta Rara",
     "desc": "Esta carta é utilizada para o Ritual Summon de \"Zera o Mante\". Você deve Tributar monstros do seu lado do campo e/ou da sua mão até obter um Nível total igual a 8 ou maior.\n"
   },
   {
@@ -11084,7 +11084,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Destrua todas as Magias e Armadilhas que seu oponente controla."
   },
   {
@@ -11100,7 +11100,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Secreta Rara",
     "desc": "Este card é usado para a Invocação-Ritual de \"Super Leão-de-Guerra\". Você também deve oferecer como Tributo monstros da sua mão ou do campo cuja soma dos Níveis seja 7 ou mais."
   },
   {
@@ -11116,7 +11116,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "Este card é usado para a Invocação-Ritual de \"Demônio Mascarado\". Você também deve oferecer como Tributo monstros da sua mão ou do campo cuja soma dos Níveis seja igual ou maior que 6.\n"
   },
   {
@@ -11180,7 +11180,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "Esta carta é usada para invocar por ritual \"Skull Guardian\". Você também deve oferecer um monstro cujo level seja igual ou superior a 7 como um tributo a partir do campo ou da sua mão.\n"
   },
   {
@@ -11212,7 +11212,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Se o ATK de um monstro chamado por seu oponente (excluindo Invocação Especial) é de 500 pontos ou menos, o monstro é destruído.\n"
   },
   {
@@ -11228,7 +11228,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Quando o oponente invoca ou ataca com um monstro de 2000 ou menos de ATK, destrua-o."
   },
   {
@@ -11244,7 +11244,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Quando um monstro do oponente declarar um ataque: destrua o monstro em Posição de Ataque que seu oponente controla com o maior ATK (em caso de empate, você escolhe)."
   },
   {
@@ -11260,7 +11260,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Enquanto esta carta permanecer virada para cima no campo, qualquer efeito que aumente os pontos de vida do seu oponente é alterado para infligir a mesma quantidade de pontos em dano aos LPs de seu oponente.\n"
   },
   {
@@ -11276,7 +11276,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Rara",
     "desc": "Você pode Activar o efeito deste card quando o seu adversário usar um Card de Magia, Arnadilha ou Monstro de Efeito que destrua um ou mais Cards de Armadilha no seu Campo. Ao invés disso, destrua este card."
   },
   {
@@ -11340,7 +11340,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "Este card é usado para Invocar \"Chakra\" por Invocação-Ritual. Você também deve oferecer como Tributo monstros da sua mão ou campo cuja soma dos Níveis seja igual a 7 ou mais."
   },
   {
@@ -11356,7 +11356,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "Se os Pontos de Vida do seu oponente estiverem pelo menos 2000 acima dos seus: você pode escolher 2 monstros \"Engenhoca Marionete\" de Nível 8 no seu Cemitério; Invoque os alvos por Invocação-Especial. Você só pode ativar 1 \"Marionete Ritual\" por turno. Você não pode conduzir sua Fase de Batalha no turno em que ativar este card."
   },
   {
@@ -11372,7 +11372,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Secreta Rara",
     "desc": "Esta carta é utilizada para o Ritual Summon de \"Javelin Beetle\". Você deve Tributar monstros do seu lado do campo e/ou da sua mão até obter um Nível total igual a 8 ou maior.\n"
   },
   {
@@ -11420,7 +11420,7 @@
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "Esta carta é usada para invocar por ritual \"Dokurorider\". Você também deve oferecer um monstro cujo nível seja igual ou superior a 6 como um tributo a partir do campo ou da sua mão\n"
   },
   {
@@ -11484,7 +11484,7 @@
     "atk": 2200,
     "def": 2350,
     "level": 7,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Um guerreiro-dragão da lua armado com uma espada crescente."
   },
   {
@@ -11500,7 +11500,7 @@
     "atk": 1800,
     "def": 2000,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Rara",
     "desc": "Este dragão surgiu nos céus e colidiu na terra."
   },
   {
@@ -11516,7 +11516,7 @@
     "atk": 3500,
     "def": 2000,
     "level": 8,
-    "rarity": "Secreta Rara",
+    "rarity": "Comum",
     "desc": "\"Dragão Negro de Olhos Vermelhos\" + \"Dragão Meteoro\""
   },
   {
@@ -11532,7 +11532,7 @@
     "atk": 2250,
     "def": 1800,
     "level": 6,
-    "rarity": "Ultra Rara",
+    "rarity": "Super Rara",
     "desc": "''Um garanhão celeste atravessando os céus nas asas vermelhas.''\n"
   },
   {
@@ -11548,7 +11548,7 @@
     "atk": 2450,
     "def": 2550,
     "level": 8,
-    "rarity": "Ultra Rara",
+    "rarity": "Secreta Rara",
     "desc": "Esta carta somente pode ser Ritual Summoned com o Ritual Spell Card, \"Javelin Beetle Pact\".\n"
   }
 ]
