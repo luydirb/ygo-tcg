@@ -306,26 +306,26 @@ function openCardInspection(cardId, variant) {
 }
 
 const FM_RACE_META = {
-  'Dragon':        { pt: 'Dragão',           icon: 'assets/icons/types/type_dragon.png' },
-  'Spellcaster':   { pt: 'Mago',             icon: 'assets/icons/types/type_spellcaster.png' },
-  'Zombie':        { pt: 'Zumbi',            icon: 'assets/icons/types/type_zombie.png' },
-  'Warrior':       { pt: 'Guerreiro',        icon: 'assets/icons/types/type_warrior.png' },
-  'Beast-Warrior': { pt: 'Besta-Guerreira',  icon: 'assets/icons/types/type_beast_warrior.png' },
-  'Beast':         { pt: 'Besta',            icon: 'assets/icons/types/type_beast.png' },
-  'Winged Beast':  { pt: 'Besta Alada',      icon: 'assets/icons/types/type_winged_beast.png' },
-  'Fiend':         { pt: 'Demônio',          icon: 'assets/icons/types/type_fiend.png' },
-  'Fairy':         { pt: 'Fada',             icon: 'assets/icons/types/type_fairy.png' },
-  'Insect':        { pt: 'Inseto',           icon: 'assets/icons/types/type_insect.png' },
-  'Dinosaur':      { pt: 'Dinossauro',       icon: 'assets/icons/types/type_dinosaur.png' },
-  'Reptile':       { pt: 'Réptil',           icon: 'assets/icons/types/type_reptile.png' },
-  'Fish':          { pt: 'Peixe',            icon: 'assets/icons/types/type_fish.png' },
-  'Sea Serpent':   { pt: 'Serpente Marinha', icon: 'assets/icons/types/type_sea_serpent.png' },
-  'Machine':       { pt: 'Máquina',          icon: 'assets/icons/types/type_machine.png' },
-  'Thunder':       { pt: 'Trovão',           icon: 'assets/icons/types/type_thunder.png' },
-  'Aqua':          { pt: 'Aqua',             icon: 'assets/icons/types/type_aqua.png' },
-  'Pyro':          { pt: 'Piro',             icon: 'assets/icons/types/type_pyro.png' },
-  'Rock':          { pt: 'Rocha',            icon: 'assets/icons/types/type_rock.png' },
-  'Plant':         { pt: 'Planta',           icon: 'assets/icons/types/type_plant.png' }
+  'Dragon':        { pt: 'Dragão',           icon: 'assets/icons/types/type_dragon.png?v=2' },
+  'Spellcaster':   { pt: 'Mago',             icon: 'assets/icons/types/type_spellcaster.png?v=2' },
+  'Zombie':        { pt: 'Zumbi',            icon: 'assets/icons/types/type_zombie.png?v=2' },
+  'Warrior':       { pt: 'Guerreiro',        icon: 'assets/icons/types/type_warrior.png?v=2' },
+  'Beast-Warrior': { pt: 'Besta-Guerreira',  icon: 'assets/icons/types/type_beast_warrior.png?v=2' },
+  'Beast':         { pt: 'Besta',            icon: 'assets/icons/types/type_beast.png?v=2' },
+  'Winged Beast':  { pt: 'Besta Alada',      icon: 'assets/icons/types/type_winged_beast.png?v=2' },
+  'Fiend':         { pt: 'Demônio',          icon: 'assets/icons/types/type_fiend.png?v=2' },
+  'Fairy':         { pt: 'Fada',             icon: 'assets/icons/types/type_fairy.png?v=2' },
+  'Insect':        { pt: 'Inseto',           icon: 'assets/icons/types/type_insect.png?v=2' },
+  'Dinosaur':      { pt: 'Dinossauro',       icon: 'assets/icons/types/type_dinosaur.png?v=2' },
+  'Reptile':       { pt: 'Réptil',           icon: 'assets/icons/types/type_reptile.png?v=2' },
+  'Fish':          { pt: 'Peixe',            icon: 'assets/icons/types/type_fish.png?v=2' },
+  'Sea Serpent':   { pt: 'Serpente Marinha', icon: 'assets/icons/types/type_sea_serpent.png?v=2' },
+  'Machine':       { pt: 'Máquina',          icon: 'assets/icons/types/type_machine.png?v=2' },
+  'Thunder':       { pt: 'Trovão',           icon: 'assets/icons/types/type_thunder.png?v=2' },
+  'Aqua':          { pt: 'Aqua',             icon: 'assets/icons/types/type_aqua.png?v=2' },
+  'Pyro':          { pt: 'Piro',             icon: 'assets/icons/types/type_pyro.png?v=2' },
+  'Rock':          { pt: 'Rocha',            icon: 'assets/icons/types/type_rock.png?v=2' },
+  'Plant':         { pt: 'Planta',           icon: 'assets/icons/types/type_plant.png?v=2' }
 };
 
 function getMonsterRaceMeta(race) {
