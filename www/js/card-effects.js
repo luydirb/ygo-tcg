@@ -274,6 +274,9 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
     const atkVal = getDynamicAtk(monSlot, actingSide);
     const defVal = getDynamicDef(monSlot);
 
+    // Para o jogador, Buraco Armadilha Ácido, Armadilha de Urso e Casa de Fita Adesiva abrem modal interativo (maybePromptPlayerTrapHole)
+    if (defSide === 'plr' && (tid === 41356845 || tid === 78977532 || tid === 15083728)) return false;
+
     if (tid === 42578427 && atkVal <= 500) { // Eatgaboon
       consumeTrap();
       actGY.push(monSlot.card);
@@ -1248,7 +1251,57 @@ const EXTENDED_CARD_EFFECTS = {
   84257640: (c, ctx) => { ctx.addOwnLP(1000); return `${c.name}: recuperou +1000 LP!`; }, // Dian Keto
   19523799: (c, ctx) => { ctx.addFoeLP(-800); return `${c.name}: causou 800 de dano direto!`; }, // Ookazi
   45895206: (c, ctx) => { ctx.foeMon.forEach(m => { if (m) m.pos = 'ATK'; }); return `${c.name}: revelou todos os monstros rivais para ATK!`; }, // Luz que Penetra as Trevas
-  63102017: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && m.pos === 'DEF'); if (idx !== -1) { ctx.foeMon[idx].pos = 'ATK'; return `${c.name}: forçou ${ctx.foeMon[idx].card.name} para ATK!`; } return `${c.name}: nenhum monstro rival em DEF.`; } // Impedir a Defesa
+  63102017: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && m.pos === 'DEF'); if (idx !== -1) { ctx.foeMon[idx].pos = 'ATK'; return `${c.name}: forçou ${ctx.foeMon[idx].card.name} para ATK!`; } return `${c.name}: nenhum monstro rival em DEF.`; }, // Impedir a Defesa
+
+  // Rituais Clássicos do FM1 (invocam o Ritual da mão sacrificando 1 monstro em campo, ou fortalecem se já estiver em campo)
+  56483330: (c, ctx) => { // Ritual do Guardião do Portão
+    const hIdx = ctx.ownHand.findIndex(x => Number(x.id) === 25833572);
+    const sac = _weakestIdx(ctx.ownMon, ctx.ownSide);
+    if (hIdx !== -1 && sac !== -1) {
+      ctx.ownGY.push(ctx.ownMon[sac].card);
+      const mon = ctx.ownHand.splice(hIdx, 1)[0];
+      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      return `✨ ${c.name}: sacrificou 1 monstro e invocou ${mon.name}!`;
+    }
+    const gIdx = ctx.ownMon.findIndex(m => m && [25833572, 25955164, 98434877, 62340868].includes(Number(m.card.id)));
+    if (gIdx !== -1) { ctx.ownMon[gIdx].atkMod = (ctx.ownMon[gIdx].atkMod || 0) + 500; return `✨ ${c.name}: fortaleceu ${ctx.ownMon[gIdx].card.name} (+500 ATK)!`; }
+    return `${c.name}: precisa de Guardião do Portão na mão e 1 monstro em campo.`;
+  },
+  55761792: (c, ctx) => { // Ritual do Lustro Negro
+    const hIdx = ctx.ownHand.findIndex(x => Number(x.id) === 5405694 || (x.type.includes('Ritual') && x.race === 'Warrior'));
+    const sac = _weakestIdx(ctx.ownMon, ctx.ownSide);
+    if (hIdx !== -1 && sac !== -1) {
+      ctx.ownGY.push(ctx.ownMon[sac].card);
+      const mon = ctx.ownHand.splice(hIdx, 1)[0];
+      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      return `⚔️ ${c.name}: Invocação-Ritual de ${mon.name}!`;
+    }
+    return `${c.name}: precisa de um Monstro Ritual Guerreiro na mão e 1 monstro em campo.`;
+  },
+  76792184: (c, ctx) => { // Ritual de Magia Negra
+    const hIdx = ctx.ownHand.findIndex(x => Number(x.id) === 30208479 || (x.type.includes('Ritual') && x.race === 'Spellcaster'));
+    const sac = _weakestIdx(ctx.ownMon, ctx.ownSide);
+    if (hIdx !== -1 && sac !== -1) {
+      ctx.ownGY.push(ctx.ownMon[sac].card);
+      const mon = ctx.ownHand.splice(hIdx, 1)[0];
+      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      return `🔮 ${c.name}: Invocação-Ritual de ${mon.name}!`;
+    }
+    return `${c.name}: precisa de um Monstro Ritual Mago na mão e 1 monstro em campo.`;
+  },
+  17928958: (c, ctx) => { // Ritual do Dragão Definitivo
+    const hIdx = ctx.ownHand.findIndex(x => x.type.includes('Ritual') || x.type.includes('Fusion'));
+    const sac = _weakestIdx(ctx.ownMon, ctx.ownSide);
+    if (hIdx !== -1 && sac !== -1) {
+      ctx.ownGY.push(ctx.ownMon[sac].card);
+      const mon = ctx.ownHand.splice(hIdx, 1)[0];
+      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      return `🐉 ${c.name}: Invocação-Ritual de ${mon.name}!`;
+    }
+    const best = _strongestIdx(ctx.ownMon, ctx.ownSide, false);
+    if (best !== -1) { ctx.ownMon[best].atkMod = (ctx.ownMon[best].atkMod || 0) + 500; ctx.ownMon[best].defMod = (ctx.ownMon[best].defMod || 0) + 500; return `🐉 ${c.name}: energizou ${ctx.ownMon[best].card.name} (+500 ATK/DEF)!`; }
+    return `${c.name}: requer 1 monstro em campo.`;
+  }
 };
 
 function applyExtendedCardEffect(card, side) {

@@ -309,6 +309,17 @@ function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, de
       defGY.push(defSlot.card); defMonArr[defIdx] = null;
       setDuelLog(`⚔️ Getsu Fuhma destruiu ${defSlot.card.name}!`);
     }
+    // Guerreiro D.D. (37043180): após batalha, remove ambos os monstros do campo!
+    if ((aid === 37043180 || did === 37043180)) {
+      if (atkMonArr[atkIdx]) atkMonArr[atkIdx] = null;
+      if (defMonArr[defIdx]) defMonArr[defIdx] = null;
+      setDuelLog('🌀 Guerreiro D.D. baniu ambos os monstros da batalha!');
+    }
+    // Espadachim de uma Terra Distante (85255550): destrói o monstro atacado após o cálculo de dano!
+    if (aid === 85255550 && !defDestroyed && defMonArr[defIdx]) {
+      defGY.push(defSlot.card); defMonArr[defIdx] = null;
+      setDuelLog(`⚔️ ${atkSlot.card.name} destruiu ${defSlot.card.name}!`);
+    }
     if (did === 21887179 && !atkDestroyed && atkMonArr[atkIdx] && ['Fiend', 'Zombie'].includes(atkSlot.card.race)) {
       atkGY.push(atkSlot.card); atkMonArr[atkIdx] = null;
       setDuelLog(`⚔️ Getsu Fuhma destruiu ${atkSlot.card.name}!`);
@@ -432,6 +443,24 @@ function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, de
         setDuelLog(`✨ ${deadSlot.card.name} invocou ${ownMon[slot].card.name} da mão!`);
       }
     }
+    // Sangan (26202165): ao ser destruído, busca 1 monstro com ≤ 1500 ATK do Deck!
+    if (deadId === 26202165) {
+      const di = ownDeck.findIndex(x => x.type.includes('Monster') && (Number(x.atk) || 0) <= 1500);
+      if (di !== -1) {
+        const found = ownDeck.splice(di, 1)[0];
+        ownHand.push(found);
+        setDuelLog(`🔍 Sangan adicionou ${found.name} do Baralho à mão!`);
+      }
+    }
+    // Bruxa da Floresta Negra (78010363): ao ser destruída, busca 1 monstro com ≤ 1500 DEF do Deck!
+    if (deadId === 78010363) {
+      const di = ownDeck.findIndex(x => x.type.includes('Monster') && (Number(x.def) || 0) <= 1500);
+      if (di !== -1) {
+        const found = ownDeck.splice(di, 1)[0];
+        ownHand.push(found);
+        setDuelLog(`🔮 Bruxa da Floresta Negra adicionou ${found.name} do Baralho à mão!`);
+      }
+    }
   };
 
   if (defDestroyed) handleBattleDeath(defSlot, defSide, atkSide);
@@ -540,6 +569,25 @@ function applyExtendedOnSummonEffect(slotIdx, side) {
         ownMon[empty] = { card: ownHand.splice(i, 1)[0], pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       }
     }
+    return;
+  }
+  // Caçador de Dragões (28563545): ao invocar, destrói 1 Dragão rival!
+  if (id === 28563545) {
+    const dIdx = foeMon.findIndex(m => m && m.card.race === 'Dragon');
+    if (dIdx !== -1) {
+      const dead = foeMon[dIdx].card; foeGY.push(dead); foeMon[dIdx] = null;
+      setDuelLog(`🐉 Caçador de Dragões destruiu ${dead.name}!`);
+    }
+    return;
+  }
+  // Marionetista Misterioso (54098121): +500 LP ao invocar!
+  if (id === 54098121) { addOwnLP(500); setDuelLog('🎭 Marionetista Misterioso recuperou +500 LP!'); return; }
+  // Tartaruga Catapulta (95727991): dispara 600 de dano de efeito ao entrar!
+  if (id === 95727991) { addFoeLP(-600); setDuelLog('🐢 Tartaruga Catapulta causou 600 de dano direto!'); return; }
+  // Ampulheta da Coragem (43530283): entra com metade do ATK neste turno!
+  if (id === 43530283) {
+    slotObj.tempAtkMod = -Math.floor((Number(c.atk) || 1100) / 2);
+    setDuelLog('⏳ Hourglass of Courage: ATK reduzido pela metade neste turno!');
   }
 }
 
@@ -636,6 +684,68 @@ function applyExtendedFlipEffect(defSlot, defSide) {
   if (id === 50122883) { // Sapatos Mordedores: muda posição de 1 monstro rival
     const idx = foeMon.findIndex(Boolean);
     if (idx !== -1) { foeMon[idx].pos = foeMon[idx].pos === 'ATK' ? 'DEF' : 'ATK'; return true; }
+  }
+  // Efeitos de Virar (FLIP) clássicos do FM1
+  if (id === 62121) { // Castelo das Ilusões Sombrias: +200 ATK/DEF para todos os Zumbis
+    ownMon.forEach(m => { if (m && m.card.race === 'Zombie') { m.atkMod = (m.atkMod || 0) + 200; m.defMod = (m.defMod || 0) + 200; } });
+    setDuelLog('🏰 Castelo das Ilusões Sombrias: +200 ATK/DEF para seus Zumbis!');
+    return true;
+  }
+  if (id === 46461247) { // Mestre das Armadilhas: destrói 1 M/A rival
+    const stIdx = foeST.findIndex(Boolean);
+    if (stIdx !== -1) { foeGY.push(foeST[stIdx].card); foeST[stIdx] = null; setDuelLog('🔧 Mestre das Armadilhas destruiu 1 carta M/A rival!'); return true; }
+  }
+  if (id === 61831093) { // Greenkappa: destrói até 2 M/A rivais
+    let cnt = 0;
+    for (let i = 0; i < 3 && cnt < 2; i++) { if (foeST[i]) { foeGY.push(foeST[i].card); foeST[i] = null; cnt++; } }
+    if (cnt > 0) { setDuelLog(`🐢 Greenkappa destruiu ${cnt} carta(s) M/A rival(is)!`); return true; }
+  }
+  if (id === 60694662) { // Skelengel: compra 1 carta
+    if (ownDeck.length > 0) { ownHand.push(ownDeck.shift()); setDuelLog('👼 Skelengel: comprou 1 carta!'); return true; }
+  }
+  if (id === 93920745) { // Soldado Pinguim: devolve até 2 monstros rivais à mão
+    let cnt = 0;
+    for (let i = 0; i < 3 && cnt < 2; i++) { if (foeMon[i]) { foeHand.push(foeMon[i].card); foeMon[i] = null; cnt++; } }
+    if (cnt > 0) { setDuelLog(`🐧 Soldado Pinguim devolveu ${cnt} monstro(s) rival(is) à mão!`); return true; }
+  }
+  if (id === 33508719) { // Jarro Metamórfico: ambos descartam a mão e compram 5 cartas
+    while (ownHand.length) ownGY.push(ownHand.pop());
+    while (foeHand.length) foeGY.push(foeHand.pop());
+    const foeDeck = atkSide === 'plr' ? duel.plrDeck : duel.oppDeck;
+    for (let i = 0; i < 5 && ownDeck.length > 0; i++) ownHand.push(ownDeck.shift());
+    for (let i = 0; i < 5 && foeDeck.length > 0; i++) foeHand.push(foeDeck.shift());
+    setDuelLog('🏺 Jarro Metamórfico: ambos os duelistas descartaram a mão e compraram 5 cartas!');
+    return true;
+  }
+  if (id === 81863068) { // Escuteiro das Sombras de Hiro: rival compra 3 e descarta Magias
+    const foeDeck = atkSide === 'plr' ? duel.plrDeck : duel.oppDeck;
+    let mill = 0;
+    for (let i = 0; i < 3 && foeDeck.length > 0; i++) {
+      const dc = foeDeck.shift();
+      if (dc.type.includes('Spell')) { foeGY.push(dc); mill++; } else foeHand.push(dc);
+    }
+    setDuelLog(`👁️ Escuteiro de Hiro: rival comprou 3 cartas (${mill} Magia(s) descartada(s))!`);
+    return true;
+  }
+  if (id === 72053645) { // Relatório do Tempo: limpa bloqueio de ataque (Espadas da Luz Reveladora)
+    duel.plrAttackLockTurns = 0; duel.oppAttackLockTurns = 0;
+    setDuelLog('🌦️ Relatório do Tempo removeu Espadas da Luz Reveladora!');
+    return true;
+  }
+  if (id === 94230224) { // Needle Ball: paga 1000 LP para causar 1000 de dano
+    addOwnLP(-1000); addFoeLP(-1000);
+    setDuelLog('💣 Needle Ball causou 1.000 de dano a ambos os duelistas!');
+    return true;
+  }
+  if (id === 3056267) { // Invasora do Trono: troca de controle com o monstro rival mais forte
+    let best = -1, bestA = -1;
+    for (let i = 0; i < 3; i++) if (foeMon[i] && getDynamicAtk(foeMon[i], atkSide) > bestA) { bestA = getDynamicAtk(foeMon[i], atkSide); best = i; }
+    const myIdx = ownMon.indexOf(defSlot);
+    if (best !== -1 && myIdx !== -1) {
+      const tmp = foeMon[best]; foeMon[best] = ownMon[myIdx]; ownMon[myIdx] = tmp;
+      setDuelLog(`👑 Invasora do Trono trocou de lado com ${tmp.card.name}!`);
+      return true;
+    }
   }
   return false;
 }

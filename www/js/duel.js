@@ -702,6 +702,10 @@ const EQUIP_SPELL_RULES = {
   32437102: { races: ['Warrior'],        atk: 500,  def: 500  }, // Ataque Dracônico
   9373534:  { races: ['Warrior'],        atk: 700,  def: 0    }, // Fuhma Shuriken
   5494820:  { races: ['Machine'],        atk: 300,  def: 0    }, // Laser Cyclon
+  39897277: { attrs: ['LIGHT'],          atk: 400,  def: -200 }, // Luz do Duende (Elf's Light)
+  2370081:  { attrs: ['WATER'],          atk: 400,  def: -200 }, // Concha de Aço (Steel Shell)
+  63224564: { races: ['Winged Beast'],   atk: 500,  def: 0    }, // Ciberescudo (Cyber Shield)
+  94939166: { races: ['Fairy'],          atk: 500,  def: 500  }, // Trompetista Alado (Winged Trumpeter)
   // Equipamentos universais (qualquer tipo, exigem monstro próprio em campo, máx. 2 equips/monstro)
   98495314: { races: null, atk: 500,  def: 500  }, // Espada dos Enraizados
   83225447: { races: null, atk: 700,  def: 0    }, // Poção de Estimulação
@@ -746,7 +750,9 @@ function getEligibleEquipIndices(monArr, rule) {
     if (!m || !m.card) return;
     if (rule.target !== 'foe' && (m.equipCount || 0) >= MAX_EQUIPS_PER_MONSTER) return;
     const race = String(m.card.race || '');
+    const attr = String(m.card.attribute || '').toUpperCase();
     if (rule.races && !rule.races.includes(race)) return;
+    if (rule.attrs && !rule.attrs.includes(attr)) return;
     if (rule.excludeRaces && rule.excludeRaces.includes(race)) return;
     out.push(idx);
   });
@@ -1202,8 +1208,8 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
   if (eventType === 'ON_SUMMON') {
     const summoned = actMon[targetSlotIdx];
     if (!summoned) return false;
-    const thIdx = defST.findIndex(s => s && hasCardName(s.card, 'Trap Hole'));
-    // Para o jogador, Trap Hole agora pergunta no modal interativo (maybePromptPlayerTrapHole) para escolher se quer ativar ou guardar!
+    const thIdx = defST.findIndex(s => s && (Number(s.card.id) === 4206964 || /^trap hole$/i.test(String(s.card.nameEn || ''))));
+    // Para o jogador, armadilhas de invocação (Trap Hole, Buraco Armadilha Ácido, Armadilha de Urso, Fita Adesiva) perguntam no modal interativo!
     if (thIdx !== -1 && defenderSide !== 'plr' && getDynamicAtk(summoned, actingSide) >= 1000) {
       const trapCard = defST[thIdx].card;
       defGY.push(trapCard);
@@ -2717,11 +2723,21 @@ function maybePromptPlayerTrapHole(oppSlotIdx) {
     const summoned = duel.oppMon[oppSlotIdx];
     if (!summoned) return resolve(false);
     const atk = getDynamicAtk(summoned, 'opp');
-    if (atk < 1000) return resolve(false);
+    const def = getDynamicDef(summoned, 'opp');
 
-    const thIdx = duel.plrST.findIndex(s => s && hasCardName(s.card, 'Trap Hole'));
+    // Detecta qualquer armadilha reativa de invocação do jogador compatível com o monstro invocado!
+    const thIdx = duel.plrST.findIndex(s => {
+      if (!s || !s.card) return false;
+      const cid = Number(s.card.id);
+      if (cid === 41356845) return def <= 2000; // Buraco Armadilha Ácido (DEF ≤ 2000)
+      if (cid === 78977532) return atk <= 1500; // Armadilha de Urso (ATK ≤ 1500)
+      if (cid === 15083728) return def <= 500;  // Casa de Fita Adesiva (DEF ≤ 500)
+      if (cid === 4206964 || /^trap hole$/i.test(String(s.card.nameEn || ''))) return atk >= 1000; // Buraco Armadilha (ATK ≥ 1000)
+      return false;
+    });
     if (thIdx === -1) return resolve(false);
 
+    const trapCardPreview = duel.plrST[thIdx].card;
     const overlay = document.getElementById('duel-picker-overlay');
     const titleEl = document.getElementById('duel-picker-title');
     const subEl = document.getElementById('duel-picker-sub');
@@ -2730,9 +2746,9 @@ function maybePromptPlayerTrapHole(oppSlotIdx) {
     if (!overlay || !gridEl || !actionsEl) return resolve(false);
 
     duel.pickerOpen = true;
-    if (titleEl) titleEl.textContent = '🕳️ ATIVAR BURACO ARMADILHA?';
+    if (titleEl) titleEl.textContent = `🕳️ ATIVAR ${String(trapCardPreview.name || 'ARMADILHA').toUpperCase()}?`;
     if (subEl) {
-      subEl.textContent = `O rival invocou ${summoned.card.name} (${atk} ATK). Destruir agora ou guardar a armadilha?`;
+      subEl.textContent = `O rival invocou ${summoned.card.name} (${atk} ATK / ${def} DEF). Destruir agora ou guardar a armadilha?`;
     }
 
     gridEl.innerHTML = `
@@ -2740,7 +2756,7 @@ function maybePromptPlayerTrapHole(oppSlotIdx) {
         <span class="duel-picker-tag opp">MONSTRO RIVAL</span>
         <img src="${getCardArtUrl(summoned.card.id)}" alt="${escapeHtml(summoned.card.name)}" />
         <div class="duel-picker-name">${escapeHtml(summoned.card.name)}</div>
-        <div class="duel-picker-stats tabular">⚔️${atk} / 🛡️${getDynamicDef(summoned, 'opp')}</div>
+        <div class="duel-picker-stats tabular">⚔️${atk} / 🛡️${def}</div>
       </div>
     `;
 
@@ -2765,14 +2781,14 @@ function maybePromptPlayerTrapHole(oppSlotIdx) {
       if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.trap === 'function') {
         DuelVFX.sfx.trap();
       }
-      setDuelLog(`🕳️ Seu Buraco Armadilha destruiu ${targetMon.card.name}!`);
+      setDuelLog(`🕳️ ${trapCard.name} destruiu ${targetMon.card.name}!`);
       renderDuelBoard();
       resolve(true);
     };
 
     btnHold.onclick = () => {
       closeDuelPickerModal();
-      setDuelLog(`🕳️ Você guardou Buraco Armadilha para outro monstro.`);
+      setDuelLog(`🕳️ Você guardou ${trapCardPreview.name} para outro monstro.`);
       resolve(false);
     };
 

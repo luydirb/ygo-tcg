@@ -52,15 +52,16 @@ async function syncClassicSetsFromAPI() {
   });
 
   cardPool = finalPool;
-  // Migração suave: limpa cartas antigas fora do catálogo Forbidden Memories de saves antigos e reembolsa em Ouro
-  if (typeof state !== 'undefined' && state && loadedLocal && cardPool.length >= 700) {
-    const validSet = new Set(cardPool.map(c => Number(c.id)));
+  // Migração suave: limpa cartas antigas de fora do catálogo FM (mantendo FM2 preservado para quando for reativado!)
+  if (typeof state !== 'undefined' && state && loadedLocal && cardPool.length >= 300) {
+    const activeSet = new Set(cardPool.map(c => Number(c.id)));
+    const allFmSet = new Set(Array.from(loadedMap.values()).map(c => Number(c.id)));
     let refunded = 0;
     let changed = false;
     if (state.owned) {
       Object.keys(state.owned).forEach(k => {
         const cid = Number(k);
-        if (!validSet.has(cid)) {
+        if (!allFmSet.has(cid)) {
           refunded += (Number(state.owned[k]) || 1) * 40;
           delete state.owned[k];
           changed = true;
@@ -70,7 +71,7 @@ async function syncClassicSetsFromAPI() {
     if (Array.isArray(state.decks)) {
       state.decks.forEach(d => {
         if (Array.isArray(d.cards)) {
-          const filtered = d.cards.filter(cid => validSet.has(Number(cid)));
+          const filtered = d.cards.filter(cid => activeSet.has(Number(cid)));
           if (filtered.length !== d.cards.length) {
             d.cards = filtered;
             changed = true;
@@ -79,7 +80,7 @@ async function syncClassicSetsFromAPI() {
       });
     }
     if (Array.isArray(state.deck)) {
-      const filtered = state.deck.filter(cid => validSet.has(Number(cid)));
+      const filtered = state.deck.filter(cid => activeSet.has(Number(cid)));
       if (filtered.length !== state.deck.length) {
         state.deck = filtered;
         changed = true;
