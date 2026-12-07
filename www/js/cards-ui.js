@@ -295,7 +295,9 @@ function openCardInspection(cardId, variant) {
   document.getElementById('inspect-card-stage').innerHTML = buildCardWidget(card, { variant });
   document.getElementById('inspect-card-name').textContent = `${card.name} (${formatCardCode(card.num, variant, card.set)})`;
   const duelFxText = typeof getDuelMonsterEffect === 'function' ? getDuelMonsterEffect(card) : '';
-  const baseDesc = card.desc || `${card.type} • ${card.set}`;
+  const raceMeta = getMonsterRaceMeta(card.race);
+  const typeTag = String(card.type || '').includes('Monster') && raceMeta ? `[Tipo: ${raceMeta.pt}] ` : '';
+  const baseDesc = `${typeTag}${card.desc || `${card.type} • ${card.set}`}`;
   document.getElementById('inspect-card-desc').textContent = duelFxText
     ? `⚡ EFEITO NO DUELO: ${duelFxText}\n\n${baseDesc}`
     : baseDesc;
@@ -303,14 +305,32 @@ function openCardInspection(cardId, variant) {
   bindAllInteractiveCards();
 }
 
-const ANIME_ATTR_META = {
-  DARK:  { kanji: '闇', bg: '#6b21a8' },
-  LIGHT: { kanji: '光', bg: '#ca8a04' },
-  FIRE:  { kanji: '炎', bg: '#dc2626' },
-  WATER: { kanji: '水', bg: '#0284c7' },
-  EARTH: { kanji: '地', bg: '#92400e' },
-  WIND:  { kanji: '風', bg: '#16a34a' }
+const FM_RACE_META = {
+  'Dragon':        { pt: 'Dragão',           icon: 'assets/icons/types/type_dragon.png' },
+  'Spellcaster':   { pt: 'Mago',             icon: 'assets/icons/types/type_spellcaster.png' },
+  'Zombie':        { pt: 'Zumbi',            icon: 'assets/icons/types/type_zombie.png' },
+  'Warrior':       { pt: 'Guerreiro',        icon: 'assets/icons/types/type_warrior.png' },
+  'Beast-Warrior': { pt: 'Besta-Guerreira',  icon: 'assets/icons/types/type_beast_warrior.png' },
+  'Beast':         { pt: 'Besta',            icon: 'assets/icons/types/type_beast.png' },
+  'Winged Beast':  { pt: 'Besta Alada',      icon: 'assets/icons/types/type_winged_beast.png' },
+  'Fiend':         { pt: 'Demônio',          icon: 'assets/icons/types/type_fiend.png' },
+  'Fairy':         { pt: 'Fada',             icon: 'assets/icons/types/type_fairy.png' },
+  'Insect':        { pt: 'Inseto',           icon: 'assets/icons/types/type_insect.png' },
+  'Dinosaur':      { pt: 'Dinossauro',       icon: 'assets/icons/types/type_dinosaur.png' },
+  'Reptile':       { pt: 'Réptil',           icon: 'assets/icons/types/type_reptile.png' },
+  'Fish':          { pt: 'Peixe',            icon: 'assets/icons/types/type_fish.png' },
+  'Sea Serpent':   { pt: 'Serpente Marinha', icon: 'assets/icons/types/type_sea_serpent.png' },
+  'Machine':       { pt: 'Máquina',          icon: 'assets/icons/types/type_machine.png' },
+  'Thunder':       { pt: 'Trovão',           icon: 'assets/icons/types/type_thunder.png' },
+  'Aqua':          { pt: 'Aqua',             icon: 'assets/icons/types/type_aqua.png' },
+  'Pyro':          { pt: 'Piro',             icon: 'assets/icons/types/type_pyro.png' },
+  'Rock':          { pt: 'Rocha',            icon: 'assets/icons/types/type_rock.png' },
+  'Plant':         { pt: 'Planta',           icon: 'assets/icons/types/type_plant.png' }
 };
+
+function getMonsterRaceMeta(race) {
+  return FM_RACE_META[String(race || '')] || FM_RACE_META['Warrior'];
+}
 
 function buildAnimeCardHtml(card, opts = {}) {
   const {
@@ -345,8 +365,7 @@ function buildAnimeCardHtml(card, opts = {}) {
   const atkVal = atkOverride !== null ? atkOverride : (Number(card.atk) || 0);
   const defVal = defOverride !== null ? defOverride : (Number(card.def) || 0);
   const starCount = isMon ? Math.max(1, Math.min(12, typeof getCardStarCost === 'function' ? getCardStarCost(card) : (Number(card.level) || 4))) : 0;
-  const attrKey = String(card.attribute || 'DARK').toUpperCase();
-  const attrMeta = ANIME_ATTR_META[attrKey] || ANIME_ATTR_META.DARK;
+  const raceMeta = isMon ? getMonsterRaceMeta(card.race) : null;
 
   // Render exact official Yu-Gi-Oh! stars up to 8 (or compact star + number if >8 on small hand/battle)
   let starsHtml = '';
@@ -364,7 +383,7 @@ function buildAnimeCardHtml(card, opts = {}) {
     ? `
       <div class="ygo-anime-meta">
         <div class="ygo-star-row">${starsHtml}</div>
-        <span class="ygo-attr-orb" style="background:${attrMeta.bg};">${attrMeta.kanji}</span>
+        <img class="ygo-type-icon" src="${raceMeta.icon}" alt="${raceMeta.pt}" title="${raceMeta.pt}" draggable="false" />
       </div>
       <div class="ygo-stat-boxes tabular">
         <div class="ygo-stat-box">${atkVal}</div>

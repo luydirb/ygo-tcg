@@ -675,20 +675,25 @@ function renderDeckBuilder() {
     statusEl.style.color = '#fde047';
   }
 
-  // Element breakdown summary
-  const attrCounts = { FIRE: 0, WATER: 0, EARTH: 0, WIND: 0, LIGHT: 0, DARK: 0 };
+  // Monster Type (Race) breakdown summary with authentic Forbidden Memories icons
+  const raceCounts = {};
   deckIds.forEach(cid => {
     const c = cardPool.find(x => x.id === cid);
-    if (c && String(c.type || '').includes('Monster')) {
-      const a = String(c.attribute || '').toUpperCase();
-      if (Object.prototype.hasOwnProperty.call(attrCounts, a)) attrCounts[a]++;
+    if (c && String(c.type || '').includes('Monster') && c.race) {
+      raceCounts[c.race] = (raceCounts[c.race] || 0) + 1;
     }
   });
-  const attrIcons = { FIRE: '🔥', WATER: '💧', EARTH: '🪨', WIND: '🌪️', LIGHT: '✨', DARK: '🌑' };
-  const attrParts = Object.entries(attrCounts).filter(([, n]) => n > 0).map(([k, n]) => `${attrIcons[k]}${n}`);
+  const topRaces = Object.entries(raceCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const attrSummaryEl = document.getElementById('deck-attr-summary');
   if (attrSummaryEl) {
-    attrSummaryEl.textContent = attrParts.length ? attrParts.join(' ') : 'Toque na carta para remover';
+    if (topRaces.length && typeof getMonsterRaceMeta === 'function') {
+      attrSummaryEl.innerHTML = topRaces.map(([race, n]) => {
+        const rm = getMonsterRaceMeta(race);
+        return `<span style="display:inline-flex; align-items:center; gap:2px; margin-right:5px;" title="${rm.pt}"><img src="${rm.icon}" alt="${rm.pt}" style="width:12px; height:12px; object-fit:contain;" />${n}</span>`;
+      }).join('');
+    } else {
+      attrSummaryEl.textContent = 'Toque na carta para remover';
+    }
   }
 
   const currentEl = document.getElementById('deck-builder-current');
@@ -751,7 +756,9 @@ function renderDeckBuilder() {
     if (filterType === 'TRAP' && !cardType.includes('Trap')) continue;
 
     if (filterAttr !== 'ALL') {
-      if (!isMon || String(c.attribute || '').toUpperCase() !== filterAttr) continue;
+      const isEl = ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'].includes(filterAttr);
+      if (!isMon) continue;
+      if (isEl ? (String(c.attribute || '').toUpperCase() !== filterAttr) : (String(c.race || '') !== filterAttr)) continue;
     }
 
     if (filterStars !== 'ALL' || filterAtk !== 'ALL' || filterDef !== 'ALL') {
@@ -881,9 +888,13 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
   // 1. Minimum 7 Non-Monster cards (Spells & Traps)
   fillFrom(allSpellsTraps, 7, 2);
 
-  // 2. If Element focus is selected, prioritize 10 monsters of that element with balanced star curve
+  // 2. If Race or Element focus is selected, prioritize 10 monsters of that type with balanced star curve
   if (focusAttr) {
-    const attrMons = validMons.filter(c => String(c.attribute || '').toUpperCase() === focusAttr);
+    const isElFocus = ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'].includes(focusAttr);
+    const matchFocus = (c) => isElFocus
+      ? String(c.attribute || '').toUpperCase() === focusAttr
+      : String(c.race || '') === focusAttr;
+    const attrMons = validMons.filter(matchFocus);
     const attrLow = sortBucket(attrMons.filter(c => lvlOf(c) <= 4));
     const attrMid = sortBucket(attrMons.filter(c => lvlOf(c) >= 5 && lvlOf(c) <= 6));
     const attrHigh = sortBucket(attrMons.filter(c => lvlOf(c) >= 7));
@@ -891,8 +902,7 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
     fillFrom(attrLow, 7, 3);
     fillFrom(attrMid, 2, 2);
     fillFrom(attrHigh, 1, 2);
-    // If still fewer than 10 element monsters, fill more from any star of that element
-    const curAttr = deck.filter(c => isMon(c) && String(c.attribute || '').toUpperCase() === focusAttr).length;
+    const curAttr = deck.filter(c => isMon(c) && matchFocus(c)).length;
     if (curAttr < 10) {
       fillFrom(sortBucket(attrMons), 10 - curAttr, 3);
     }
