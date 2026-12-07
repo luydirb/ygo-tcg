@@ -419,6 +419,9 @@ const LIMITED_CARD_IDS = new Set([
   78010363, // Bruxa da Floresta Negra
   31560081, // Maga da Fé
   25833572, // Guardião do Portão
+  71625222, // Mago do Tempo (Time Wizard)
+  63162310, // Parede das Sombras (Wall Shadow)
+  33508719, // Jarro Metamórfico (Morphing Jar)
   // Peças do Exodia (1 de cada)
   33396948, 7902349, 70903634, 44519536, 8124921
 ]);

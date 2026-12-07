@@ -90,6 +90,7 @@ function getExtendedDynamicAtkMod(slotObj, side) {
   if (id === 93013676) delta += (slotObj.equipCount || 0) * 500; // Maha Vailo
   if (id === 40453765) delta += ownMon.filter(m => m && m.card.id === 20394040).length * 500; // Guarda do Pântano + Lava
   if (id === 20394040) delta += ownMon.filter(m => m && m.card.id === 40453765).length * 500; // Guarda da Lava + Pântano
+  if (id === 42883273) delta += [...duel.plrMon, ...duel.oppMon].filter(m => m && m.card && m.card.race === 'Plant').length * 100; // Wodan (+100 por Planta em campo)
   if (id === 36584821) delta += Math.min(4000, ownGY.length * 250 + 1); // Gren Maju Da Eiza (substitui -1)
 
   // Auras de Atributo globais em campo
@@ -189,6 +190,11 @@ function checkBeforeMonsterAttack(atkSlot, atkSide, targetIdx) {
 function checkDefenderZeroAttacker(defSlot, atkSlot) {
   if (!defSlot || !defSlot.card || !atkSlot) return false;
   const id = Number(defSlot.card.id);
+  // Artista Negro (72520073): DEF cai pela metade quando atacado por um monstro de LUZ!
+  if (id === 72520073 && atkSlot.card && String(atkSlot.card.attribute || '').toUpperCase() === 'LIGHT') {
+    defSlot.tempDefMod = -(Math.floor((Number(defSlot.card.def) || 1400) / 2));
+    setDuelLog('🎨 Artista Negro: DEF reduzida pela metade contra monstro de LUZ!');
+  }
   if (MONSTER_ZERO_ATTACKER_ONCE_IDS.has(id) && !defSlot.usedZeroEffect) {
     defSlot.usedZeroEffect = true;
     setDuelLog(`⚡ ${defSlot.card.name} ativou seu poder! ATK de ${atkSlot.card.name} reduzido a 0 nesta batalha!`);
@@ -315,10 +321,16 @@ function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, de
       if (defMonArr[defIdx]) defMonArr[defIdx] = null;
       setDuelLog('🌀 Guerreiro D.D. baniu ambos os monstros da batalha!');
     }
-    // Espadachim de uma Terra Distante (85255550): destrói o monstro atacado após o cálculo de dano!
+    // Espadachim de uma Terra Distante (85255550): destrói monstros ≤ 2000 ATK (ou reduz -500 ATK de chefes maiores)
     if (aid === 85255550 && !defDestroyed && defMonArr[defIdx]) {
-      defGY.push(defSlot.card); defMonArr[defIdx] = null;
-      setDuelLog(`⚔️ ${atkSlot.card.name} destruiu ${defSlot.card.name}!`);
+      const defAtkNow = getDynamicAtk(defSlot, defSide);
+      if (defAtkNow <= 2000) {
+        defGY.push(defSlot.card); defMonArr[defIdx] = null;
+        setDuelLog(`⚔️ ${atkSlot.card.name} destruiu ${defSlot.card.name}!`);
+      } else {
+        defSlot.atkMod = (defSlot.atkMod || 0) - 500;
+        setDuelLog(`⚔️ ${atkSlot.card.name} feriu ${defSlot.card.name} (-500 ATK)!`);
+      }
     }
     if (did === 21887179 && !atkDestroyed && atkMonArr[atkIdx] && ['Fiend', 'Zombie'].includes(atkSlot.card.race)) {
       atkGY.push(atkSlot.card); atkMonArr[atkIdx] = null;
@@ -588,6 +600,28 @@ function applyExtendedOnSummonEffect(slotIdx, side) {
   if (id === 43530283) {
     slotObj.tempAtkMod = -Math.floor((Number(c.atk) || 1100) / 2);
     setDuelLog('⏳ Hourglass of Courage: ATK reduzido pela metade neste turno!');
+    return;
+  }
+  // Monster Eye (84133008): paga 1000 LP para recuperar Polimerização do Cemitério!
+  if (id === 84133008) {
+    const polyIdx = ownGY.findIndex(x => x && Number(x.id) === 24094653);
+    const curLP = side === 'plr' ? duel.plrLP : duel.oppLP;
+    if (polyIdx !== -1 && curLP > 1000) {
+      addOwnLP(-1000);
+      ownHand.push(ownGY.splice(polyIdx, 1)[0]);
+      setDuelLog('👁️ Monster Eye pagou 1.000 LP e recuperou Polimerização do Cemitério!');
+    }
+    return;
+  }
+  // Deusa do Capricho (67959180): moeda — 50% dobra ATK (1900), 50% corta pela metade (475)!
+  if (id === 67959180) {
+    if (Math.random() < 0.5) {
+      slotObj.atkMod = (slotObj.atkMod || 0) + 950;
+      setDuelLog('🪙 Deusa do Capricho (ACERTOU)! ATK dobrado para 1900!');
+    } else {
+      slotObj.atkMod = (slotObj.atkMod || 0) - 475;
+      setDuelLog('🪙 Deusa do Capricho (ERROU)! ATK caiu pela metade!');
+    }
   }
 }
 
@@ -703,10 +737,15 @@ function applyExtendedFlipEffect(defSlot, defSide) {
   if (id === 60694662) { // Skelengel: compra 1 carta
     if (ownDeck.length > 0) { ownHand.push(ownDeck.shift()); setDuelLog('👼 Skelengel: comprou 1 carta!'); return true; }
   }
-  if (id === 93920745) { // Soldado Pinguim: devolve até 2 monstros rivais à mão
-    let cnt = 0;
-    for (let i = 0; i < 3 && cnt < 2; i++) { if (foeMon[i]) { foeHand.push(foeMon[i].card); foeMon[i] = null; cnt++; } }
-    if (cnt > 0) { setDuelLog(`🐧 Soldado Pinguim devolveu ${cnt} monstro(s) rival(is) à mão!`); return true; }
+  if (id === 93920745) { // Soldado Pinguim (balanceado p/ 3 zonas): devolve o monstro rival mais forte à mão
+    let best = -1, bestA = -1;
+    for (let i = 0; i < 3; i++) if (foeMon[i] && getDynamicAtk(foeMon[i], atkSide) > bestA) { bestA = getDynamicAtk(foeMon[i], atkSide); best = i; }
+    if (best !== -1) {
+      const bounced = foeMon[best].card;
+      foeHand.push(bounced); foeMon[best] = null;
+      setDuelLog(`🐧 Soldado Pinguim devolveu ${bounced.name} à mão do rival!`);
+      return true;
+    }
   }
   if (id === 33508719) { // Jarro Metamórfico: ambos descartam a mão e compram 5 cartas
     while (ownHand.length) ownGY.push(ownHand.pop());
@@ -737,15 +776,23 @@ function applyExtendedFlipEffect(defSlot, defSide) {
     setDuelLog('💣 Needle Ball causou 1.000 de dano a ambos os duelistas!');
     return true;
   }
-  if (id === 3056267) { // Invasora do Trono: troca de controle com o monstro rival mais forte
+  if (id === 3056267) { // Invasora do Trono (balanceado): troca de controle com monstro rival de até 2000 ATK
     let best = -1, bestA = -1;
-    for (let i = 0; i < 3; i++) if (foeMon[i] && getDynamicAtk(foeMon[i], atkSide) > bestA) { bestA = getDynamicAtk(foeMon[i], atkSide); best = i; }
+    for (let i = 0; i < 3; i++) {
+      if (foeMon[i]) {
+        const a = getDynamicAtk(foeMon[i], atkSide);
+        if (a <= 2000 && a > bestA) { bestA = a; best = i; }
+      }
+    }
     const myIdx = ownMon.indexOf(defSlot);
     if (best !== -1 && myIdx !== -1) {
       const tmp = foeMon[best]; foeMon[best] = ownMon[myIdx]; ownMon[myIdx] = tmp;
       setDuelLog(`👑 Invasora do Trono trocou de lado com ${tmp.card.name}!`);
       return true;
     }
+  }
+  if (id === 16768387) { // Grande Olho (adaptado): FLIP compra 1 carta do topo do Baralho
+    if (ownDeck.length > 0) { ownHand.push(ownDeck.shift()); setDuelLog('👁️ Grande Olho: comprou 1 carta do topo do Baralho!'); return true; }
   }
   return false;
 }
@@ -766,6 +813,10 @@ function applyStandbyMonsterEffects(turnSide) {
     if (id === 53530069 && m.pos === 'ATK') addOwnLP(1000); // Espírito da Brisa
     if (id === 52090844) addFoeLP(-600); // Bowganian
     if (id === 93900406) addOwnLP(-300); // Homem Cogumelo Nº2
+    if (id === 29155212 && ownMon.some(x => x && Number(x.card.id) === 62121)) {
+      m.atkMod = (m.atkMod || 0) + 200;
+      m.defMod = (m.defMod || 0) + 200;
+    } // Pumpking (+200 ATK/DEF por turno com Castelo das Ilusões Sombrias!)
   });
 
   // Senhora Obscura Maria no Cemitério (+200 LP por cópia)
