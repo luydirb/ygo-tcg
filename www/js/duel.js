@@ -5,10 +5,16 @@ let duel = null;
 const MAX_HAND_SIZE = 6;
 const MAX_END_HAND_SIZE = 6;
 
+function isSpecialOnlyMonster(card) {
+  if (!card || !String(card.type || '').includes('Monster')) return false;
+  const t = String(card.type || '');
+  return t.includes('Fusion') || t.includes('Ritual') || Number(card.id) === 25833572;
+}
+
 function getRequiredTributes(card) {
   if (!card || !String(card.type || '').includes('Monster')) return 0;
   const lv = typeof getCardStarCost === 'function' ? getCardStarCost(card) : (Number(card.level) || 4);
-  if (lv >= 7) return 2;
+  // Opção 2 (Tributo Compacto para 3 zonas): ★1–4 = 0 tributos; ★5+ = 1 tributo no campo!
   if (lv >= 5) return 1;
   return 0;
 }
@@ -1414,8 +1420,9 @@ function renderDuelBoard() {
   const plrHasMonSlot = duel.plrMon.some(s => s === null);
   document.getElementById('duel-hand-bar').innerHTML = duel.plrHand.map((c, idx) => {
     const isMon = c.type.includes('Monster');
+    const isSpecOnly = isMon && isSpecialOnlyMonster(c);
     const tribNeed = isMon ? getRequiredTributes(c) : 0;
-    const playable = !isMon || (!duel.normalSummonUsed && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot));
+    const playable = !isMon || (!isSpecOnly && !duel.normalSummonUsed && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot));
     return `
       <div class="hand-card-item ${duel.selectedHandIdx === idx ? 'selected' : ''}" data-hand-idx="${idx}" style="opacity:${playable ? '1' : '0.52'};">
         ${buildAnimeCardHtml(c, { mode: 'hand' })}
@@ -1425,8 +1432,9 @@ function renderDuelBoard() {
 
   const selCard = duel.selectedHandIdx !== null ? duel.plrHand[duel.selectedHandIdx] : null;
   const selIsMon = selCard && selCard.type.includes('Monster');
+  const selSpecOnly = selIsMon && isSpecialOnlyMonster(selCard);
   const selTrib = selIsMon ? getRequiredTributes(selCard) : 0;
-  const canSummonSel = !selIsMon || (!duel.normalSummonUsed && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot));
+  const canSummonSel = !selIsMon || (!selSpecOnly && !duel.normalSummonUsed && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot));
   const canAct = duel.isPlayerTurn && selCard !== null && canSummonSel;
   const btnPrimary = document.getElementById('btn-duel-summon-atk');
   const btnSecondary = document.getElementById('btn-duel-summon-def');
@@ -1555,9 +1563,10 @@ async function playerPlaySelectedCard(actionMode) {
       return;
     }
 
-    // Activate Spell immediately from hand (Equip Spells & Graveyard Revive Spells allow choosing target!)
+    // Activate Spell immediately from hand (Equip, Graveyard Revive, Polymerization & Specific Rituals!)
     if (tryStartEquipSelection(card, 'hand', handIdx)) return;
     if (tryStartGraveyardReviveSelection(card, 'hand', handIdx)) return;
+    if (tryStartFusionOrRitualSelection(card, 'hand', handIdx)) return;
 
     duel.busy = true;
     duel.plrHand.splice(handIdx, 1);
@@ -1598,7 +1607,16 @@ async function playerPlaySelectedCard(actionMode) {
     return;
   }
 
-  // Official Normal Summon / Set (1 per turn + Tributes for 5-6★ and 7★+)
+  // Monstros de Fusão e Ritual exigem Polimerização ou sua Carta de Ritual específica!
+  if (isSpecialOnlyMonster(card)) {
+    const kindMsg = card.type.includes('Fusion')
+      ? `${card.name} é um Monstro de Fusão! Ative Polimerização para invocá-lo (mesmo direto do Baralho).`
+      : `${card.name} exige sua Carta de Ritual específica para ser invocado (mesmo direto do Baralho)!`;
+    setDuelLog(kindMsg);
+    return;
+  }
+
+  // Opção 2: Tributo Compacto (1 por turno; ★1-4 = 0 tributos; ★5+ = 1 tributo no campo)
   if (duel.normalSummonUsed) {
     setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
     return;
@@ -2794,4 +2812,346 @@ function maybePromptPlayerTrapHole(oppSlotIdx) {
 
     overlay.classList.add('open');
   });
+}
+
+// ==================== FUSÃO (POLIMERIZAÇÃO) & RITUAIS ESPECÍFICOS (DECK OU MÃO) ====================
+const FUSION_SUBSTITUTE_IDS = new Set([
+  53493204, // Deusa com o Terceiro Olho
+  99426834, // Beastking of the Swamps
+  50259460  // Versago the Destroyer
+]);
+
+const FUSION_RECIPES = {
+  45231177: [34460851, 44287299], // Flame Swordsman
+  31339260: [32274490, 55550921], // Zombie Warrior
+  54541900: [56342351, 92731455], // Karbonala Warrior
+  6840573:  [98818516, 15303296], // Barox
+  41544074: [15025844, 22026707], // Kamionwizard
+  58528964: [32274490, 40826495], // Flame Ghost
+  19066538: [98049915, 2118022],  // Roaring Ocean Snake
+  80516007: [1641882, 75376965],  // Rare Fish
+  70681994: [53153481, 33064647], // Dragoness the Wicked Knight
+  25655502: [93889755, 13215230], // Bickuribox
+  51828629: [89272878, 10071456], // Giltia the D. Knight
+  28593363: [81386177, 69572024], // Deepsea Shark
+  72869010: [99510761, 28450915], // Soul Hunter
+  56907389: [78010363, 17358176], // Musician King
+  32751480: [13039848, 93221206], // Mystical Sand
+  32355828: [29491031, 87564352], // Skelgon
+  54622031: [29491031, 66672569], // Great Mammoth of Goldfine
+  80727036: [71746462, 65623423, 17968114], // Man-Eating Black Shark
+  15237615: [5901497, 64501875],  // Empress Judge
+  32485271: [41392891, 29802344], // Rose Spectre of Dunn
+  29929832: [93343894, 94022093], // Marine Beast
+  56413937: [38942059, 16899564], // Warrior of Tradition
+  40173854: [58314394],           // Amphibious Bugroth
+  2504891:  [28725004, 42431843]  // Skull Knight
+};
+
+const RITUAL_RECIPES = {
+  56483330: { targetId: 25833572, requiredAny: [25955164, 98434877, 62340868] }, // Ritual do Guardião do Portão
+  55761792: { targetId: 5405694,  requiredAny: [] }, // Ritual do Lustro Negro -> Soldado do Lustro Negro
+  76792184: { targetId: 30208479, requiredAny: [] }, // Ritual de Magia Negra -> Mago do Caos das Trevas
+  81756897: { targetId: 69123138, requiredAny: [] }, // Ritual de Zera -> Zera o Mante
+  81933259: { targetId: 31890399, requiredAny: [] }, // Ritual do Espelho Bestial -> Espelho do Demônio
+  43417563: { targetId: 4849037,  requiredAny: [] }, // Início da Dança -> Execução de Espada
+  80811661: { targetId: 30243636, requiredAny: [] }, // Receita de Hambúrguer -> Hambúrguer Faminto
+  43694075: { targetId: 3627449,  requiredAny: [] }, // Oração de Novox -> Guardião da Caveira
+  39399168: { targetId: 65393205, requiredAny: [] }, // Ressurreição de Chakra -> Chakra
+  76806714: { targetId: 91782219, requiredAny: [] }, // Juramento da Tartaruga -> Tartaruga Caranguejo
+  78577570: { targetId: 90844184, requiredAny: [] }, // Juramento da Espada Garma -> Espada Garma
+  77454922: { targetId: 62337487, requiredAny: [] }, // Juramento da Baleia Fortaleza -> Baleia Fortaleza
+  31066283: { targetId: 99721536, requiredAny: [] }, // Renascimento de Dokurorider -> Dokurorider
+  2304453:  { targetId: 99000720, requiredAny: [] }  // Contrato da Máscara -> Máscara de Luz e Trevas
+};
+
+function getPlayerAvailableMaterials(excludeCardObj = null) {
+  const mats = [];
+  duel.plrMon.forEach((m, idx) => {
+    if (m && m.card) {
+      mats.push({ loc: 'field', idx, card: m.card, uid: `field_${idx}` });
+    }
+  });
+  duel.plrHand.forEach((c, idx) => {
+    if (c && c.type && c.type.includes('Monster') && c !== excludeCardObj) {
+      mats.push({ loc: 'hand', idx, card: c, uid: `hand_${idx}` });
+    }
+  });
+  return mats;
+}
+
+function openDuelPickerList({ title, sub, items, onPick, onCancel }) {
+  const overlay = document.getElementById('duel-picker-overlay');
+  const titleEl = document.getElementById('duel-picker-title');
+  const subEl = document.getElementById('duel-picker-sub');
+  const gridEl = document.getElementById('duel-picker-grid');
+  const actionsEl = document.getElementById('duel-picker-actions');
+  if (!overlay || !gridEl) return false;
+
+  duel.pickerOpen = true;
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) subEl.textContent = sub;
+
+  gridEl.innerHTML = items.map((item, idx) => `
+    <button type="button" class="duel-picker-item" data-pick-idx="${idx}">
+      <span class="duel-picker-tag ${item.tagOpp ? 'opp' : ''}">${escapeHtml(item.tag || '')}</span>
+      <img src="${getCardArtUrl(item.card.id)}" alt="${escapeHtml(item.card.name)}" />
+      <div class="duel-picker-name">${escapeHtml(item.card.name)}</div>
+      <div class="duel-picker-stats tabular">⚔️${item.card.atk || 0} / 🛡️${item.card.def || 0}</div>
+    </button>
+  `).join('');
+
+  if (actionsEl) {
+    actionsEl.innerHTML = '<button type="button" id="btn-duel-picker-cancel" class="fm-btn-crimson" style="padding:7px 14px; font-size:10px;">CANCELAR</button>';
+    const cancelBtn = document.getElementById('btn-duel-picker-cancel');
+    if (cancelBtn) {
+      cancelBtn.onclick = () => {
+        closeDuelPickerModal();
+        if (typeof onCancel === 'function') onCancel();
+      };
+    }
+  }
+
+  gridEl.querySelectorAll('.duel-picker-item').forEach(btn => {
+    btn.onclick = () => {
+      const picked = items[Number(btn.dataset.pickIdx)];
+      closeDuelPickerModal();
+      if (picked && typeof onPick === 'function') onPick(picked);
+    };
+  });
+
+  overlay.classList.add('open');
+  return true;
+}
+
+function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem, chosenMaterials, kindLabel }) {
+  if (!duel) return;
+
+  // 1. Consome a Magia (Polimerização / Carta de Ritual)
+  if (source === 'hand') {
+    const sIdx = duel.plrHand.indexOf(spellCard);
+    if (sIdx !== -1) duel.plrHand.splice(sIdx, 1);
+    duel.selectedHandIdx = null;
+  } else if (source === 'st') {
+    duel.plrST[sourceIdx] = null;
+  }
+  duel.plrGY.push(spellCard);
+
+  // Checa contra-armadilhas de Magia do rival (ex: Magic Jammer)
+  if (checkReactiveTraps('ON_SPELL', 'plr', 0, spellCard)) {
+    checkDuelEnd();
+    renderDuelBoard();
+    return;
+  }
+
+  // 2. Consome os materiais escolhidos (campo e/ou mão) para o Cemitério
+  chosenMaterials.forEach(mat => {
+    if (mat.loc === 'field' && duel.plrMon[mat.idx] && duel.plrMon[mat.idx].card === mat.card) {
+      duel.plrGY.push(duel.plrMon[mat.idx].card);
+      duel.plrMon[mat.idx] = null;
+    } else if (mat.loc === 'hand') {
+      const hi = duel.plrHand.indexOf(mat.card);
+      if (hi !== -1) duel.plrGY.push(duel.plrHand.splice(hi, 1)[0]);
+    }
+  });
+
+  // 3. Retira o Monstro alvo da Mão ou do Baralho
+  if (targetItem.origin === 'hand') {
+    const ti = duel.plrHand.indexOf(targetItem.card);
+    if (ti !== -1) duel.plrHand.splice(ti, 1);
+  } else if (targetItem.origin === 'deck') {
+    const di = duel.plrDeck.indexOf(targetItem.card);
+    if (di !== -1) duel.plrDeck.splice(di, 1);
+    // Embaralha o Deck após buscar carta dele
+    for (let i = duel.plrDeck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [duel.plrDeck[i], duel.plrDeck[j]] = [duel.plrDeck[j], duel.plrDeck[i]];
+    }
+  }
+
+  // 4. Invoca por Invocação-Especial no primeiro slot livre
+  const slot = duel.plrMon.findIndex(m => m === null);
+  if (slot === -1) {
+    duel.plrGY.push(targetItem.card);
+    setDuelLog('Sua Zona de Monstros estava cheia!');
+    renderDuelBoard();
+    return;
+  }
+
+  duel.plrMon[slot] = {
+    card: targetItem.card,
+    pos: 'ATK',
+    attacked: duel.turn === 1,
+    changedPos: false,
+    atkMod: 0,
+    defMod: 0,
+    tempAtkMod: 0,
+    tempDefMod: 0,
+    equipCount: 0,
+    facedown: false
+  };
+
+  duelFxSpellOrTrap(spellCard, false);
+  duelFxSummon('plr', slot, targetItem.card);
+  if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) DuelVFX.sfx.summon();
+  const originTxt = targetItem.origin === 'deck' ? 'direto do Baralho' : 'da Mão';
+  const matsTxt = chosenMaterials.map(m => m.card.name).join(' + ');
+  setDuelLog(`✨ ${kindLabel}! ${targetItem.card.name} invocado ${originTxt} usando ${matsTxt}!`);
+
+  if (duel.mode === 'pvp' && pvp.role === 'host') {
+    broadcastPvpState({ type: 'SPELL', card: spellCard, isTrap: false });
+  }
+  if (checkExodiaWin()) return;
+  checkDuelEnd();
+  renderDuelBoard();
+}
+
+function tryStartFusionOrRitualSelection(card, source, sourceIdx) {
+  if (!duel || !card) return false;
+  const cid = Number(card.id);
+  const isPoly = cid === 24094653 || hasCardName(card, 'Polymerization');
+  const ritRecipe = RITUAL_RECIPES[cid] || null;
+  if (!isPoly && !ritRecipe) return false;
+
+  const hasFreeSlot = duel.plrMon.some(m => m === null);
+
+  // ---- CASO 1: POLIMERIZAÇÃO (FUSÃO DO DECK OU MÃO) ----
+  if (isPoly) {
+    const targets = [];
+    const seenTargetIds = new Set();
+    duel.plrHand.forEach(c => {
+      if (c && c.type && c.type.includes('Fusion') && !seenTargetIds.has(c.id)) {
+        seenTargetIds.add(c.id);
+        targets.push({ origin: 'hand', card: c, tag: 'DA MÃO' });
+      }
+    });
+    duel.plrDeck.forEach(c => {
+      if (c && c.type && c.type.includes('Fusion') && !seenTargetIds.has(c.id)) {
+        seenTargetIds.add(c.id);
+        targets.push({ origin: 'deck', card: c, tag: 'DO BARALHO' });
+      }
+    });
+
+    const summonable = targets.filter(t => {
+      const mats = getPlayerAvailableMaterials(t.origin === 'hand' ? t.card : null);
+      if (mats.length < 2) return false;
+      if (!hasFreeSlot && !mats.some(m => m.loc === 'field')) return false;
+      const reqIds = FUSION_RECIPES[Number(t.card.id)] || [];
+      return mats.some(m => reqIds.includes(Number(m.card.id)) || FUSION_SUBSTITUTE_IDS.has(Number(m.card.id)));
+    });
+
+    if (!summonable.length) {
+      setDuelLog('Polimerização: você precisa de 1 Fusão no Deck/Mão + 1 matéria oficial dela (ou Substituto) + 1 monstro coringa!');
+      return true;
+    }
+
+    openDuelPickerList({
+      title: '🌀 POLIMERIZAÇÃO — ESCOLHA A FUSÃO',
+      sub: 'Escolha qual Monstro de Fusão invocar (da Mão ou direto do Baralho):',
+      items: summonable,
+      onCancel: () => setDuelLog('Polimerização cancelada.'),
+      onPick: (chosenFusion) => {
+        const allMats = getPlayerAvailableMaterials(chosenFusion.origin === 'hand' ? chosenFusion.card : null);
+        const reqIds = FUSION_RECIPES[Number(chosenFusion.card.id)] || [];
+        const reqMats = allMats
+          .filter(m => reqIds.includes(Number(m.card.id)) || FUSION_SUBSTITUTE_IDS.has(Number(m.card.id)))
+          .map(m => ({ ...m, tag: m.loc === 'field' ? 'CAMPO (OFICIAL)' : 'MÃO (OFICIAL)' }));
+
+        openDuelPickerList({
+          title: `🌀 MATÉRIA OFICIAL PARA ${chosenFusion.card.name.toUpperCase()}`,
+          sub: 'Escolha a 1ª matéria (monstro oficial da receita ou Substituto de Fusão):',
+          items: reqMats,
+          onCancel: () => setDuelLog('Polimerização cancelada.'),
+          onPick: (mat1) => {
+            const wildMats = allMats
+              .filter(m => m.uid !== mat1.uid && (hasFreeSlot || mat1.loc === 'field' || m.loc === 'field'))
+              .map(m => ({ ...m, tag: m.loc === 'field' ? 'CAMPO (CORINGA)' : 'MÃO (CORINGA)' }));
+
+            openDuelPickerList({
+              title: `🌀 MATÉRIA CORINGA (2/2)`,
+              sub: `Escolha qualquer outro monstro seu (Campo ou Mão) para fundir com ${mat1.card.name}:`,
+              items: wildMats,
+              onCancel: () => setDuelLog('Polimerização cancelada.'),
+              onPick: (mat2) => {
+                executeSpecialSummonFromPool({
+                  spellCard: card,
+                  source,
+                  sourceIdx,
+                  targetItem: chosenFusion,
+                  chosenMaterials: [mat1, mat2],
+                  kindLabel: 'INVOCAÇÃO-FUSÃO'
+                });
+              }
+            });
+          }
+        });
+      }
+    });
+    return true;
+  }
+
+  // ---- CASO 2: CARTA DE RITUAL ESPECÍFICA (PUXA O MONSTRO RITUAL DO DECK OU MÃO) ----
+  let targetItem = null;
+  const handTarget = duel.plrHand.find(c => Number(c.id) === ritRecipe.targetId);
+  if (handTarget) {
+    targetItem = { origin: 'hand', card: handTarget, tag: 'DA MÃO' };
+  } else {
+    const deckTarget = duel.plrDeck.find(c => Number(c.id) === ritRecipe.targetId);
+    if (deckTarget) targetItem = { origin: 'deck', card: deckTarget, tag: 'DO BARALHO' };
+  }
+
+  if (!targetItem) {
+    const refCard = typeof cardPool !== 'undefined' ? cardPool.find(x => Number(x.id) === ritRecipe.targetId) : null;
+    const tName = refCard ? refCard.name : 'o Monstro Ritual correspondente';
+    setDuelLog(`${card.name}: ${tName} não está na sua Mão nem no seu Baralho!`);
+    return true;
+  }
+
+  const allMats = getPlayerAvailableMaterials(targetItem.origin === 'hand' ? targetItem.card : null);
+  const reqAny = ritRecipe.requiredAny || [];
+
+  if (allMats.length < 2 || (!hasFreeSlot && !allMats.some(m => m.loc === 'field'))) {
+    setDuelLog(`${card.name}: precisa de 2 monstros (Campo ou Mão) como tributo para invocar ${targetItem.card.name}!`);
+    return true;
+  }
+
+  if (reqAny.length > 0 && !allMats.some(m => reqAny.includes(Number(m.card.id)))) {
+    setDuelLog(`${card.name}: precisa ter pelo menos 1 guardião oficial (Sanga, Suijin ou Kazejin) no Campo ou na Mão!`);
+    return true;
+  }
+
+  const step1Mats = (reqAny.length > 0
+    ? allMats.filter(m => reqAny.includes(Number(m.card.id)))
+    : allMats
+  ).map(m => ({ ...m, tag: m.loc === 'field' ? 'CAMPO' : 'MÃO' }));
+
+  openDuelPickerList({
+    title: `🔮 ${card.name.toUpperCase()} (TRIBUTO 1/2)`,
+    sub: `Invocando ${targetItem.card.name} (${targetItem.tag})! Escolha o 1º monstro para tributar:`,
+    items: step1Mats,
+    onCancel: () => setDuelLog(`${card.name} cancelado.`),
+    onPick: (mat1) => {
+      const step2Mats = allMats
+        .filter(m => m.uid !== mat1.uid && (hasFreeSlot || mat1.loc === 'field' || m.loc === 'field'))
+        .map(m => ({ ...m, tag: m.loc === 'field' ? 'CAMPO (CORINGA)' : 'MÃO (CORINGA)' }));
+
+      openDuelPickerList({
+        title: `🔮 ${card.name.toUpperCase()} (TRIBUTO 2/2)`,
+        sub: `Escolha o 2º monstro (coringa) para concluir o Ritual de ${targetItem.card.name}:`,
+        items: step2Mats,
+        onCancel: () => setDuelLog(`${card.name} cancelado.`),
+        onPick: (mat2) => {
+          executeSpecialSummonFromPool({
+            spellCard: card,
+            source,
+            sourceIdx,
+            targetItem,
+            chosenMaterials: [mat1, mat2],
+            kindLabel: 'INVOCAÇÃO-RITUAL'
+          });
+        }
+      });
+    }
+  });
+  return true;
 }

@@ -479,6 +479,9 @@ document.addEventListener('click', (e) => {
         if (typeof tryStartGraveyardReviveSelection === 'function') {
           if (tryStartGraveyardReviveSelection(c, 'st', idx)) return;
         }
+        if (typeof tryStartFusionOrRitualSelection === 'function') {
+          if (tryStartFusionOrRitualSelection(c, 'st', idx)) return;
+        }
         duel.plrST[idx] = null;
         duel.plrGY.push(c);
         const msg = applyCardEffect(c, 'plr');
