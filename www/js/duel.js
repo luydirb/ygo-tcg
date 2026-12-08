@@ -737,6 +737,7 @@ const EQUIP_SPELL_RULES = {
   5494820:  { races: ['Machine'],        atk: 300,  def: 0    }, // Laser Cyclon
   39897277: { attrs: ['LIGHT'],          atk: 400,  def: -200 }, // Luz do Duende (Elf's Light)
   2370081:  { attrs: ['WATER'],          atk: 400,  def: -200 }, // Concha de Aço (Steel Shell)
+  98374133: { attrs: ['EARTH'],          atk: 400,  def: -200 }, // Fortalecimento (Invigoration)
   63224564: { races: ['Winged Beast'],   atk: 500,  def: 0    }, // Ciberescudo (Cyber Shield)
   94939166: { races: ['Fairy'],          atk: 500,  def: 500  }, // Trompetista Alado (Winged Trumpeter)
   // Equipamentos universais (qualquer tipo, exigem monstro próprio em campo, máx. 2 equips/monstro)

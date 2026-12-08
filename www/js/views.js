@@ -196,14 +196,16 @@ function renderCollection() {
             countBadge: `x${count}`
           });
         }
+        const rCfg = RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum'];
         return `
           <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
-            <div style="width:100%; aspect-ratio:2.4/3.5; background:#0d0a07; border:1.5px solid rgba(156,114,36,0.28); display:flex; flex-direction:column; align-items:center; justify-content:center;">
-              <span class="font-cinzel" style="font-size:16px; color:rgba(184,166,132,0.35);">???</span>
+            <div style="width:100%; aspect-ratio:2.4/3.5; background:linear-gradient(180deg, #101526 0%, #090c17 100%); border:1.5px solid rgba(156,114,36,0.38); border-radius:4px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px 5px; gap:4px;">
+              <span style="font-size:10px; font-weight:800; color:#e2e8f0; line-height:1.22; word-break:break-word;">${escapeHtml(card.name)}</span>
+              <span style="font-size:8px; font-weight:800; color:${rCfg.tagColor}; opacity:0.9;">${card.rarity}</span>
             </div>
             <div class="card-meta-footer tabular">
               <span style="color:var(--text-muted);">${formatCardNum(card.num, card.set)}</span>
-              <span style="color:rgba(184,166,132,0.45);">BLOQUEADA</span>
+              <span style="color:rgba(184,166,132,0.55);">NÃO OBTIDA</span>
             </div>
           </div>
         `;
@@ -213,7 +215,7 @@ function renderCollection() {
         ? `
           <div style="grid-column:1 / -1; margin-top:4px; padding:5px 8px; background:rgba(29,46,82,0.85); border:1px solid var(--gold-mid); display:flex; align-items:center; justify-content:space-between;">
             <span class="font-cinzel" style="font-size:10px; font-weight:900; color:var(--gold-bright);">★ VARIAÇÕES ESPECIAIS (${code})</span>
-            <span class="tabular" style="font-size:9.5px; color:var(--text-muted);">H: Ultra • F: Secreta • G: Top 3</span>
+            <span class="tabular" style="font-size:9.5px; color:var(--text-muted);">H: Ultra • F: Secreta • G: Gold 24K</span>
           </div>
         `
         : '';
@@ -230,9 +232,9 @@ function renderCollection() {
         const vLabel = e.variant === 'gold' ? 'GOLD 24K' : e.variant === 'foil' ? 'FOIL' : 'HOLO';
         return `
           <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
-            <div style="width:100%; aspect-ratio:2.4/3.5; background:#0d0a07; border:1.5px dashed rgba(156,114,36,0.45); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4px;">
-              <span style="font-size:14px; color:${vColor};">?</span>
-              <span class="font-cinzel" style="font-size:8px; color:var(--text-muted); margin-top:2px;">${vLabel}</span>
+            <div style="width:100%; aspect-ratio:2.4/3.5; background:linear-gradient(180deg, #121426 0%, #090a14 100%); border:1.5px dashed ${vColor}88; border-radius:4px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px 5px; gap:4px;">
+              <span style="font-size:9.5px; font-weight:800; color:#f8fafc; line-height:1.22; word-break:break-word;">${escapeHtml(e.card.name)}</span>
+              <span class="font-cinzel" style="font-size:8px; font-weight:900; color:${vColor};">★ ${vLabel}</span>
             </div>
             <div class="card-meta-footer tabular">
               <span style="color:var(--text-muted);">${formatCardCode(e.card.num, e.variant, e.card.set)}</span>
