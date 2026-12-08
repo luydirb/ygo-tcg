@@ -74,7 +74,7 @@ document.addEventListener('pointerdown', (e) => {
   duelLongPressTimer = setTimeout(() => {
     duelLongPressTimer = null;
     suppressNextDuelClick = true;
-    openCardInspection(card.id, 'normal');
+    openCardInspection(card.id, 'normal', { style: 'anime' });
   }, 420);
 });
 
@@ -591,7 +591,7 @@ document.addEventListener('click', (e) => {
   if (deckThumb) {
     const cid = Number(deckThumb.dataset.inspectDeckCard);
     const variant = (state.golds[cid] || 0) > 0 ? 'gold' : (state.foils[cid] || 0) > 0 ? 'foil' : (state.holos[cid] || 0) > 0 ? 'holo' : 'normal';
-    openCardInspection(cid, variant);
+    openCardInspection(cid, variant, { style: 'anime' });
   }
 });
 

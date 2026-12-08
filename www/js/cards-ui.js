@@ -287,20 +287,35 @@ function continuousCardShineLoop(ts) {
   requestAnimationFrame(continuousCardShineLoop);
 }
 
-function openCardInspection(cardId, variant) {
+function openCardInspection(cardId, variant, opts = {}) {
   enableGyroscope(false);
   recalibrateGyro();
   const card = cardPool.find(c => c.id === cardId);
   if (!card) return;
-  document.getElementById('inspect-card-stage').innerHTML = buildCardWidget(card, { variant });
+  const stageEl = document.getElementById('inspect-card-stage');
+  if (opts && opts.style === 'anime') {
+    stageEl.innerHTML = `<div style="width:210px; margin:0 auto;">${buildAnimeCardHtml(card, { mode: 'inspect' })}</div>`;
+  } else {
+    stageEl.innerHTML = buildCardWidget(card, { variant });
+  }
   document.getElementById('inspect-card-name').textContent = `${card.name} (${formatCardCode(card.num, variant, card.set)})`;
   const duelFxText = typeof getDuelMonsterEffect === 'function' ? getDuelMonsterEffect(card) : '';
+  const cardType = String(card.type || '');
+  const isMon = cardType.includes('Monster');
+  const isEffectCard = !isMon || cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Ritual') || cardType.includes('Fusion');
   const raceMeta = getMonsterRaceMeta(card.race);
-  const typeTag = String(card.type || '').includes('Monster') && raceMeta ? `[Tipo: ${raceMeta.pt}] ` : '';
-  const baseDesc = `${typeTag}${card.desc || `${card.type} • ${card.set}`}`;
-  document.getElementById('inspect-card-desc').textContent = duelFxText
-    ? `⚡ EFEITO NO DUELO: ${duelFxText}\n\n${baseDesc}`
-    : baseDesc;
+  const headerLine = isMon && raceMeta ? `Tipo: ${raceMeta.pt} • ★${card.level || 4} • ATK ${card.atk || 0} / DEF ${card.def || 0}` : `${cardType}`;
+  const rawDesc = String(card.desc || '').trim();
+  let descOut = headerLine;
+  if (duelFxText) {
+    descOut += `\n\n⚡ EFEITO NO DUELO: ${duelFxText}`;
+    if (rawDesc) descOut += `\n\n${rawDesc}`;
+  } else if (isEffectCard && rawDesc) {
+    descOut += `\n\n⚡ EFEITO: ${rawDesc}`;
+  } else if (rawDesc) {
+    descOut += `\n\n${rawDesc}`;
+  }
+  document.getElementById('inspect-card-desc').textContent = descOut;
   document.getElementById('modal-card-inspect').classList.add('open');
   bindAllInteractiveCards();
 }
@@ -354,7 +369,7 @@ function buildAnimeCardHtml(card, opts = {}) {
   else if (cardType.includes('Ritual')) kindClass = 'k-ritual';
   else if (cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Toon')) kindClass = 'k-effect';
 
-  const modeClass = mode === 'battle' ? 'is-battle' : mode === 'hand' ? 'is-hand' : '';
+  const modeClass = mode === 'battle' ? 'is-battle' : mode === 'hand' ? 'is-hand' : mode === 'inspect' ? 'is-inspect' : '';
   const defClass = isDef ? 'is-def' : '';
   const hasFx = isMon && (
     cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Toon') || cardType.includes('Ritual') ||
