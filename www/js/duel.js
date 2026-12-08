@@ -2895,15 +2895,55 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
     if (titleEl) titleEl.textContent = title;
     if (subEl) subEl.textContent = sub;
 
+    const svgEye = `
+      <svg viewBox="0 0 100 100" width="76" height="76" aria-hidden="true">
+        <defs>
+          <linearGradient id="coinGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff7c2"/>
+            <stop offset="45%" stop-color="#f5c542"/>
+            <stop offset="100%" stop-color="#8a5207"/>
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="45" fill="none" stroke="url(#coinGold)" stroke-width="2.5" stroke-dasharray="3 2"/>
+        <circle cx="50" cy="50" r="39" fill="none" stroke="#6b3d05" stroke-width="1.5"/>
+        <!-- Olho do Milênio gravado em relevo -->
+        <path d="M18 48 Q50 20 82 48 Q50 72 18 48 Z" fill="none" stroke="#3b1d04" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M22 48 Q50 24 78 48 Q50 68 22 48 Z" fill="none" stroke="#fef08a" stroke-width="1.6"/>
+        <circle cx="50" cy="48" r="10.5" fill="#3b1d04" stroke="#fef08a" stroke-width="1.8"/>
+        <circle cx="50" cy="48" r="4.2" fill="#fde047"/>
+        <path d="M50 61 L50 82 M42 68 Q35 76 42 81" fill="none" stroke="#3b1d04" stroke-width="4" stroke-linecap="round"/>
+        <path d="M50 61 L50 82 M42 68 Q35 76 42 81" fill="none" stroke="#fef08a" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>`;
+
+    const svgPuzzle = `
+      <svg viewBox="0 0 100 100" width="76" height="76" aria-hidden="true">
+        <defs>
+          <linearGradient id="coinSilver" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="45%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="45" fill="none" stroke="url(#coinSilver)" stroke-width="2.5" stroke-dasharray="3 2"/>
+        <circle cx="50" cy="50" r="39" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+        <!-- Enigma do Milênio (Pirâmide invertida + argola) gravado em relevo -->
+        <circle cx="50" cy="21" r="6" fill="none" stroke="#0f172a" stroke-width="3.5"/>
+        <circle cx="50" cy="21" r="6" fill="none" stroke="#e2e8f0" stroke-width="1.4"/>
+        <polygon points="22,30 78,30 50,84" fill="none" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+        <polygon points="22,30 78,30 50,84" fill="none" stroke="#e2e8f0" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="33" y1="50" x2="67" y2="50" stroke="#0f172a" stroke-width="2.2"/>
+        <circle cx="50" cy="43" r="4.2" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.2"/>
+      </svg>`;
+
     gridEl.innerHTML = `
       <div class="duel-coin-stage">
         <div id="duel-coin-3d" class="duel-coin-3d">
           <div class="duel-coin-face front">
-            <div class="duel-coin-glyph">👁️</div>
+            ${svgEye}
             <div class="duel-coin-label">CARA</div>
           </div>
           <div class="duel-coin-face back">
-            <div class="duel-coin-glyph">▲</div>
+            ${svgPuzzle}
             <div class="duel-coin-label">COROA</div>
           </div>
         </div>
@@ -2929,7 +2969,7 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
         coinEl.classList.add(landed === 'HEADS' ? 'spin-heads' : 'spin-tails');
       }
       setTimeout(() => {
-        const landedPt = landed === 'HEADS' ? 'CARA 👁️' : 'COROA ▲';
+        const landedPt = landed === 'HEADS' ? 'CARA (OLHO)' : 'COROA (ENIGMA)';
         if (resEl) {
           resEl.style.color = won ? '#4ade80' : '#f87171';
           resEl.textContent = allowChoice
@@ -2945,8 +2985,8 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
 
     if (allowChoice) {
       actionsEl.innerHTML = `
-        <button type="button" id="btn-coin-heads" class="fm-btn-gold" style="padding:8px 16px; font-size:11px;">👁️ CARA</button>
-        <button type="button" id="btn-coin-tails" class="fm-btn" style="padding:8px 16px; font-size:11px; border-color:#38bdf8; color:#bae6fd;">▲ COROA</button>
+        <button type="button" id="btn-coin-heads" class="fm-btn-gold" style="padding:8px 18px; font-size:11px;">CARA</button>
+        <button type="button" id="btn-coin-tails" class="fm-btn" style="padding:8px 18px; font-size:11px; border-color:#cbd5e1; color:#e2e8f0;">COROA</button>
       `;
       const bH = document.getElementById('btn-coin-heads');
       const bT = document.getElementById('btn-coin-tails');
