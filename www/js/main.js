@@ -469,7 +469,7 @@ document.addEventListener('click', (e) => {
       const stObj = duel.plrST[idx];
       if (!stObj) return;
       const c = stObj.card;
-      const isReactiveTrap = c.type.includes('Trap') && (
+      const isReactiveTrap = c.type.includes('Trap') && Number(c.id) !== 41356845 && (
         hasCardName(c, 'Mirror Force') ||
         hasCardName(c, 'Waboku') ||
         hasCardName(c, 'Trap Hole') ||

@@ -2891,82 +2891,10 @@ function tryStartGraveyardReviveSelection(card, source, sourceIdx) {
 }
 
 function maybePromptPlayerTrapHole(oppSlotIdx) {
-  return new Promise(resolve => {
-    if (!duel || isJinzoOnField()) return resolve(false);
-    const summoned = duel.oppMon[oppSlotIdx];
-    if (!summoned) return resolve(false);
-    const atk = getDynamicAtk(summoned, 'opp');
-    const def = getDynamicDef(summoned, 'opp');
-
-    // Detecta qualquer armadilha reativa de invocação do jogador compatível com o monstro invocado!
-    const thIdx = duel.plrST.findIndex(s => {
-      if (!s || !s.card) return false;
-      const cid = Number(s.card.id);
-      if (cid === 41356845) return def <= 2000; // Buraco Armadilha Ácido (DEF ≤ 2000)
-      if (cid === 78977532) return atk <= 1500; // Armadilha de Urso (ATK ≤ 1500)
-      if (cid === 15083728) return def <= 500;  // Casa de Fita Adesiva (DEF ≤ 500)
-      if (cid === 4206964 || /^trap hole$/i.test(String(s.card.nameEn || ''))) return atk >= 1000; // Buraco Armadilha (ATK ≥ 1000)
-      return false;
-    });
-    if (thIdx === -1) return resolve(false);
-
-    const trapCardPreview = duel.plrST[thIdx].card;
-    const overlay = document.getElementById('duel-picker-overlay');
-    const titleEl = document.getElementById('duel-picker-title');
-    const subEl = document.getElementById('duel-picker-sub');
-    const gridEl = document.getElementById('duel-picker-grid');
-    const actionsEl = document.getElementById('duel-picker-actions');
-    if (!overlay || !gridEl || !actionsEl) return resolve(false);
-
-    duel.pickerOpen = true;
-    if (titleEl) titleEl.textContent = `🕳️ ATIVAR ${String(trapCardPreview.name || 'ARMADILHA').toUpperCase()}?`;
-    if (subEl) {
-      subEl.textContent = `O rival invocou ${summoned.card.name} (${atk} ATK / ${def} DEF). Destruir agora ou guardar a armadilha?`;
-    }
-
-    gridEl.innerHTML = `
-      <div class="duel-picker-item" style="grid-column: 1 / -1; max-width: 150px; margin: 0 auto; cursor: default;">
-        <span class="duel-picker-tag opp">MONSTRO RIVAL</span>
-        <img src="${getCardArtUrl(summoned.card.id)}" alt="${escapeHtml(summoned.card.name)}" />
-        <div class="duel-picker-name">${escapeHtml(summoned.card.name)}</div>
-        <div class="duel-picker-stats tabular">⚔️${atk} / 🛡️${def}</div>
-      </div>
-    `;
-
-    actionsEl.innerHTML = `
-      <button type="button" id="btn-th-activate" class="fm-btn-gold" style="padding:8px 14px; font-size:10px;">🕳️ ATIVAR E DESTRUIR</button>
-      <button type="button" id="btn-th-hold" class="fm-btn-crimson" style="padding:8px 14px; font-size:10px;">GUARDAR</button>
-    `;
-
-    const btnAct = document.getElementById('btn-th-activate');
-    const btnHold = document.getElementById('btn-th-hold');
-
-    btnAct.onclick = () => {
-      closeDuelPickerModal();
-      if (!duel || !duel.plrST[thIdx] || !duel.oppMon[oppSlotIdx]) return resolve(false);
-      const trapCard = duel.plrST[thIdx].card;
-      const targetMon = duel.oppMon[oppSlotIdx];
-      duel.plrGY.push(trapCard);
-      duel.plrST[thIdx] = null;
-      duel.oppGY.push(targetMon.card);
-      duel.oppMon[oppSlotIdx] = null;
-      duelFxSpellOrTrap(trapCard, true);
-      if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.trap === 'function') {
-        DuelVFX.sfx.trap();
-      }
-      setDuelLog(`🕳️ ${trapCard.name} destruiu ${targetMon.card.name}!`);
-      renderDuelBoard();
-      resolve(true);
-    };
-
-    btnHold.onclick = () => {
-      closeDuelPickerModal();
-      setDuelLog(`🕳️ Você guardou ${trapCardPreview.name} para outro monstro.`);
-      resolve(false);
-    };
-
-    overlay.classList.add('open');
-  });
+  // Armadilhas condicionais (Urso, Fita Adesiva) agora ativam automaticamente em checkExtendedReactiveTraps
+  // apenas para monstros invocados virados para cima (sem pop-up toda hora e sem revelar cartas viradas!).
+  // Buraco Armadilha Ácido (41356845) é ativado manualmente pelo jogador clicando na carta na zona M/A.
+  return Promise.resolve(false);
 }
 
 // ==================== MOEDA DO MILÊNIO 3D (CARA OU COROA) ====================
@@ -3055,26 +2983,40 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
   });
 }
 
-// Seletor visual de alvo para Círculo da Profecia (18807109) e Feitiço Sombra (29267084)
+// Seletor visual de alvo para Círculo da Profecia (18807109), Feitiço Sombra (29267084) e Buraco Armadilha Ácido (41356845)
 function tryStartTargetTrapSelection(card, stIdx) {
   if (!duel || !card) return false;
   const cid = Number(card.id);
-  if (cid !== 18807109 && cid !== 29267084) return false;
+  const isBindTrap = cid === 18807109 || cid === 29267084;
+  const isAcidTrap = cid === 41356845;
+  if (!isBindTrap && !isAcidTrap) return false;
 
   const targets = [];
   duel.oppMon.forEach((m, idx) => {
-    if (m && m.card) {
-      targets.push({ slotIdx: idx, card: m.card, tag: 'RIVAL', tagOpp: true });
-    }
+    if (!m || !m.card) return;
+    if (isBindTrap && m.facedown) return;
+    targets.push({
+      slotIdx: idx,
+      card: m.card,
+      facedown: Boolean(m.facedown),
+      tag: m.facedown ? 'VIRADA (SET)' : 'RIVAL',
+      tagOpp: true
+    });
   });
   if (!targets.length) {
-    setDuelLog(`${card.name}: nenhum monstro rival em campo para aprisionar!`);
+    setDuelLog(isAcidTrap
+      ? `${card.name}: nenhum monstro rival em campo!`
+      : `${card.name}: nenhum monstro rival virado para cima para aprisionar!`);
     return true;
   }
 
   openDuelPickerList({
-    title: `⛓️ ${card.name.toUpperCase()} — ESCOLHA O ALVO`,
-    sub: 'Escolha qual monstro rival perderá -700 ATK e ficará impedido de atacar por 2 turnos:',
+    title: isAcidTrap
+      ? `🧪 ${card.name.toUpperCase()} — ESCOLHA O ALVO`
+      : `⛓️ ${card.name.toUpperCase()} — ESCOLHA O ALVO`,
+    sub: isAcidTrap
+      ? 'Escolha um monstro rival: vira para cima e destrói se tiver DEF ≤ 2000!'
+      : 'Escolha qual monstro rival perderá -700 ATK e ficará impedido de atacar por 2 turnos:',
     items: targets,
     onCancel: () => setDuelLog(`${card.name} cancelado.`),
     onPick: (picked) => {
@@ -3082,13 +3024,26 @@ function tryStartTargetTrapSelection(card, stIdx) {
       duel.plrST[stIdx] = null;
       duel.plrGY.push(card);
       const targetMon = duel.oppMon[picked.slotIdx];
-      targetMon.atkMod = (targetMon.atkMod || 0) - 700;
-      targetMon.bindTurns = 2;
       duelFxSpellOrTrap(card, true);
       if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.trap === 'function') {
         DuelVFX.sfx.trap();
       }
-      setDuelLog(`⛓️ ${card.name} aprisionou ${targetMon.card.name} (-700 ATK, bloqueado por 2 turnos)!`);
+      if (isAcidTrap) {
+        targetMon.facedown = false;
+        const defVal = getDynamicDef(targetMon, 'opp');
+        if (defVal <= 2000) {
+          duel.oppGY.push(targetMon.card);
+          duel.oppMon[picked.slotIdx] = null;
+          triggerBlackPendantBurn(targetMon, 'opp');
+          setDuelLog(`🧪 ${card.name} revelou e destruiu ${targetMon.card.name} (DEF ${defVal} ≤ 2000)!`);
+        } else {
+          setDuelLog(`🧪 ${card.name} revelou ${targetMon.card.name} (DEF ${defVal} > 2000 — sobreviveu)!`);
+        }
+      } else {
+        targetMon.atkMod = (targetMon.atkMod || 0) - 700;
+        targetMon.bindTurns = 2;
+        setDuelLog(`⛓️ ${card.name} aprisionou ${targetMon.card.name} (-700 ATK, bloqueado por 2 turnos)!`);
+      }
       if (duel.mode === 'pvp' && pvp.role === 'host') {
         broadcastPvpState({ type: 'SPELL', card, isTrap: true });
       }
@@ -3180,9 +3135,9 @@ function openDuelPickerList({ title, sub, items, onPick, onCancel }) {
   gridEl.innerHTML = items.map((item, idx) => `
     <button type="button" class="duel-picker-item" data-pick-idx="${idx}">
       <span class="duel-picker-tag ${item.tagOpp ? 'opp' : ''}">${escapeHtml(item.tag || '')}</span>
-      <img src="${getCardArtUrl(item.card.id)}" alt="${escapeHtml(item.card.name)}" />
-      <div class="duel-picker-name">${escapeHtml(item.card.name)}</div>
-      <div class="duel-picker-stats tabular">⚔️${item.card.atk || 0} / 🛡️${item.card.def || 0}</div>
+      <img src="${item.facedown ? 'assets/card-back.jpg' : getCardArtUrl(item.card.id)}" alt="${item.facedown ? 'Carta virada para baixo' : escapeHtml(item.card.name)}" />
+      <div class="duel-picker-name">${item.facedown ? 'Carta Virada (SET)' : escapeHtml(item.card.name)}</div>
+      <div class="duel-picker-stats tabular">${item.facedown ? '⚔️??? / 🛡️???' : `⚔️${item.card.atk || 0} / 🛡️${item.card.def || 0}`}</div>
     </button>
   `).join('');
 

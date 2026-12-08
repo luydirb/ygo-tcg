@@ -28,7 +28,6 @@ const EXTENDED_REACTIVE_TRIGGERS = {
     41420027, // Julgamento Solene (Solemn Judgment)
     42578427, // Eatgaboon
     15083728, // Casa de Fita Adesiva (House of Adhesive Tape)
-    41356845, // Buraco Armadilha Ácido (Acid Trap Hole)
     78977532, // Armadilha de Urso (Bear Trap)
     15361130, // Fio Invisível (Invisible Wire)
     1248895,  // Cadeia da Destruição (Chain Destruction)
@@ -270,12 +269,9 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
 
   if (eventType === 'ON_SUMMON') {
     const monSlot = actMon[targetSlotIdx];
-    if (!monSlot) return false;
+    if (!monSlot || monSlot.facedown) return false;
     const atkVal = getDynamicAtk(monSlot, actingSide);
     const defVal = getDynamicDef(monSlot);
-
-    // Para o jogador, Buraco Armadilha Ácido, Armadilha de Urso e Casa de Fita Adesiva abrem modal interativo (maybePromptPlayerTrapHole)
-    if (defSide === 'plr' && (tid === 41356845 || tid === 78977532 || tid === 15083728)) return false;
 
     if (tid === 42578427 && atkVal <= 500) { // Eatgaboon
       consumeTrap();
