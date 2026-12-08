@@ -482,6 +482,9 @@ document.addEventListener('click', (e) => {
         if (typeof tryStartFusionOrRitualSelection === 'function') {
           if (tryStartFusionOrRitualSelection(c, 'st', idx)) return;
         }
+        if (typeof tryStartTargetTrapSelection === 'function') {
+          if (tryStartTargetTrapSelection(c, idx)) return;
+        }
         duel.plrST[idx] = null;
         duel.plrGY.push(c);
         const msg = applyCardEffect(c, 'plr');

@@ -277,6 +277,8 @@ function resolveEndOfTurnCleanup(endingSide) {
     if (m && m.destroyAtEndOfTurn) {
       gyArr.push(m.card);
       monArr[i] = null;
+    } else if (m && (m.bindTurns || 0) > 0) {
+      m.bindTurns--;
     }
   }
   [...duel.plrMon, ...duel.oppMon].forEach(m => {
@@ -1393,7 +1395,7 @@ function renderDuelBoard() {
     const slotSide = isPlrMon ? 'plr' : 'opp';
     const totalAtk = isMon ? getDynamicAtk(slotObj, slotSide) : 0;
     const totalDef = isMon ? getDynamicDef(slotObj) : 0;
-    const canChangePos = isPlrMon && isMon && duel.isPlayerTurn && !slotObj.changedPos && (duel.turn === 1 || !slotObj.attacked) && !duel.pendingTribute && !pe;
+    const canChangePos = isPlrMon && isMon && duel.isPlayerTurn && !slotObj.changedPos && !(slotObj.bindTurns > 0) && (duel.turn === 1 || !slotObj.attacked) && !duel.pendingTribute && !pe;
 
     if (isOppST) {
       return `
@@ -1412,6 +1414,7 @@ function renderDuelBoard() {
       return `
         <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" style="overflow:visible; ${extraStyle}">
           ${canChangePos ? `<button type="button" class="pos-toggle-btn" data-toggle-pos-idx="${idx}" title="Mudar posição ATK/DEF">⇄</button>` : ''}
+          ${(slotObj.bindTurns || 0) > 0 ? `<span title="Aprisionado: não pode atacar nem mudar posição (${slotObj.bindTurns} turno(s))" style="position:absolute; top:2px; left:2px; z-index:20; background:rgba(88,28,135,0.92); border:1px solid #e879f9; color:#fde047; font-size:9px; font-weight:900; padding:0 3px; border-radius:3px; pointer-events:none;">⛓️${slotObj.bindTurns}</span>` : ''}
           ${buildAnimeCardHtml(c, {
             mode: 'battle',
             atkOverride: totalAtk,
@@ -1715,6 +1718,10 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
   }
   const atkSlot = duel.plrMon[attackerIdx];
   if (!atkSlot || atkSlot.pos !== 'ATK' || atkSlot.attacked) return;
+  if ((atkSlot.bindTurns || 0) > 0) {
+    setDuelLog(`⛓️ ${atkSlot.card.name} está aprisionado e não pode atacar (${atkSlot.bindTurns} turno(s))!`);
+    return;
+  }
   if (typeof checkBeforeMonsterAttack === 'function') {
     const pre = checkBeforeMonsterAttack(atkSlot, 'plr', targetIdx);
     if (pre.blocked) {
@@ -2219,7 +2226,7 @@ async function runTacticalAITurn() {
   for (let aiIdx = 0; aiIdx < 3 && !oppLocked; aiIdx++) {
     if (!duel) return;
     const aiMon = duel.oppMon[aiIdx];
-    if (!aiMon || aiMon.pos !== 'ATK') continue;
+    if (!aiMon || aiMon.pos !== 'ATK' || (aiMon.bindTurns || 0) > 0) continue;
 
     const targets = duel.plrMon.map((m, i) => m ? { m, i } : null).filter(Boolean);
     const aiCanDirect = !targets.length || (typeof canMonsterDirectAttack === 'function' && canMonsterDirectAttack(aiMon, 'opp'));
@@ -2963,6 +2970,50 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
 
     overlay.classList.add('open');
   });
+}
+
+// Seletor visual de alvo para Círculo da Profecia (18807109) e Feitiço Sombra (29267084)
+function tryStartTargetTrapSelection(card, stIdx) {
+  if (!duel || !card) return false;
+  const cid = Number(card.id);
+  if (cid !== 18807109 && cid !== 29267084) return false;
+
+  const targets = [];
+  duel.oppMon.forEach((m, idx) => {
+    if (m && m.card) {
+      targets.push({ slotIdx: idx, card: m.card, tag: 'RIVAL', tagOpp: true });
+    }
+  });
+  if (!targets.length) {
+    setDuelLog(`${card.name}: nenhum monstro rival em campo para aprisionar!`);
+    return true;
+  }
+
+  openDuelPickerList({
+    title: `⛓️ ${card.name.toUpperCase()} — ESCOLHA O ALVO`,
+    sub: 'Escolha qual monstro rival perderá -700 ATK e ficará impedido de atacar por 2 turnos:',
+    items: targets,
+    onCancel: () => setDuelLog(`${card.name} cancelado.`),
+    onPick: (picked) => {
+      if (!duel || !duel.plrST[stIdx] || !duel.oppMon[picked.slotIdx]) return;
+      duel.plrST[stIdx] = null;
+      duel.plrGY.push(card);
+      const targetMon = duel.oppMon[picked.slotIdx];
+      targetMon.atkMod = (targetMon.atkMod || 0) - 700;
+      targetMon.bindTurns = 2;
+      duelFxSpellOrTrap(card, true);
+      if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.trap === 'function') {
+        DuelVFX.sfx.trap();
+      }
+      setDuelLog(`⛓️ ${card.name} aprisionou ${targetMon.card.name} (-700 ATK, bloqueado por 2 turnos)!`);
+      if (duel.mode === 'pvp' && pvp.role === 'host') {
+        broadcastPvpState({ type: 'SPELL', card, isTrap: true });
+      }
+      checkDuelEnd();
+      renderDuelBoard();
+    }
+  });
+  return true;
 }
 
 // ==================== FUSÃO (POLIMERIZAÇÃO) & RITUAIS ESPECÍFICOS (DECK OU MÃO) ====================
