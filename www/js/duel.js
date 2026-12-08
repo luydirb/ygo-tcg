@@ -1021,11 +1021,21 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     return drawn > 0 ? `${card.name}: Comprou ${drawn} carta(s)!` : `${card.name}: Baralho sem cartas.`;
   }
   if (hasCardName(card, 'Dark Hole') || hasCardName(card, 'Torrential')) {
+    const isDarkHole = hasCardName(card, 'Dark Hole');
     for (let i = 0; i < 3; i++) {
       if (duel.plrMon[i]) { const dead = duel.plrMon[i]; duel.plrGY.push(dead.card); duel.plrMon[i] = null; triggerBlackPendantBurn(dead, 'plr'); }
       if (duel.oppMon[i]) { const dead = duel.oppMon[i]; duel.oppGY.push(dead.card); duel.oppMon[i] = null; triggerBlackPendantBurn(dead, 'opp'); }
+      if (isDarkHole) {
+        if (duel.plrST[i]) { duel.plrGY.push(duel.plrST[i].card); duel.plrST[i] = null; }
+        if (duel.oppST[i]) { duel.oppGY.push(duel.oppST[i].card); duel.oppST[i] = null; }
+      }
     }
-    return `${card.name}: Todos os monstros destruídos!`;
+    if (isDarkHole && duel.activeFieldCard) {
+      duel.activeFieldCard = null;
+    }
+    return isDarkHole
+      ? `${card.name}: Todo o campo (monstros, magias, armadilhas e terreno) foi destruído!`
+      : `${card.name}: Todos os monstros destruídos!`;
   }
   if (hasCardName(card, 'Raigeki')) {
     const foeSide = isPlr ? 'opp' : 'plr';
@@ -1467,8 +1477,20 @@ function renderDuelBoard() {
   };
 
   document.getElementById('row-opp-st').innerHTML = duel.oppST.map((s, i) => renderSlot(s, 'opp-st', i)).join('');
-  document.getElementById('row-opp-mon').innerHTML = duel.oppMon.map((m, i) => renderSlot(m, 'opp-mon', i)).join('');
-  document.getElementById('row-plr-mon').innerHTML = duel.plrMon.map((m, i) => renderSlot(m, 'plr-mon', i)).join('');
+  const oppMonRow = document.getElementById('row-opp-mon');
+  const plrMonRow = document.getElementById('row-plr-mon');
+  const swordsOverlayHtml = (turns) => `
+    <div class="swords-light-barrier" aria-hidden="true">
+      <div class="swords-beam b1"></div>
+      <div class="swords-beam b2"></div>
+      <div class="swords-beam b3"></div>
+      <span class="swords-badge font-cinzel">⚔️✨ ESPADAS DA LUZ • ${turns}T</span>
+    </div>
+  `;
+  oppMonRow.innerHTML = duel.oppMon.map((m, i) => renderSlot(m, 'opp-mon', i)).join('')
+    + ((duel.oppAttackLockTurns || 0) > 0 ? swordsOverlayHtml(duel.oppAttackLockTurns) : '');
+  plrMonRow.innerHTML = duel.plrMon.map((m, i) => renderSlot(m, 'plr-mon', i)).join('')
+    + ((duel.plrAttackLockTurns || 0) > 0 ? swordsOverlayHtml(duel.plrAttackLockTurns) : '');
   document.getElementById('row-plr-st').innerHTML = duel.plrST.map((s, i) => renderSlot(s, 'plr-st', i)).join('');
 
   const plrMonOnBoard = duel.plrMon.filter(Boolean).length;
