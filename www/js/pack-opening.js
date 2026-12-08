@@ -201,8 +201,9 @@ function startBoosterOpening(isFree, packCount = 1) {
   if (typeof syncFreePacks === 'function') syncFreePacks();
   enableGyroscope(false);
   recalibrateGyro();
+  const setMeta = SETS_META.find(s => s.code === activeTempleSet) || SETS_META[0];
   const qty = Math.max(1, Number(packCount) || 1);
-  const availFree = Math.max(0, Number(state.freePacksLeft) || 0);
+  const availFree = typeof getFreePacksForSet === 'function' ? getFreePacksForSet(setMeta.code) : Math.max(0, Number(state.freePacksLeft) || 0);
   const freeUsed = Math.min(qty, availFree);
   const paidQty = qty - freeUsed;
   const totalCost = paidQty * 250;
@@ -211,10 +212,10 @@ function startBoosterOpening(isFree, packCount = 1) {
   if (state.coins < totalCost) return;
 
   if (freeUsed > 0) {
-    const wasAtOrAboveMax = availFree >= FREE_PACK_MAX;
-    state.freePacksLeft = Math.max(0, availFree - freeUsed);
-    if (wasAtOrAboveMax && state.freePacksLeft < FREE_PACK_MAX) {
-      state.freePacksUpdatedAt = Date.now();
+    if (typeof setFreePacksForSet === 'function') {
+      setFreePacksForSet(setMeta.code, availFree - freeUsed);
+    } else {
+      state.freePacksLeft = Math.max(0, availFree - freeUsed);
     }
     state.stats.freePacksOpened += freeUsed;
   }
@@ -225,7 +226,6 @@ function startBoosterOpening(isFree, packCount = 1) {
   }
   state.stats.packsOpened += qty;
 
-  const setMeta = SETS_META.find(s => s.code === activeTempleSet) || SETS_META[0];
   if (!state.stats.packsBySet || typeof state.stats.packsBySet !== 'object') {
     state.stats.packsBySet = {};
   }

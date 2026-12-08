@@ -13,6 +13,7 @@ function createDefaultState() {
     energyUpdatedAt: Date.now(),
     freePacksDate: getTodayStr(),
     freePacksLeft: 3,
+    freePacksBySet: {},
     freePacksUpdatedAt: Date.now(),
     quizDate: getTodayStr(),
     quizLeftToday: 10,
@@ -204,31 +205,67 @@ function getEnergyCountdownText() {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+function getFreePacksForSet(setCode) {
+  const code = setCode || (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
+  if (!state) return FREE_PACK_MAX;
+  if (!state.freePacksBySet || typeof state.freePacksBySet !== 'object') state.freePacksBySet = {};
+  if (typeof state.freePacksBySet[code] !== 'number' || Number.isNaN(state.freePacksBySet[code])) {
+    state.freePacksBySet[code] = FREE_PACK_MAX;
+  }
+  return Math.max(0, state.freePacksBySet[code]);
+}
+
+function setFreePacksForSet(setCode, value) {
+  const code = setCode || (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
+  if (!state) return;
+  if (!state.freePacksBySet || typeof state.freePacksBySet !== 'object') state.freePacksBySet = {};
+  state.freePacksBySet[code] = Math.max(0, Number(value) || 0);
+  state.freePacksLeft = state.freePacksBySet[code];
+}
+
+function addFreePacksForSet(setCode, delta) {
+  const code = setCode || (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
+  const cur = getFreePacksForSet(code);
+  setFreePacksForSet(code, cur + (Number(delta) || 0));
+}
+
 function syncFreePacks() {
   if (!state) return false;
-  if (typeof state.freePacksLeft !== 'number' || Number.isNaN(state.freePacksLeft)) state.freePacksLeft = FREE_PACK_MAX;
-  if (typeof state.freePacksUpdatedAt !== 'number' || Number.isNaN(state.freePacksUpdatedAt)) state.freePacksUpdatedAt = Date.now();
+  if (!state.freePacksBySet || typeof state.freePacksBySet !== 'object') {
+    state.freePacksBySet = {};
+  }
+  const today = getTodayStr();
+  let changed = false;
 
-  const now = Date.now();
-  // Só recarrega se tiver menos de 3 boosters (não cumulativo acima de 3)
-  if (state.freePacksLeft >= FREE_PACK_MAX) {
-    state.freePacksUpdatedAt = now;
-    return false;
+  // Novo dia: garante pelo menos 3 boosters grátis em CADA coleção ativa!
+  if (state.freePacksDate !== today) {
+    state.freePacksDate = today;
+    SETS_META.forEach(s => {
+      const cur = typeof state.freePacksBySet[s.code] === 'number' ? state.freePacksBySet[s.code] : 0;
+      state.freePacksBySet[s.code] = Math.max(cur, FREE_PACK_MAX);
+    });
+    changed = true;
+  } else {
+    // Garante inicialização de coleções recém-ativadas (3/3)
+    SETS_META.forEach(s => {
+      if (typeof state.freePacksBySet[s.code] !== 'number' || Number.isNaN(state.freePacksBySet[s.code])) {
+        state.freePacksBySet[s.code] = FREE_PACK_MAX;
+        changed = true;
+      }
+    });
   }
-  const elapsed = now - state.freePacksUpdatedAt;
-  if (elapsed >= FREE_PACK_REGEN_MS) {
-    // Após 12h com menos de 3 boosters, preenche direto para 3/3 (não cumulativo)
-    state.freePacksLeft = FREE_PACK_MAX;
-    state.freePacksUpdatedAt = now;
-    saveState();
-    return true;
-  }
-  return false;
+
+  if (changed) saveState();
+  return changed;
 }
 
 function getFreePackCountdownText() {
-  if (!state || state.freePacksLeft >= FREE_PACK_MAX) return '';
-  const remMs = Math.max(0, FREE_PACK_REGEN_MS - (Date.now() - (state.freePacksUpdatedAt || Date.now())));
+  const curSet = (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
+  if (!state || getFreePacksForSet(curSet) >= FREE_PACK_MAX) return '';
+  // Tempo restante até a meia-noite (reset diário dos 3 boosters de cada coleção)
+  const now = new Date();
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+  const remMs = Math.max(0, nextMidnight.getTime() - now.getTime());
   const totalSec = Math.ceil(remMs / 1000);
   const hrs = Math.floor(totalSec / 3600);
   const mins = Math.floor((totalSec % 3600) / 60);

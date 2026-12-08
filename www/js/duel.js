@@ -2561,7 +2561,8 @@ function checkDuelEnd() {
         reward = ch.rewardGold || 400;
         state.challengeFirstClear[ch.id] = true;
         if (ch.rewardPacks > 0) {
-          state.freePacksLeft = (state.freePacksLeft || 0) + ch.rewardPacks;
+          if (typeof addFreePacksForSet === 'function') addFreePacksForSet(activeTempleSet, ch.rewardPacks);
+          else state.freePacksLeft = (state.freePacksLeft || 0) + ch.rewardPacks;
           extraLine += `★ 1ª Vitória no Desafio! 🎁 +${ch.rewardPacks} Booster(s) Grátis!\n`;
         } else {
           extraLine += '★ 1ª Vitória no Desafio!\n';

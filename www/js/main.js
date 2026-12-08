@@ -307,7 +307,8 @@ document.addEventListener('click', (e) => {
       let msg = `✓ CORRETO! +${comboGain} G • +${dustGain} Pó (Combo x${state.quizStreak})`;
       if (state.quizStreak >= 10) {
         state.quizStreak = 0;
-        state.freePacksLeft++;
+        if (typeof addFreePacksForSet === 'function') addFreePacksForSet(activeTempleSet, 1);
+        else state.freePacksLeft++;
         dustGain += 100;
         msg = `★ COMBO 10! +${comboGain} G • +${dustGain} Pó + 1 PACOTE GRÁTIS!`;
       }
@@ -595,7 +596,8 @@ document.addEventListener('click', (e) => {
     if (!deck || !isCharacterDeckReady(deck)) return;
     const packsWon = deck.rewardPacks || 5;
     state.deckCompletions[deck.id] = true;
-    state.freePacksLeft = (state.freePacksLeft || 0) + packsWon;
+    if (typeof addFreePacksForSet === 'function') addFreePacksForSet(activeTempleSet, packsWon);
+    else state.freePacksLeft = (state.freePacksLeft || 0) + packsWon;
     saveState();
     updateHUD();
     renderTrophies();
@@ -1001,7 +1003,9 @@ document.querySelectorAll('.debug-gold-btn').forEach(btn => {
 });
 
 document.getElementById('btn-debug-refill-packs').addEventListener('click', () => {
-  state.freePacksLeft = 3;
+  SETS_META.forEach(s => {
+    if (typeof setFreePacksForSet === 'function') setFreePacksForSet(s.code, FREE_PACK_MAX);
+  });
   saveState();
   updateHUD();
 });

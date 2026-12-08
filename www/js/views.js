@@ -20,10 +20,11 @@ function updateHUD() {
     }
   }
 
-  const freeLeft = Math.max(0, Number(state.freePacksLeft) || 0);
+  const curSetCode = (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
+  const freeLeft = typeof getFreePacksForSet === 'function' ? getFreePacksForSet(curSetCode) : Math.max(0, Number(state.freePacksLeft) || 0);
   const freeLabelEl = document.getElementById('temple-free-packs-label');
   if (freeLabelEl) {
-    freeLabelEl.textContent = `${freeLeft}/3`;
+    freeLabelEl.textContent = `${freeLeft}/3 (${curSetCode})`;
     freeLabelEl.style.color = freeLeft > 0 ? '#4ade80' : 'var(--text-muted)';
   }
 
@@ -150,6 +151,7 @@ function renderTemple() {
       <button type="button" data-temple-set="${s.code}" class="temple-set-dot ${active ? 'active' : ''}" title="${s.code} — ${escapeHtml(s.name)}" aria-label="${s.code}"></button>
     `;
   }).join('');
+  updateHUD();
 }
 
 function renderCollection() {
