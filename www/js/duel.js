@@ -298,7 +298,7 @@ function checkExodiaWin() {
   return false;
 }
 
-function applyOnSummonEffect(slotIdx, side) {
+function applyOnSummonEffect(slotIdx, side, forcedCoinWon = null) {
   if (!duel) return;
   const ownMon = side === 'plr' ? duel.plrMon : duel.oppMon;
   const foeMon = side === 'plr' ? duel.oppMon : duel.plrMon;
@@ -329,23 +329,24 @@ function applyOnSummonEffect(slotIdx, side) {
 
   // Time Wizard: 50% coin flip destroys all enemy monsters; 50% destroys self (-500 LP)
   if (mon.card.id === 71625222) {
-    if (Math.random() < 0.5) {
+    const won = forcedCoinWon !== null ? Boolean(forcedCoinWon) : (Math.random() < 0.5);
+    if (won) {
       let destroyedCount = 0;
       for (let i = 0; i < 3; i++) {
         if (foeMon[i]) { foeGY.push(foeMon[i].card); foeMon[i] = null; destroyedCount++; }
       }
-      setDuelLog(`Time Wizard acertou a moeda! ${destroyedCount} monstro(s) rival(is) destruído(s)!`);
+      setDuelLog(`🪙 Mago do Tempo acertou a moeda! ${destroyedCount} monstro(s) rival(is) destruído(s)!`);
     } else {
       ownGY.push(mon.card);
       ownMon[slotIdx] = null;
       if (side === 'plr') duel.plrLP -= 500; else duel.oppLP -= 500;
-      setDuelLog('Time Wizard errou a moeda! Auto-destruído (-500 LP).');
+      setDuelLog('🪙 Mago do Tempo errou a moeda! Auto-destruído (-500 LP).');
     }
     return;
   }
 
   if (mon.card.id !== 64631466 && mon.card.id !== 63519819 && typeof applyExtendedOnSummonEffect === 'function') {
-    applyExtendedOnSummonEffect(slotIdx, side);
+    applyExtendedOnSummonEffect(slotIdx, side, forcedCoinWon);
   }
 }
 
@@ -648,13 +649,36 @@ function startDuel(mode, targetObj = null) {
       oppPortraitEl.style.display = 'none';
     }
   }
-  setDuelLog('Turno 1: 1 Invocação-Normal/turno (5–6★: 1 Tributo • 7★+: 2 Tributos)!');
+  setDuelLog('🪙 Escolha CARA ou COROA para definir quem joga primeiro!');
   if (checkExodiaWin()) return;
   duel._dispOppLP = duel.oppLP;
   duel._dispPlrLP = duel.plrLP;
+  duel.firstPlayer = 'plr';
+  duel.isPlayerTurn = false;
   renderDuelBoard();
-  startDuelTurnTimer();
-  duelFxTurnBanner(true, 1);
+
+  // Cara ou Coroa 3D no início do duelo para definir quem começa!
+  playDuelCoinFlip({
+    title: '🪙 QUEM JOGA PRIMEIRO?',
+    sub: 'Escolha CARA ou COROA na Moeda do Milênio:',
+    allowChoice: true
+  }).then((res) => {
+    if (!duel) return;
+    if (res && res.won) {
+      duel.firstPlayer = 'plr';
+      duel.isPlayerTurn = true;
+      setDuelLog('🪙 Você venceu a moeda! Turno 1 é seu (sem ataque no 1º turno).');
+      renderDuelBoard();
+      startDuelTurnTimer();
+      duelFxTurnBanner(true, 1);
+    } else {
+      duel.firstPlayer = 'opp';
+      duel.isPlayerTurn = false;
+      setDuelLog('🪙 O rival venceu a moeda e joga primeiro (sem ataque no 1º turno)!');
+      renderDuelBoard();
+      runTacticalAITurn();
+    }
+  });
 }
 
 function setDuelLog(msg) {
@@ -1523,6 +1547,29 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   setDuelLog(`Invocou ${card.name} em ${pos}${tribMsg}!`);
 
   if (!checkReactiveTraps('ON_SUMMON', 'plr', emptyIdx)) {
+    const cid = Number(card.id);
+    if (cid === 71625222 || cid === 67959180) {
+      duel.busy = true;
+      renderDuelBoard();
+      if (duel && duel.plrMon[emptyIdx]) duelFxSummon('plr', emptyIdx, card);
+      playDuelCoinFlip({
+        title: `🪙 ${String(card.name || 'MOEDA').toUpperCase()}`,
+        sub: cid === 71625222
+          ? 'Acerte para destruir todos os monstros rivais!'
+          : 'Acerte para dobrar o ATK (1900) ou erre e caia pela metade!',
+        allowChoice: true
+      }).then((res) => {
+        if (!duel) return;
+        applyOnSummonEffect(emptyIdx, 'plr', Boolean(res && res.won));
+        duel.busy = false;
+        if (duel.mode === 'pvp' && pvp.role === 'host') {
+          broadcastPvpState({ type: 'SUMMON', byGuest: false, slotIdx: emptyIdx, card });
+        }
+        checkDuelEnd();
+        renderDuelBoard();
+      });
+      return;
+    }
     applyOnSummonEffect(emptyIdx, 'plr');
   }
   if (duel.mode === 'pvp' && pvp.role === 'host') {
@@ -1885,8 +1932,13 @@ async function runTacticalAITurn() {
   if (!duel) return;
 
   const aiLogs = [];
-  // Official Draw Phase: draw 1 card per turn (respecting Time Seal / skip draw)
-  if (duel.oppSkipDraw) {
+  // Official Draw Phase: draw 1 card per turn (1º jogador não compra no Turno 1; respeita Selo do Tempo)
+  if (duel.turn === 1 && duel.firstPlayer === 'opp') {
+    duel.oppNormalSummonUsed = false;
+    setDuelLog('Turno 1 do Rival (sem compra extra nem ataque no 1º turno).');
+    renderDuelBoard();
+    await wait(380);
+  } else if (duel.oppSkipDraw) {
     duel.oppSkipDraw = false;
     duel.oppNormalSummonUsed = false;
     setDuelLog('Selo do Tempo: Rival pulou a Fase de Compra!');
@@ -2093,7 +2145,18 @@ async function runTacticalAITurn() {
           await wait(520);
           if (!duel) return;
         } else {
-          applyOnSummonEffect(slot, 'opp');
+          const oppCid = Number(aiSummonPick.c.id);
+          if (oppCid === 71625222 || oppCid === 67959180) {
+            const cRes = await playDuelCoinFlip({
+              title: `🪙 RIVAL: ${String(aiSummonPick.c.name || 'MOEDA').toUpperCase()}`,
+              sub: 'O rival jogou a Moeda do Milênio...',
+              allowChoice: false
+            });
+            if (!duel) return;
+            applyOnSummonEffect(slot, 'opp', Boolean(cRes && cRes.won));
+          } else {
+            applyOnSummonEffect(slot, 'opp');
+          }
         }
       }
       if (checkDuelEnd()) {
@@ -2135,9 +2198,10 @@ async function runTacticalAITurn() {
     if (!duel) return;
   }
 
-  // 5. AI Battle Phase & Reactive Traps (respects Swords of Revealing Light / attack locks!)
-  const oppLocked = (duel.oppAttackLockTurns || 0) > 0;
-  if (oppLocked) {
+  // 5. AI Battle Phase & Reactive Traps (respeita Espadas da Luz Reveladora e Turno 1 sem ataque!)
+  const isFirstTurnOppNoAtk = duel.turn === 1 && duel.firstPlayer === 'opp';
+  const oppLocked = isFirstTurnOppNoAtk || (duel.oppAttackLockTurns || 0) > 0;
+  if (!isFirstTurnOppNoAtk && (duel.oppAttackLockTurns || 0) > 0) {
     duel.oppAttackLockTurns--;
     setDuelLog(`🛡️ Ataques rivais bloqueados! (${duel.oppAttackLockTurns} turno(s) restante(s))`);
     renderDuelBoard();
@@ -2809,6 +2873,89 @@ function maybePromptPlayerTrapHole(oppSlotIdx) {
       setDuelLog(`🕳️ Você guardou ${trapCardPreview.name} para outro monstro.`);
       resolve(false);
     };
+
+    overlay.classList.add('open');
+  });
+}
+
+// ==================== MOEDA DO MILÊNIO 3D (CARA OU COROA) ====================
+function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado da Moeda do Milênio:', allowChoice = true } = {}) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById('duel-picker-overlay');
+    const titleEl = document.getElementById('duel-picker-title');
+    const subEl = document.getElementById('duel-picker-sub');
+    const gridEl = document.getElementById('duel-picker-grid');
+    const actionsEl = document.getElementById('duel-picker-actions');
+    if (!overlay || !gridEl || !actionsEl) {
+      const landed = Math.random() < 0.5 ? 'HEADS' : 'TAILS';
+      return resolve({ landed, choice: 'HEADS', won: landed === 'HEADS' });
+    }
+
+    if (duel) duel.pickerOpen = true;
+    if (titleEl) titleEl.textContent = title;
+    if (subEl) subEl.textContent = sub;
+
+    gridEl.innerHTML = `
+      <div class="duel-coin-stage">
+        <div id="duel-coin-3d" class="duel-coin-3d">
+          <div class="duel-coin-face front">
+            <div class="duel-coin-glyph">👁️</div>
+            <div class="duel-coin-label">CARA</div>
+          </div>
+          <div class="duel-coin-face back">
+            <div class="duel-coin-glyph">▲</div>
+            <div class="duel-coin-label">COROA</div>
+          </div>
+        </div>
+        <div id="duel-coin-result" class="duel-coin-result" style="color:#fde047;"></div>
+      </div>
+    `;
+
+    let spun = false;
+    const runSpin = (choice) => {
+      if (spun) return;
+      spun = true;
+      actionsEl.innerHTML = '';
+      const landed = Math.random() < 0.5 ? 'HEADS' : 'TAILS';
+      const won = landed === choice;
+      const coinEl = document.getElementById('duel-coin-3d');
+      const resEl = document.getElementById('duel-coin-result');
+      if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.coin === 'function') {
+        DuelVFX.sfx.coin();
+      }
+      if (coinEl) {
+        coinEl.classList.remove('spin-heads', 'spin-tails');
+        void coinEl.offsetWidth;
+        coinEl.classList.add(landed === 'HEADS' ? 'spin-heads' : 'spin-tails');
+      }
+      setTimeout(() => {
+        const landedPt = landed === 'HEADS' ? 'CARA 👁️' : 'COROA ▲';
+        if (resEl) {
+          resEl.style.color = won ? '#4ade80' : '#f87171';
+          resEl.textContent = allowChoice
+            ? `${landedPt} — ${won ? 'VOCÊ ACERTOU!' : 'VOCÊ ERROU!'}`
+            : `${landedPt} — ${won ? 'ACERTOU!' : 'ERROU!'}`;
+        }
+        setTimeout(() => {
+          closeDuelPickerModal();
+          resolve({ landed, choice, won });
+        }, 720);
+      }, 1160);
+    };
+
+    if (allowChoice) {
+      actionsEl.innerHTML = `
+        <button type="button" id="btn-coin-heads" class="fm-btn-gold" style="padding:8px 16px; font-size:11px;">👁️ CARA</button>
+        <button type="button" id="btn-coin-tails" class="fm-btn" style="padding:8px 16px; font-size:11px; border-color:#38bdf8; color:#bae6fd;">▲ COROA</button>
+      `;
+      const bH = document.getElementById('btn-coin-heads');
+      const bT = document.getElementById('btn-coin-tails');
+      if (bH) bH.onclick = () => runSpin('HEADS');
+      if (bT) bT.onclick = () => runSpin('TAILS');
+    } else {
+      actionsEl.innerHTML = '';
+      setTimeout(() => runSpin('HEADS'), 220);
+    }
 
     overlay.classList.add('open');
   });

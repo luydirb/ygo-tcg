@@ -482,7 +482,7 @@ function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, de
 // ============================================================================
 // 4. EFEITOS AO INVOCAR, FLIP, MUDANÇA DE POSIÇÃO & STANDBY PHASE
 // ============================================================================
-function applyExtendedOnSummonEffect(slotIdx, side) {
+function applyExtendedOnSummonEffect(slotIdx, side, forcedCoinWon = null) {
   if (!duel) return;
   const ownMon = side === 'plr' ? duel.plrMon : duel.oppMon;
   const foeMon = side === 'plr' ? duel.oppMon : duel.plrMon;
@@ -525,7 +525,8 @@ function applyExtendedOnSummonEffect(slotIdx, side) {
 
   // Mago do Tempo (Time Wizard): 50% limpa campo rival / 50% limpa seu campo!
   if (id === 71625222) {
-    if (Math.random() < 0.5) {
+    const won = forcedCoinWon !== null ? Boolean(forcedCoinWon) : (Math.random() < 0.5);
+    if (won) {
       for (let i = 0; i < 3; i++) if (foeMon[i]) { foeGY.push(foeMon[i].card); foeMon[i] = null; }
       setDuelLog('⏱️ Mago do Tempo (ACERTOU)! Todos os monstros rivais envelheceram e foram destruídos!');
     } else {
@@ -615,7 +616,8 @@ function applyExtendedOnSummonEffect(slotIdx, side) {
   }
   // Deusa do Capricho (67959180): moeda — 50% dobra ATK (1900), 50% corta pela metade (475)!
   if (id === 67959180) {
-    if (Math.random() < 0.5) {
+    const won = forcedCoinWon !== null ? Boolean(forcedCoinWon) : (Math.random() < 0.5);
+    if (won) {
       slotObj.atkMod = (slotObj.atkMod || 0) + 950;
       setDuelLog('🪙 Deusa do Capricho (ACERTOU)! ATK dobrado para 1900!');
     } else {

@@ -76,6 +76,7 @@ const DuelVFX = (() => {
     summon()   { playTone(130, 0.34, 'sawtooth', 0.09, 0, 52); playTone(587, 0.2, 'triangle', 0.07, 0.05, 880); },
     equip()    { playTone(440, 0.1, 'triangle', 0.06, 0); playTone(659, 0.12, 'triangle', 0.07, 0.08); playTone(880, 0.2, 'sine', 0.08, 0.16); },
     trap()     { playTone(740, 0.14, 'square', 0.07, 0, 370); playTone(554, 0.24, 'sawtooth', 0.08, 0.12, 220); },
+    coin()     { playTone(1680, 0.12, 'sine', 0.08, 0, 2200); playTone(2340, 0.18, 'triangle', 0.06, 0.09, 1980); playTone(2960, 0.25, 'sine', 0.05, 0.18, 2600); },
     lpTick()   { playTone(1180, 0.028, 'square', 0.028); }
   };
 
