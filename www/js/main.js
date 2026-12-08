@@ -60,7 +60,7 @@ function resolveDuelCardFromTarget(target) {
     const zone = slotEl.dataset.slotZone;
     const idx = Number(slotEl.dataset.slotIdx);
     if (zone === 'plr-mon' && duel.plrMon[idx]) return duel.plrMon[idx].card;
-    if (zone === 'opp-mon' && duel.oppMon[idx]) return duel.oppMon[idx].card;
+    if (zone === 'opp-mon' && duel.oppMon[idx] && !duel.oppMon[idx].facedown) return duel.oppMon[idx].card;
     if (zone === 'plr-st' && duel.plrST[idx]) return duel.plrST[idx].card;
   }
   return null;
@@ -370,22 +370,34 @@ document.addEventListener('click', (e) => {
   }
 
   const posToggle = e.target.closest('.pos-toggle-btn');
-  if (posToggle && duel && duel.isPlayerTurn && !duel.pendingTribute) {
+  if (posToggle && duel && !duel.busy && duel.isPlayerTurn && !duel.pendingTribute) {
     const idx = Number(posToggle.dataset.togglePosIdx);
     const mon = duel.plrMon[idx];
+    if (mon && (mon.bindTurns || 0) > 0) {
+      setDuelLog(`⛓️ ${mon.card.name} está aprisionado e não pode mudar de posição (${mon.bindTurns} turno(s))!`);
+      return;
+    }
     if (mon && !mon.changedPos && (duel.turn === 1 || !mon.attacked)) {
       if (duel.mode === 'pvp' && pvp.role === 'guest') {
         sendPvpMsg({ kind: 'ACTION', action: { type: 'CHANGE_POS', slotIdx: idx } });
         return;
       }
-      mon.pos = mon.pos === 'ATK' ? 'DEF' : 'ATK';
+      const wasFacedown = Boolean(mon.facedown);
+      mon.facedown = false;
+      mon.pos = wasFacedown ? 'ATK' : (mon.pos === 'ATK' ? 'DEF' : 'ATK');
       mon.changedPos = true;
       if (duel.attackerSlotIdx === idx) duel.attackerSlotIdx = null;
-      setDuelLog(`${mon.card.name} mudou para posição de ${mon.pos}!`);
+      if (wasFacedown) {
+        if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) DuelVFX.sfx.summon();
+        setDuelLog(`🔄 Invocação-Virar! ${mon.card.name} foi virado para cima em ATK!`);
+      } else {
+        setDuelLog(`${mon.card.name} mudou para posição de ${mon.pos}!`);
+      }
       if (typeof applyPositionChangeMonsterEffect === 'function') {
         applyPositionChangeMonsterEffect(idx, 'plr');
       }
       if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
+      checkDuelEnd();
       renderDuelBoard();
     }
     return;
@@ -485,11 +497,26 @@ document.addEventListener('click', (e) => {
         if (typeof tryStartTargetTrapSelection === 'function') {
           if (tryStartTargetTrapSelection(c, idx)) return;
         }
+        if (c.type.includes('Spell')) {
+          const spCheck = canActivateSpell(c, 'plr');
+          if (!spCheck.ok) {
+            setDuelLog(spCheck.reason);
+            return;
+          }
+        }
         duel.plrST[idx] = null;
         duel.plrGY.push(c);
+        if (c.type.includes('Spell') && checkReactiveTraps('ON_SPELL', 'plr', 0, c)) {
+          checkDuelEnd();
+          renderDuelBoard();
+          return;
+        }
         const msg = applyCardEffect(c, 'plr');
         setDuelLog(msg);
-        duelFxSpellOrTrap(c, false);
+        duelFxSpellOrTrap(c, c.type.includes('Trap'));
+        if (duel.mode === 'pvp' && pvp.role === 'host') {
+          broadcastPvpState({ type: 'SPELL', card: c, isTrap: c.type.includes('Trap') });
+        }
         if (checkExodiaWin()) return;
         checkDuelEnd();
         renderDuelBoard();

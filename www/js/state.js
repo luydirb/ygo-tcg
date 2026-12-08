@@ -422,6 +422,8 @@ const LIMITED_CARD_IDS = new Set([
   71625222, // Mago do Tempo (Time Wizard)
   63162310, // Parede das Sombras (Wall Shadow)
   33508719, // Jarro Metamórfico (Morphing Jar)
+  38999506, // Rainha Cosmos (2900 ATK por 1 Tributo)
+  76232340, // Sengenjin (2750 ATK por 1 Tributo)
   // Peças do Exodia (1 de cada)
   33396948, 7902349, 70903634, 44519536, 8124921
 ]);

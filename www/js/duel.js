@@ -1426,15 +1426,26 @@ function renderDuelBoard() {
     }
 
     if (isMon) {
+      if (isOppMon && slotObj.facedown) {
+        return `
+          <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" style="overflow:visible; ${extraStyle}">
+            ${(slotObj.bindTurns || 0) > 0 ? `<span title="Aprisionado (${slotObj.bindTurns} turno(s))" style="position:absolute; top:2px; left:2px; z-index:20; background:rgba(88,28,135,0.92); border:1px solid #e879f9; color:#fde047; font-size:9px; font-weight:900; padding:0 3px; border-radius:3px; pointer-events:none;">⛓️${slotObj.bindTurns}</span>` : ''}
+            <div class="ygo-facedown-back" title="Monstro virado para baixo em Defesa"></div>
+          </div>
+        `;
+      }
+      const isPlrFacedown = isPlrMon && Boolean(slotObj.facedown);
       return `
         <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" style="overflow:visible; ${extraStyle}">
-          ${canChangePos ? `<button type="button" class="pos-toggle-btn" data-toggle-pos-idx="${idx}" title="Mudar posição ATK/DEF">⇄</button>` : ''}
+          ${canChangePos ? `<button type="button" class="pos-toggle-btn" data-toggle-pos-idx="${idx}" title="${isPlrFacedown ? 'Virar p/ Cima em ATK (Flip)' : 'Mudar posição ATK/DEF'}">${isPlrFacedown ? '↻' : '⇄'}</button>` : ''}
+          ${isPlrFacedown ? `<span title="Baixado virado para baixo (o rival não vê esta carta)" style="position:absolute; bottom:2px; left:2px; z-index:20; background:rgba(15,23,42,0.92); border:1px solid #60a5fa; color:#93c5fd; font-size:7.5px; font-weight:900; padding:0 3px; border-radius:3px; pointer-events:none;">🔽 SET</span>` : ''}
           ${(slotObj.bindTurns || 0) > 0 ? `<span title="Aprisionado: não pode atacar nem mudar posição (${slotObj.bindTurns} turno(s))" style="position:absolute; top:2px; left:2px; z-index:20; background:rgba(88,28,135,0.92); border:1px solid #e879f9; color:#fde047; font-size:9px; font-weight:900; padding:0 3px; border-radius:3px; pointer-events:none;">⛓️${slotObj.bindTurns}</span>` : ''}
           ${buildAnimeCardHtml(c, {
             mode: 'battle',
             atkOverride: totalAtk,
             defOverride: totalDef,
-            isDef: slotObj.pos === 'DEF'
+            isDef: slotObj.pos === 'DEF',
+            extraClass: isPlrFacedown ? 'is-facedown-plr' : ''
           })}
         </div>
       `;
@@ -1494,7 +1505,9 @@ function renderDuelBoard() {
   btnPrimary.disabled = !canAct;
   btnSecondary.disabled = !canAct;
   btnSecondary.style.display = (selCard && selCard.type.includes('Trap')) ? 'none' : '';
-  btnDiscard.disabled = !(duel.isPlayerTurn && selCard !== null);
+  const needsDiscard = !duel.infiniteHand && duel.plrHand.length > MAX_END_HAND_SIZE;
+  btnDiscard.disabled = !(duel.isPlayerTurn && selCard !== null && needsDiscard);
+  btnDiscard.style.display = needsDiscard ? '' : 'none';
 
   if (!selCard) {
     btnPrimary.textContent = 'INVOCAR ATK';
@@ -1556,40 +1569,45 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
     return;
   }
 
+  const isSetDef = pos === 'DEF';
   duel.normalSummonUsed = true;
   duel.pendingTribute = null;
-  duel.plrMon[emptyIdx] = { card, pos, attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+  duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: duel.turn === 1, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
   duel.plrHand.splice(handIdx, 1);
   duel.selectedHandIdx = null;
   if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
   const tribMsg = sacrificedNames.length ? ` (sacrificou ${sacrificedNames.join(' + ')})` : '';
-  setDuelLog(`Invocou ${card.name} em ${pos}${tribMsg}!`);
+  setDuelLog(isSetDef
+    ? `Baixou ${card.name} virado para baixo em DEF${tribMsg}!`
+    : `Invocou ${card.name} em ATK${tribMsg}!`);
 
   if (!checkReactiveTraps('ON_SUMMON', 'plr', emptyIdx)) {
-    const cid = Number(card.id);
-    if (cid === 71625222 || cid === 67959180) {
-      duel.busy = true;
-      renderDuelBoard();
-      if (duel && duel.plrMon[emptyIdx]) duelFxSummon('plr', emptyIdx, card);
-      playDuelCoinFlip({
-        title: `🪙 ${String(card.name || 'MOEDA').toUpperCase()}`,
-        sub: cid === 71625222
-          ? 'Acerte para destruir todos os monstros rivais!'
-          : 'Acerte para dobrar o ATK (1900) ou erre e caia pela metade!',
-        allowChoice: true
-      }).then((res) => {
-        if (!duel) return;
-        applyOnSummonEffect(emptyIdx, 'plr', Boolean(res && res.won));
-        duel.busy = false;
-        if (duel.mode === 'pvp' && pvp.role === 'host') {
-          broadcastPvpState({ type: 'SUMMON', byGuest: false, slotIdx: emptyIdx, card });
-        }
-        checkDuelEnd();
+    if (!isSetDef) {
+      const cid = Number(card.id);
+      if (cid === 71625222 || cid === 67959180) {
+        duel.busy = true;
         renderDuelBoard();
-      });
-      return;
+        if (duel && duel.plrMon[emptyIdx]) duelFxSummon('plr', emptyIdx, card);
+        playDuelCoinFlip({
+          title: `🪙 ${String(card.name || 'MOEDA').toUpperCase()}`,
+          sub: cid === 71625222
+            ? 'Acerte para destruir todos os monstros rivais!'
+            : 'Acerte para dobrar o ATK (1900) ou erre e caia pela metade!',
+          allowChoice: true
+        }).then((res) => {
+          if (!duel) return;
+          applyOnSummonEffect(emptyIdx, 'plr', Boolean(res && res.won));
+          duel.busy = false;
+          if (duel.mode === 'pvp' && pvp.role === 'host') {
+            broadcastPvpState({ type: 'SUMMON', byGuest: false, slotIdx: emptyIdx, card });
+          }
+          checkDuelEnd();
+          renderDuelBoard();
+        });
+        return;
+      }
+      applyOnSummonEffect(emptyIdx, 'plr');
     }
-    applyOnSummonEffect(emptyIdx, 'plr');
   }
   if (duel.mode === 'pvp' && pvp.role === 'host') {
     broadcastPvpState({ type: 'SUMMON', byGuest: false, slotIdx: emptyIdx, card });
@@ -1705,6 +1723,10 @@ async function playerPlaySelectedCard(actionMode) {
 
 function playerDiscardSelectedCard() {
   if (!duel || !duel.isPlayerTurn || duel.selectedHandIdx === null) return;
+  if (!duel.infiniteHand && duel.plrHand.length <= MAX_END_HAND_SIZE) {
+    setDuelLog(`Você só precisa descartar na Fase Final se tiver mais de ${MAX_END_HAND_SIZE} cartas na mão!`);
+    return;
+  }
   const handIdx = duel.selectedHandIdx;
   if (duel.mode === 'pvp' && pvp.role === 'guest') {
     duel.selectedHandIdx = null;
@@ -1820,6 +1842,13 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
       ? getDynamicAtk(defSlot, 'opp')
       : getDynamicDef(defSlot, 'opp');
 
+    const defWasFacedown = Boolean(defSlot.facedown);
+    if (defWasFacedown) {
+      defSlot.facedown = false;
+      setDuelLog(`🔄 ${defSlot.card.name} foi revelado (DEF ${defVal})!`);
+      renderDuelBoard();
+    }
+
     if (typeof DuelVFX !== 'undefined') {
       await DuelVFX.playClash({
         attacker: atkSlot.card,
@@ -1869,6 +1898,8 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
         duel.plrMon[attackerIdx] = null;
         fxDestroyed = true;
         atkWasDestroyed = true;
+      } else if (defWasFacedown) {
+        applyFlipOrDefDestroyEffect(defSlot, 'opp');
       }
     } else {
       if (defSlot.pos === 'ATK') {
@@ -1879,6 +1910,8 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
         fxDestroyed = true;
         atkWasDestroyed = true;
         defWasDestroyed = true;
+      } else if (defWasFacedown) {
+        applyFlipOrDefDestroyEffect(defSlot, 'opp');
       }
       setDuelLog('Empate na batalha!');
     }
@@ -2016,7 +2049,21 @@ async function runTacticalAITurn() {
         return plrMons.length > 0 && duel.oppMon.some(s => s === null);
       }
       if (hasCardName(sp, 'Stop Defense')) return plrMons.some(m => m.pos === 'DEF');
-      if (hasCardName(sp, 'Cure') || hasCardName(sp, 'Dian Keto')) return duel.oppLP < 7500;
+      if (hasCardName(sp, 'Cure') || hasCardName(sp, 'Dian Keto') || Number(sp.id) === 47852924) return duel.oppLP < 7500;
+      if (Number(sp.id) === 72302403) return plrMons.length > 0 && !(duel.plrAttackLockTurns > 0);
+      if (Number(sp.id) === 90873992) {
+        const plrW = plrMons.filter(m => !m.facedown && m.card.race === 'Warrior').length;
+        const oppW = oppMons.filter(m => m.card.race === 'Warrior').length;
+        return plrW > oppW;
+      }
+      if (Number(sp.id) === 20101223) {
+        const plrR = plrMons.filter(m => !m.facedown && m.card.race === 'Rock').length;
+        const oppR = oppMons.filter(m => m.card.race === 'Rock').length;
+        return plrR > oppR;
+      }
+      if (Number(sp.id) === 24094653 || (typeof RITUAL_RECIPES !== 'undefined' && RITUAL_RECIPES[Number(sp.id)])) {
+        return false;
+      }
       return true;
     } else {
       // Post-summon phase: ativa Equipamentos e Magias de Campo nos monstros recém-invocados!
@@ -2097,10 +2144,10 @@ async function runTacticalAITurn() {
   }
   if (!duel) return;
 
-  // 2. AI Official Normal Summon (MAX 1 per turn, with 1-Tribute / 2-Tribute logic!)
+  // 2. AI Official Normal Summon (MAX 1 per turn; respeita isSpecialOnlyMonster!)
   const aiMonsInHand = duel.oppHand
     .map((c, idx) => ({ c, idx, trib: getRequiredTributes(c), atk: Number(c.atk) || 0, def: Number(c.def) || 0 }))
-    .filter(x => x.c.type.includes('Monster'));
+    .filter(x => x.c.type.includes('Monster') && !isSpecialOnlyMonster(x.c));
   const aiBoardList = duel.oppMon
     .map((m, slotIdx) => m ? { m, slotIdx, val: Math.max(getDynamicAtk(m, 'opp'), getDynamicDef(m)) } : null)
     .filter(Boolean)
@@ -2143,15 +2190,18 @@ async function runTacticalAITurn() {
     });
     const slot = duel.oppMon.findIndex(s => s === null);
     if (slot !== -1) {
-      const maxPlrAtk = Math.max(0, ...duel.plrMon.filter(Boolean).map(m => getDynamicAtk(m, 'plr')));
+      const maxPlrAtk = Math.max(0, ...duel.plrMon.filter(Boolean).map(m => m.facedown ? 1200 : getDynamicAtk(m, 'plr')));
       const pos = (maxPlrAtk > aiSummonPick.atk && aiSummonPick.def > aiSummonPick.atk) ? 'DEF' : 'ATK';
+      const isAiSetDef = pos === 'DEF';
       duel.oppNormalSummonUsed = true;
-      duel.oppMon[slot] = { card: aiSummonPick.c, pos, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
+      duel.oppMon[slot] = { card: aiSummonPick.c, pos, facedown: isAiSetDef, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
       duel.oppHand.splice(aiSummonPick.idx, 1);
       const sacTxt = sacNames.length ? ` (sacrificou ${sacNames.join(' + ')})` : '';
-      setDuelLog(`Rival invocou ${aiSummonPick.c.name} em ${pos}${sacTxt}!`);
+      setDuelLog(isAiSetDef
+        ? `Rival baixou um monstro virado para baixo em Defesa${sacTxt}!`
+        : `Rival invocou ${aiSummonPick.c.name} em ATK${sacTxt}!`);
       renderDuelBoard();
-      duelFxSummon('opp', slot, aiSummonPick.c);
+      if (!isAiSetDef) duelFxSummon('opp', slot, aiSummonPick.c);
       if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
       await wait(520);
       if (!duel) return;
@@ -2170,7 +2220,7 @@ async function runTacticalAITurn() {
           renderDuelBoard();
           await wait(520);
           if (!duel) return;
-        } else {
+        } else if (!isAiSetDef) {
           const oppCid = Number(aiSummonPick.c.id);
           if (oppCid === 71625222 || oppCid === 67959180) {
             const cRes = await playDuelCoinFlip({
@@ -2299,10 +2349,12 @@ async function runTacticalAITurn() {
         .map(t => {
           const effAtk = getDynamicAtk(aiMon, 'opp');
           const defVal = t.m.pos === 'ATK' ? getDynamicAtk(t.m, 'plr') : getDynamicDef(t.m, 'plr');
-          return { ...t, effAtk, defVal };
+          // IA não "trapaça" olhando a DEF de monstros virados para baixo do jogador (estima 1200)
+          const aiPerceivedVal = t.m.facedown ? 1200 : defVal;
+          return { ...t, effAtk, defVal, aiPerceivedVal };
         })
-        .filter(t => t.effAtk > t.defVal)
-        .sort((a, b) => b.defVal - a.defVal);
+        .filter(t => t.effAtk > t.aiPerceivedVal)
+        .sort((a, b) => b.aiPerceivedVal - a.aiPerceivedVal);
 
       if (beatable.length) {
         const chosen = beatable[0];
@@ -2316,6 +2368,12 @@ async function runTacticalAITurn() {
           renderDuelBoard();
           await wait(550);
           break;
+        }
+        const plrWasFacedown = Boolean(chosen.m.facedown);
+        if (plrWasFacedown) {
+          chosen.m.facedown = false;
+          setDuelLog(`🔄 ${chosen.m.card.name} foi revelado (DEF ${chosen.defVal})!`);
+          renderDuelBoard();
         }
         let aiAtkVal = chosen.effAtk;
         if (typeof checkDefenderZeroAttacker === 'function' && checkDefenderZeroAttacker(chosen.m, aiMon)) {
@@ -2371,8 +2429,12 @@ async function runTacticalAITurn() {
             duel.oppGY.push(aiMon.card);
             duel.oppMon[aiIdx] = null;
             atkDead = true;
+          } else if (plrWasFacedown) {
+            applyFlipOrDefDestroyEffect(chosen.m, 'plr');
           }
           setDuelLog(`Contra-ataque! Rival perdeu ${recoil} LP!`);
+        } else if (plrWasFacedown && chosen.m.pos === 'DEF') {
+          applyFlipOrDefDestroyEffect(chosen.m, 'plr');
         }
         if (atkDead) triggerBlackPendantBurn(aiMon, 'opp');
         if (defDead) triggerBlackPendantBurn(chosen.m, 'plr');
@@ -3204,7 +3266,7 @@ function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem
     card: targetItem.card,
     pos: 'ATK',
     attacked: duel.turn === 1,
-    changedPos: false,
+    changedPos: true,
     atkMod: 0,
     defMod: 0,
     tempAtkMod: 0,
@@ -3219,6 +3281,7 @@ function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem
   const originTxt = targetItem.origin === 'deck' ? 'direto do Baralho' : 'da Mão';
   const matsTxt = chosenMaterials.map(m => m.card.name).join(' + ');
   setDuelLog(`✨ ${kindLabel}! ${targetItem.card.name} invocado ${originTxt} usando ${matsTxt}!`);
+  checkReactiveTraps('ON_SUMMON', 'plr', slot);
 
   if (duel.mode === 'pvp' && pvp.role === 'host') {
     broadcastPvpState({ type: 'SPELL', card: spellCard, isTrap: false });

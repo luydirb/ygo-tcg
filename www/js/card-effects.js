@@ -566,7 +566,11 @@ const EXTENDED_CARD_EFFECTS = {
   72302403: (c, ctx) => { // Espadas da Luz Reveladora
     if (ctx.isPlr) duel.oppAttackLockTurns = Math.max(duel.oppAttackLockTurns || 0, 3);
     else duel.plrAttackLockTurns = Math.max(duel.plrAttackLockTurns || 0, 3);
-    return `${c.name}: rival não pode atacar pelos próximos 3 turnos!`;
+    let flipped = 0;
+    ctx.foeMon.forEach(m => { if (m && m.facedown) { m.facedown = false; flipped++; } });
+    return flipped > 0
+      ? `${c.name}: revelou ${flipped} carta(s) virada(s) e bloqueou ataques rivais por 3 turnos!`
+      : `${c.name}: rival não pode atacar pelos próximos 3 turnos!`;
   },
   44656491: (c, ctx) => { // Mensageiro da Paz
     if (ctx.isPlr) duel.oppAttackLockTurns = Math.max(duel.oppAttackLockTurns || 0, 2);
@@ -1250,8 +1254,8 @@ const EXTENDED_CARD_EFFECTS = {
   58074572: (c, ctx) => { ctx.addOwnLP(200); return `${c.name}: recuperou +200 LP!`; }, // Mooyan Curry
   84257640: (c, ctx) => { ctx.addOwnLP(1000); return `${c.name}: recuperou +1000 LP!`; }, // Dian Keto
   19523799: (c, ctx) => { ctx.addFoeLP(-800); return `${c.name}: causou 800 de dano direto!`; }, // Ookazi
-  45895206: (c, ctx) => { ctx.foeMon.forEach(m => { if (m) m.pos = 'ATK'; }); return `${c.name}: revelou todos os monstros rivais para ATK!`; }, // Luz que Penetra as Trevas
-  63102017: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && m.pos === 'DEF'); if (idx !== -1) { ctx.foeMon[idx].pos = 'ATK'; return `${c.name}: forçou ${ctx.foeMon[idx].card.name} para ATK!`; } return `${c.name}: nenhum monstro rival em DEF.`; }, // Impedir a Defesa
+  45895206: (c, ctx) => { ctx.foeMon.forEach(m => { if (m) { m.facedown = false; m.pos = 'ATK'; } }); return `${c.name}: revelou todos os monstros rivais para ATK!`; }, // Luz que Penetra as Trevas
+  63102017: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && m.pos === 'DEF'); if (idx !== -1) { ctx.foeMon[idx].facedown = false; ctx.foeMon[idx].pos = 'ATK'; return `${c.name}: forçou ${ctx.foeMon[idx].card.name} para ATK!`; } return `${c.name}: nenhum monstro rival em DEF.`; }, // Impedir a Defesa
 
   // Rituais Clássicos do FM1 (invocam o Ritual da mão sacrificando 1 monstro em campo, ou fortalecem se já estiver em campo)
   56483330: (c, ctx) => { // Ritual do Guardião do Portão
