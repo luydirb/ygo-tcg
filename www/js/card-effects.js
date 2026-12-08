@@ -169,7 +169,8 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
   const actHand = actingSide === 'plr' ? duel.plrHand : duel.oppHand;
   const actDeck = actingSide === 'plr' ? duel.plrDeck : duel.oppDeck;
 
-  const trapIdx = defST.findIndex(s => s && s.card && triggerSet.has(Number(s.card.id)) && s.setTurn < duel.turn);
+  // defST pertence ao jogador defensor (cujo turno já terminou), então armadilhas baixadas no turno dele já estão armadas no turno do rival!
+  const trapIdx = defST.findIndex(s => s && s.card && triggerSet.has(Number(s.card.id)) && (defSide === 'plr' ? s.setTurn <= duel.turn : s.setTurn < duel.turn));
   if (trapIdx === -1) return false;
 
   const trapCard = defST[trapIdx].card;
