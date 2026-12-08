@@ -1,11 +1,11 @@
 'use strict';
 
 // Coleções ativas no momento (FM2 preservada intacta no banco para validação futura!)
-const ENABLED_SET_CODES = new Set(['FM1']);
+const ENABLED_SET_CODES = new Set(['FM1', 'FM2']);
 
 const ALL_SETS_META = [
-  { code: 'FM1', name: 'Memórias Proibidas 1', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(245, 158, 11, 0.54)' },
-  { code: 'FM2', name: 'Memórias Proibidas 2', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg', glow: 'rgba(56, 189, 248, 0.54)' }
+  { code: 'FM1', name: 'Memórias Proibidas Vol. 1', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(245, 158, 11, 0.54)' },
+  { code: 'FM2', name: 'Memórias Proibidas Vol. 2', year: '1999', coverId: 70781052, packImg: 'assets/packs/FM2.jpg', glow: 'rgba(56, 189, 248, 0.54)' }
 ];
 
 const SETS_META = ALL_SETS_META.filter(s => ENABLED_SET_CODES.has(s.code));
@@ -14,8 +14,8 @@ const ICONIC_SPECIAL_IDS = new Set([46986414, 70781052, 33396948, 70903634, 7902
 
 // As 3 cartas mais populares de cada coleção recebem variação Gold 24K (#XXXG) — SOMENTE MONSTROS
 const GOLD_TOP3_BY_SET = {
-  FM1: [46986414, 70781052, 25833572], // Mago Negro, Caveira Invocada, Guardião do Portão
-  FM2: [89631139, 74677422, 23995346]        // Reservado para quando FM2 for ativada
+  FM1: [46986414, 6368038, 25955164], // Mago Negro, Gaia, Sanga do Trovão
+  FM2: [70781052, 38999506, 76232340]  // Caveira Invocada, Rainha Cosmos, Sengenjin
 };
 
 const RARITY_CONFIG = {
@@ -718,7 +718,7 @@ const CHARACTER_DECKS = [
       },
       {
         "id": 47852924,
-        "name": "ALma do Puro"
+        "name": "Alma do Puro"
       }
     ]
   },
@@ -729,20 +729,20 @@ const CHARACTER_DECKS = [
     "rewardPacks": 5,
     "cards": [
       {
-        "id": 45231177,
-        "name": "Espadachim das Chamas"
+        "id": 46986414,
+        "name": "Mago Negro"
       },
       {
         "id": 71625222,
         "name": "Mago do Tempo"
       },
       {
-        "id": 54541900,
-        "name": "Guerreiro Karbonala"
+        "id": 70781052,
+        "name": "Caveira Invocada"
       },
       {
-        "id": 90844184,
-        "name": "Espada Garma"
+        "id": 6368038,
+        "name": "Gaia, o Cavaleiro Impetuoso"
       },
       {
         "id": 40453765,
@@ -753,8 +753,8 @@ const CHARACTER_DECKS = [
         "name": "Guarda de Batalha da Lava"
       },
       {
-        "id": 51828629,
-        "name": "Giltia, o Cavaleiro D."
+        "id": 38999506,
+        "name": "Rainha Cosmos"
       },
       {
         "id": 50005633,
@@ -797,20 +797,20 @@ const CHARACTER_DECKS = [
     "rewardPacks": 6,
     "cards": [
       {
-        "id": 69123138,
-        "name": "Zera o Mante"
+        "id": 46986414,
+        "name": "Mago Negro"
       },
       {
         "id": 70781052,
         "name": "Caveira Invocada"
       },
       {
-        "id": 65393205,
-        "name": "Chakra"
+        "id": 6368038,
+        "name": "Gaia, o Cavaleiro Impetuoso"
       },
       {
-        "id": 72869010,
-        "name": "Caçador de Almas"
+        "id": 38999506,
+        "name": "Rainha Cosmos"
       },
       {
         "id": 69455834,
@@ -869,28 +869,28 @@ const CHARACTER_DECKS = [
         "name": "Suijin"
       },
       {
-        "id": 91782219,
-        "name": "Tartaruga Caranguejo"
+        "id": 46986414,
+        "name": "Mago Negro"
       },
       {
-        "id": 62337487,
-        "name": "Baleia Fortaleza"
+        "id": 70781052,
+        "name": "Caveira Invocada"
       },
       {
-        "id": 40173854,
-        "name": "Amphibious Bugroth"
+        "id": 6368038,
+        "name": "Gaia, o Cavaleiro Impetuoso"
       },
       {
-        "id": 80727036,
-        "name": "Tubarão Negro Devorador de Homens"
+        "id": 38999506,
+        "name": "Rainha Cosmos"
       },
       {
-        "id": 28593363,
-        "name": "Tubarão das Profundezas do Mar"
+        "id": 76232340,
+        "name": "Sengenjin"
       },
       {
-        "id": 29929832,
-        "name": "Besta Marinha"
+        "id": 25955164,
+        "name": "Sanga do Trovão"
       },
       {
         "id": 23771716,
@@ -933,8 +933,8 @@ const CHARACTER_DECKS = [
     "rewardPacks": 7,
     "cards": [
       {
-        "id": 25833572,
-        "name": "Guardião do Portão"
+        "id": 46986414,
+        "name": "Mago Negro"
       },
       {
         "id": 25955164,
@@ -961,16 +961,16 @@ const CHARACTER_DECKS = [
         "name": "Escudo do Milênio"
       },
       {
-        "id": 32751480,
-        "name": "Areia Mística"
+        "id": 70781052,
+        "name": "Caveira Invocada"
       },
       {
         "id": 47986555,
         "name": "Golem Milênio"
       },
       {
-        "id": 56483330,
-        "name": "Ritual do Guardião do Portão"
+        "id": 6368038,
+        "name": "Gaia, o Cavaleiro Impetuoso"
       },
       {
         "id": 59197169,
@@ -1005,12 +1005,12 @@ const CHARACTER_DECKS = [
         "name": "Rainha Cosmos"
       },
       {
-        "id": 30208479,
-        "name": "Mago do Caos das Trevas"
+        "id": 70781052,
+        "name": "Caveira Invocada"
       },
       {
-        "id": 2504891,
-        "name": "Cavaleiro Caveira"
+        "id": 6368038,
+        "name": "Gaia, o Cavaleiro Impetuoso"
       },
       {
         "id": 46986414,
@@ -1033,12 +1033,12 @@ const CHARACTER_DECKS = [
         "name": "Bruxa da Floresta Negra"
       },
       {
-        "id": 99000720,
-        "name": "Máscara de Luz e Trevas"
+        "id": 76232340,
+        "name": "Sengenjin"
       },
       {
-        "id": 76792184,
-        "name": "Ritual de Magia Negra"
+        "id": 25955164,
+        "name": "Sanga do Trovão"
       },
       {
         "id": 59197169,
@@ -1069,16 +1069,16 @@ const CHARACTER_DECKS = [
     "rewardPacks": 7,
     "cards": [
       {
-        "id": 5405694,
-        "name": "Soldado do Lustro Negro"
+        "id": 46986414,
+        "name": "Mago Negro"
       },
       {
         "id": 76232340,
         "name": "Sengenjin"
       },
       {
-        "id": 90844184,
-        "name": "Espada Garma"
+        "id": 70781052,
+        "name": "Caveira Invocada"
       },
       {
         "id": 6368038,
@@ -1089,24 +1089,24 @@ const CHARACTER_DECKS = [
         "name": "O Juiz"
       },
       {
-        "id": 15237615,
-        "name": "Juíza Imperatriz"
+        "id": 38999506,
+        "name": "Rainha Cosmos"
       },
       {
-        "id": 3627449,
-        "name": "Guardião da Caveira"
+        "id": 25955164,
+        "name": "Sanga do Trovão"
       },
       {
         "id": 37043180,
         "name": "Guerreiro D.D."
       },
       {
-        "id": 56413937,
-        "name": "Guerreira de Tradição"
+        "id": 98434877,
+        "name": "Suijin"
       },
       {
-        "id": 55761792,
-        "name": "Ritual do Lustro Negro"
+        "id": 62340868,
+        "name": "Kazejin"
       },
       {
         "id": 86318356,
@@ -1161,16 +1161,16 @@ const CHARACTER_DECKS = [
         "name": "Mago Negro"
       },
       {
-        "id": 25833572,
-        "name": "Guardião do Portão"
+        "id": 70781052,
+        "name": "Caveira Invocada"
       },
       {
-        "id": 5405694,
-        "name": "Soldado do Lustro Negro"
+        "id": 6368038,
+        "name": "Gaia, o Cavaleiro Impetuoso"
       },
       {
-        "id": 30208479,
-        "name": "Mago do Caos das Trevas"
+        "id": 38999506,
+        "name": "Rainha Cosmos"
       },
       {
         "id": 26202165,
@@ -1252,7 +1252,7 @@ const CAMPAIGN_BOSSES = [
     "maxDeckPower": 4200,
     "portrait": "assets/bosses/boss_weevil.png",
     "aceIds": [
-      32485271,
+      4179849,
       78780140,
       87430998
     ]
@@ -1281,7 +1281,7 @@ const CAMPAIGN_BOSSES = [
     "portrait": "assets/bosses/boss_keith.png",
     "aceIds": [
       70781052,
-      72869010,
+      99000715,
       41356845
     ]
   },
@@ -1308,7 +1308,7 @@ const CAMPAIGN_BOSSES = [
     "maxDeckPower": 5400,
     "portrait": "assets/bosses/boss_bakura.png",
     "aceIds": [
-      69123138,
+      70781052,
       29155212,
       29267084
     ]
@@ -1322,7 +1322,7 @@ const CAMPAIGN_BOSSES = [
     "maxDeckPower": 5700,
     "portrait": "assets/bosses/boss_isis.png",
     "aceIds": [
-      40173854,
+      98434877,
       98434877,
       22702055
     ]
@@ -1351,7 +1351,7 @@ const CAMPAIGN_BOSSES = [
     "portrait": "assets/bosses/boss_5.png",
     "aceIds": [
       76232340,
-      32485271,
+      6368038,
       87430998
     ]
   },
@@ -1365,7 +1365,7 @@ const CAMPAIGN_BOSSES = [
     "portrait": "assets/bosses/boss_secmeton.png",
     "aceIds": [
       98434877,
-      91782219,
+      46986414,
       22702055
     ]
   },
@@ -1380,7 +1380,7 @@ const CAMPAIGN_BOSSES = [
     "aceIds": [
       25955164,
       62340868,
-      2504891
+      70781052
     ]
   },
   {
@@ -1392,9 +1392,9 @@ const CAMPAIGN_BOSSES = [
     "maxDeckPower": 7700,
     "portrait": "assets/bosses/boss_martis.png",
     "aceIds": [
-      90844184,
+      76232340,
       25955164,
-      5405694
+      70781052
     ]
   },
   {
@@ -1407,8 +1407,8 @@ const CAMPAIGN_BOSSES = [
     "portrait": "assets/bosses/boss_7.png",
     "aceIds": [
       38999506,
-      30208479,
-      2504891
+      70781052,
+      46986414
     ]
   },
   {
@@ -1420,9 +1420,9 @@ const CAMPAIGN_BOSSES = [
     "maxDeckPower": 8800,
     "portrait": "assets/bosses/boss_8.png",
     "aceIds": [
-      25833572,
       38999506,
-      69123138
+      38999506,
+      25955164
     ]
   },
   {
@@ -1434,9 +1434,9 @@ const CAMPAIGN_BOSSES = [
     "maxDeckPower": 9600,
     "portrait": "assets/bosses/boss_9.png",
     "aceIds": [
-      25833572,
-      5405694,
-      30208479
+      38999506,
+      25955164,
+      70781052
     ]
   }
 ];
