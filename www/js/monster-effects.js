@@ -456,7 +456,7 @@ function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, de
       }
     }
     // Sangan (26202165): ao ser destruído, busca 1 monstro com ≤ 1500 ATK do Deck!
-    if (deadId === 26202165) {
+    if (id === 26202165) {
       const di = ownDeck.findIndex(x => x.type.includes('Monster') && (Number(x.atk) || 0) <= 1500);
       if (di !== -1) {
         const found = ownDeck.splice(di, 1)[0];
@@ -465,7 +465,7 @@ function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, de
       }
     }
     // Bruxa da Floresta Negra (78010363): ao ser destruída, busca 1 monstro com ≤ 1500 DEF do Deck!
-    if (deadId === 78010363) {
+    if (id === 78010363) {
       const di = ownDeck.findIndex(x => x.type.includes('Monster') && (Number(x.def) || 0) <= 1500);
       if (di !== -1) {
         const found = ownDeck.splice(di, 1)[0];
