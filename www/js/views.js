@@ -121,7 +121,7 @@ function switchMainScreen(screenKey) {
 
 function renderTemple() {
   const setMeta = SETS_META.find(s => s.code === activeTempleSet) || SETS_META[0];
-  document.getElementById('temple-set-code').textContent = `${setMeta.code} • ${setMeta.year}`;
+  document.getElementById('temple-set-code').textContent = setMeta.code;
   document.getElementById('temple-set-name').textContent = setMeta.name;
   const templeView = document.getElementById('view-temple');
   if (templeView && setMeta.glow) {
@@ -143,7 +143,7 @@ function renderTemple() {
     }
   }
   const footerEl = document.getElementById('booster-pack-footer');
-  if (footerEl) footerEl.textContent = `${setMeta.code} • ${setMeta.year}`;
+  if (footerEl) footerEl.textContent = setMeta.code;
 
   document.getElementById('temple-set-tabs').innerHTML = SETS_META.map(s => {
     const active = s.code === activeTempleSet;
