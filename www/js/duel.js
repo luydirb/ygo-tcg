@@ -777,6 +777,15 @@ const FIELD_SPELL_RULES = {
   18161786: { attrs: ['DARK'],                                      atk: 500, def: -400 }  // Zona de Plasma Mística
 };
 
+function triggerBlackPendantBurn(monSlot, ownerSide) {
+  if (!duel || !monSlot || !monSlot.blackPendantCount) return;
+  const dmg = 500 * monSlot.blackPendantCount;
+  monSlot.blackPendantCount = 0;
+  if (ownerSide === 'plr') duel.oppLP -= dmg;
+  else duel.plrLP -= dmg;
+  setDuelLog(`🖤 Pendente Negro! ${monSlot.card.name} foi destruído e causou ${dmg} de dano!`);
+}
+
 function getEligibleEquipIndices(monArr, rule) {
   const out = [];
   monArr.forEach((m, idx) => {
@@ -1012,14 +1021,15 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
   }
   if (hasCardName(card, 'Dark Hole') || hasCardName(card, 'Torrential')) {
     for (let i = 0; i < 3; i++) {
-      if (duel.plrMon[i]) { duel.plrGY.push(duel.plrMon[i].card); duel.plrMon[i] = null; }
-      if (duel.oppMon[i]) { duel.oppGY.push(duel.oppMon[i].card); duel.oppMon[i] = null; }
+      if (duel.plrMon[i]) { const dead = duel.plrMon[i]; duel.plrGY.push(dead.card); duel.plrMon[i] = null; triggerBlackPendantBurn(dead, 'plr'); }
+      if (duel.oppMon[i]) { const dead = duel.oppMon[i]; duel.oppGY.push(dead.card); duel.oppMon[i] = null; triggerBlackPendantBurn(dead, 'opp'); }
     }
     return `${card.name}: Todos os monstros destruídos!`;
   }
   if (hasCardName(card, 'Raigeki')) {
+    const foeSide = isPlr ? 'opp' : 'plr';
     for (let i = 0; i < 3; i++) {
-      if (foeMon[i]) { foeGY.push(foeMon[i].card); foeMon[i] = null; }
+      if (foeMon[i]) { const dead = foeMon[i]; foeGY.push(dead.card); foeMon[i] = null; triggerBlackPendantBurn(dead, foeSide); }
     }
     return `${card.name}: Campo rival destruído!`;
   }
@@ -1034,9 +1044,11 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
       }
     });
     if (lowIdx !== -1) {
-      const name = foeMon[lowIdx].card.name;
-      foeGY.push(foeMon[lowIdx].card);
+      const dead = foeMon[lowIdx];
+      const name = dead.card.name;
+      foeGY.push(dead.card);
       foeMon[lowIdx] = null;
+      triggerBlackPendantBurn(dead, foeSide);
       return `${card.name}: Destruiu ${name}!`;
     }
     return `${card.name}: Nenhum alvo no campo.`;
@@ -1137,6 +1149,9 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     const target = targetArr[idx];
     if (eqRule.target !== 'foe') {
       target.equipCount = (target.equipCount || 0) + 1;
+      if (Number(card.id) === 65169794) {
+        target.blackPendantCount = (target.blackPendantCount || 0) + 1;
+      }
     }
 
     if (eqRule.special === 'megamorph') {
@@ -1869,6 +1884,9 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
     }
   }
 
+  if (atkWasDestroyed) triggerBlackPendantBurn(atkSlot, 'plr');
+  if (defWasDestroyed) triggerBlackPendantBurn(defSlotRef, 'opp');
+
   if (typeof resolvePostBattleMonsterEffects === 'function') {
     resolvePostBattleMonsterEffects({
       atkSlot,
@@ -2356,6 +2374,8 @@ async function runTacticalAITurn() {
           }
           setDuelLog(`Contra-ataque! Rival perdeu ${recoil} LP!`);
         }
+        if (atkDead) triggerBlackPendantBurn(aiMon, 'opp');
+        if (defDead) triggerBlackPendantBurn(chosen.m, 'plr');
         if (typeof resolvePostBattleMonsterEffects === 'function') {
           resolvePostBattleMonsterEffects({
             atkSlot: aiMon, atkIdx: aiIdx, atkSide: 'opp',

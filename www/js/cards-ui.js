@@ -304,7 +304,9 @@ function openCardInspection(cardId, variant, opts = {}) {
   const isMon = cardType.includes('Monster');
   const isEffectCard = !isMon || cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Ritual') || cardType.includes('Fusion');
   const raceMeta = getMonsterRaceMeta(card.race);
-  const headerLine = isMon && raceMeta ? `Tipo: ${raceMeta.pt} • ★${card.level || 4} • ATK ${card.atk || 0} / DEF ${card.def || 0}` : `${cardType}`;
+  const attrKey = String(card.attribute || 'DARK').toUpperCase();
+  const attrMeta = ANIME_ATTR_META[attrKey] || ANIME_ATTR_META.DARK;
+  const headerLine = isMon && raceMeta ? `Tipo: ${raceMeta.pt} • Atributo: ${attrMeta.pt} • ★${card.level || 4} • ATK ${card.atk || 0} / DEF ${card.def || 0}` : `${cardType}`;
   const rawDesc = String(card.desc || '').trim();
   let descOut = headerLine;
   if (duelFxText) {
@@ -319,6 +321,15 @@ function openCardInspection(cardId, variant, opts = {}) {
   document.getElementById('modal-card-inspect').classList.add('open');
   bindAllInteractiveCards();
 }
+
+const ANIME_ATTR_META = {
+  DARK:  { kanji: '闇', bg: '#6b21a8', pt: 'Trevas' },
+  LIGHT: { kanji: '光', bg: '#ca8a04', pt: 'Luz' },
+  FIRE:  { kanji: '炎', bg: '#dc2626', pt: 'Fogo' },
+  WATER: { kanji: '水', bg: '#0284c7', pt: 'Água' },
+  EARTH: { kanji: '地', bg: '#92400e', pt: 'Terra' },
+  WIND:  { kanji: '風', bg: '#16a34a', pt: 'Vento' }
+};
 
 const FM_RACE_META = {
   'Dragon':        { pt: 'Dragão',           icon: 'assets/icons/types/type_dragon.png?v=2' },
@@ -381,6 +392,8 @@ function buildAnimeCardHtml(card, opts = {}) {
   const defVal = defOverride !== null ? defOverride : (Number(card.def) || 0);
   const starCount = isMon ? Math.max(1, Math.min(12, typeof getCardStarCost === 'function' ? getCardStarCost(card) : (Number(card.level) || 4))) : 0;
   const raceMeta = isMon ? getMonsterRaceMeta(card.race) : null;
+  const attrKey = String(card.attribute || 'DARK').toUpperCase();
+  const attrMeta = ANIME_ATTR_META[attrKey] || ANIME_ATTR_META.DARK;
 
   // Render exact official Yu-Gi-Oh! stars up to 8 (or compact star + number if >8 on small hand/battle)
   let starsHtml = '';
@@ -397,8 +410,9 @@ function buildAnimeCardHtml(card, opts = {}) {
   const panelHtml = isMon
     ? `
       <div class="ygo-anime-meta">
-        <div class="ygo-star-row">${starsHtml}</div>
         <img class="ygo-type-icon" src="${raceMeta.icon}" alt="${raceMeta.pt}" title="${raceMeta.pt}" draggable="false" />
+        <div class="ygo-star-row">${starsHtml}</div>
+        <span class="ygo-attr-orb" style="background:${attrMeta.bg};" title="${attrMeta.pt}">${attrMeta.kanji}</span>
       </div>
       <div class="ygo-stat-boxes tabular">
         <div class="ygo-stat-box">${atkVal}</div>
