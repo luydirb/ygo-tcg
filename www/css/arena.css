@@ -602,8 +602,8 @@ body.in-duel #view-arena {
   perspective: 650px;
 }
 .duel-coin-3d {
-  width: 112px;
-  height: 112px;
+  width: 128px;
+  height: 128px;
   position: relative;
   transform-style: preserve-3d;
   transition: transform 0.2s ease;

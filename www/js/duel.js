@@ -660,8 +660,9 @@ function startDuel(mode, targetObj = null) {
   // Cara ou Coroa 3D no início do duelo para definir quem começa!
   playDuelCoinFlip({
     title: '🪙 QUEM JOGA PRIMEIRO?',
-    sub: 'Escolha CARA ou COROA na Moeda do Milênio:',
-    allowChoice: true
+    sub: 'Escolha CARA (Yugi) ou COROA (It\'s Time to Duel):',
+    allowChoice: true,
+    coinSet: 'duel'
   }).then((res) => {
     if (!duel) return;
     if (res && res.won) {
@@ -2879,7 +2880,7 @@ function maybePromptPlayerTrapHole(oppSlotIdx) {
 }
 
 // ==================== MOEDA DO MILÊNIO 3D (CARA OU COROA) ====================
-function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado da Moeda do Milênio:', allowChoice = true } = {}) {
+function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado da Moeda:', allowChoice = true, coinSet = 'card' } = {}) {
   return new Promise((resolve) => {
     const overlay = document.getElementById('duel-picker-overlay');
     const titleEl = document.getElementById('duel-picker-title');
@@ -2891,6 +2892,11 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
       return resolve({ landed, choice: 'HEADS', won: landed === 'HEADS' });
     }
 
+    const headsImg = coinSet === 'duel' ? 'assets/icons/coin_duel_heads.png?v=1' : 'assets/icons/coin_heads.png?v=1';
+    const tailsImg = coinSet === 'duel' ? 'assets/icons/coin_duel_tails.png?v=1' : 'assets/icons/coin_tails.png?v=2';
+    const headsLbl = coinSet === 'duel' ? 'CARA (YUGI)' : 'CARA (OLHO)';
+    const tailsLbl = coinSet === 'duel' ? 'COROA (DUEL)' : 'COROA (DRAGÃO)';
+
     if (duel) duel.pickerOpen = true;
     if (titleEl) titleEl.textContent = title;
     if (subEl) subEl.textContent = sub;
@@ -2899,10 +2905,10 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
       <div class="duel-coin-stage">
         <div id="duel-coin-3d" class="duel-coin-3d">
           <div class="duel-coin-face front">
-            <img src="assets/icons/logo.png" alt="Cara" draggable="false" />
+            <img src="${headsImg}" alt="Cara" draggable="false" />
           </div>
           <div class="duel-coin-face back">
-            <img src="assets/icons/coin_tails.png" alt="Coroa" draggable="false" />
+            <img src="${tailsImg}" alt="Coroa" draggable="false" />
           </div>
         </div>
         <div id="duel-coin-result" class="duel-coin-result" style="color:#fde047;"></div>
@@ -2927,7 +2933,7 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
         coinEl.classList.add(landed === 'HEADS' ? 'spin-heads' : 'spin-tails');
       }
       setTimeout(() => {
-        const landedPt = landed === 'HEADS' ? 'CARA (OURO)' : 'COROA (AZUL)';
+        const landedPt = landed === 'HEADS' ? headsLbl : tailsLbl;
         if (resEl) {
           resEl.style.color = won ? '#4ade80' : '#f87171';
           resEl.textContent = allowChoice
@@ -2943,8 +2949,8 @@ function playDuelCoinFlip({ title = '🪙 CARA OU COROA?', sub = 'Escolha o lado
 
     if (allowChoice) {
       actionsEl.innerHTML = `
-        <button type="button" id="btn-coin-heads" class="fm-btn-gold" style="padding:7px 14px; font-size:11px; display:inline-flex; align-items:center; gap:6px;"><img src="assets/icons/logo.png" alt="" style="width:18px; height:18px;" /> CARA</button>
-        <button type="button" id="btn-coin-tails" class="fm-btn" style="padding:7px 14px; font-size:11px; border-color:#38bdf8; color:#bae6fd; display:inline-flex; align-items:center; gap:6px;"><img src="assets/icons/coin_tails.png" alt="" style="width:18px; height:18px;" /> COROA</button>
+        <button type="button" id="btn-coin-heads" class="fm-btn-gold" style="padding:7px 14px; font-size:10.5px; display:inline-flex; align-items:center; gap:6px;"><img src="${headsImg}" alt="" style="width:20px; height:20px;" /> CARA</button>
+        <button type="button" id="btn-coin-tails" class="fm-btn" style="padding:7px 14px; font-size:10.5px; border-color:#d4a338; color:#fef08a; display:inline-flex; align-items:center; gap:6px;"><img src="${tailsImg}" alt="" style="width:20px; height:20px;" /> COROA</button>
       `;
       const bH = document.getElementById('btn-coin-heads');
       const bT = document.getElementById('btn-coin-tails');
