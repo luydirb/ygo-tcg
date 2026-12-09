@@ -294,7 +294,7 @@ function openCardInspection(cardId, variant, opts = {}) {
   if (!card) return;
   const stageEl = document.getElementById('inspect-card-stage');
   if (opts && opts.style === 'anime') {
-    stageEl.innerHTML = `<div style="width:210px; margin:0 auto;">${buildAnimeCardHtml(card, { mode: 'inspect' })}</div>`;
+    stageEl.innerHTML = `<div style="width:210px; margin:0 auto;">${buildAnimeCardHtml(card, { mode: 'inspect', variant })}</div>`;
   } else {
     stageEl.innerHTML = buildCardWidget(card, { variant });
   }
@@ -361,6 +361,7 @@ function getMonsterRaceMeta(race) {
 function buildAnimeCardHtml(card, opts = {}) {
   const {
     mode = 'deck', // 'deck' | 'battle' | 'hand'
+    variant = null,
     atkOverride = null,
     defOverride = null,
     isDef = false,
@@ -382,6 +383,15 @@ function buildAnimeCardHtml(card, opts = {}) {
 
   const modeClass = mode === 'battle' ? 'is-battle' : mode === 'hand' ? 'is-hand' : mode === 'inspect' ? 'is-inspect' : '';
   const defClass = isDef ? 'is-def' : '';
+  const effVariant = variant || card._variant || 'normal';
+  const varClass = effVariant !== 'normal' ? `v-${effVariant}` : '';
+  const varBadgeHtml = effVariant === 'gold'
+    ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:7; background:linear-gradient(180deg,#fde047,#b45309); border:1px solid #fef9c3; color:#160c02; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">★GOLD</span>`
+    : effVariant === 'foil'
+      ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:7; background:rgba(7,89,133,0.95); border:1px solid #7dd3fc; color:#e0f2fe; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">✦FOIL</span>`
+      : effVariant === 'holo'
+        ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:7; background:rgba(134,25,143,0.95); border:1px solid #f0abfc; color:#fae8ff; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">◈HOLO</span>`
+        : '';
   const hasFx = isMon && (
     cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Toon') || cardType.includes('Ritual') ||
     (typeof getDuelMonsterEffect === 'function' && Boolean(getDuelMonsterEffect(card)))
@@ -422,10 +432,11 @@ function buildAnimeCardHtml(card, opts = {}) {
     : `<div class="ygo-st-badge">${cardType.includes('Trap') ? '❖ ARMAD.' : '✦ MAGIA'}</div>`;
 
   return `
-    <div class="ygo-anime-card ${kindClass} ${modeClass} ${defClass} ${extraClass}" ${extraAttrs} style="${extraStyle}">
+    <div class="ygo-anime-card ${kindClass} ${modeClass} ${defClass} ${varClass} ${extraClass}" ${extraAttrs} style="${extraStyle}">
       <div class="ygo-anime-art">
         <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" loading="lazy" draggable="false" />
         ${dpBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; left:2px; background:rgba(14,23,42,0.92); border:1px solid #38bdf8; color:#7dd3fc; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${dpBadge}</span>` : ''}
+        ${varBadgeHtml}
         ${countBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; right:2px; background:rgba(10,12,20,0.9); border:1px solid rgba(253,224,71,0.65); color:#fde047; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${countBadge}</span>` : ''}
         ${isLimited ? `<span title="Carta Limitada (máx. 1 por deck)" style="position:absolute; bottom:2px; left:2px; background:rgba(120,53,15,0.95); border:1px solid #fde047; color:#fef08a; font-size:7.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">①</span>` : ''}
         ${hasFx ? `<span title="Monstro com Efeito Especial no Duelo" style="position:absolute; bottom:2px; right:2px; background:rgba(88,28,135,0.94); border:1px solid #e879f9; color:#f5d0fe; font-size:7px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">⚡FX</span>` : ''}

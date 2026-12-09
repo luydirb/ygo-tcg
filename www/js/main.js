@@ -556,20 +556,25 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  // Deck Builder controls
+  // Deck Builder controls (supports Normal, Holo, Foil & Gold 24K variants!)
   const deckAdd = e.target.closest('.deck-add-btn');
   if (deckAdd) {
     const cid = Number(deckAdd.dataset.deckAddId);
+    const variant = deckAdd.dataset.deckAddVariant || 'normal';
     sanitizeCustomDeck();
-    const ownedCnt = state.owned[cid] || 0;
-    const inDeck = state.customDeck.filter(id => id === cid).length;
+    const ownedVar = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, variant) : (state.owned[cid] || 0);
+    const inDeckTotal = state.customDeck.filter(entry => parseDeckEntry(entry).id === cid).length;
+    const inDeckVar = state.customDeck.filter(entry => {
+      const p = parseDeckEntry(entry);
+      return p.id === cid && p.variant === variant;
+    }).length;
     const copyLimit = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(cid) : 3;
-    if (inDeck >= copyLimit && copyLimit === 1) {
+    if (inDeckTotal >= copyLimit && copyLimit === 1) {
       showFmDialog('⚠️ CARTA LIMITADA (①)', 'Esta carta lendária é Limitada pela Banlist Clássica: máximo de 1 cópia por deck!', { titleColor: '#fde047' });
       return;
     }
-    if (inDeck < Math.min(ownedCnt, copyLimit) && state.customDeck.length < 30) {
-      state.customDeck.push(cid);
+    if (inDeckTotal < copyLimit && inDeckVar < ownedVar && state.customDeck.length < 30) {
+      state.customDeck.push(encodeDeckEntry(cid, variant));
       saveState();
       renderDeckBuilder();
     }

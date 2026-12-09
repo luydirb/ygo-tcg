@@ -1,5 +1,28 @@
 'use strict';
 
+function parseDeckEntry(entry) {
+  if (typeof entry === 'object' && entry !== null) {
+    return { id: Number(entry.id) || 0, variant: entry.variant || entry._variant || 'normal' };
+  }
+  const s = String(entry || '');
+  if (s.includes(':')) {
+    const [idPart, vPart] = s.split(':');
+    const v = ['holo', 'foil', 'gold'].includes(vPart) ? vPart : 'normal';
+    return { id: Number(idPart) || 0, variant: v };
+  }
+  return { id: Number(s) || 0, variant: 'normal' };
+}
+
+function encodeDeckEntry(id, variant = 'normal') {
+  const numId = Number(id) || 0;
+  return (variant && variant !== 'normal') ? `${numId}:${variant}` : numId;
+}
+
+function normalizeDeckEntry(entry) {
+  const p = parseDeckEntry(entry);
+  return encodeDeckEntry(p.id, p.variant);
+}
+
 function getTodayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -84,7 +107,7 @@ function normalizeStateObject(parsed) {
   for (let bi = 0; bi < unlockedNum; bi++) inferredFirstClear[bi] = true;
   if (parsed.campaignClearedFinal) inferredFirstClear[CAMPAIGN_BOSSES.length - 1] = true;
 
-  const legacyCustom = Array.isArray(parsed.customDeck) ? parsed.customDeck.map(Number) : [];
+  const legacyCustom = Array.isArray(parsed.customDeck) ? parsed.customDeck.map(normalizeDeckEntry) : [];
   let normalizedDeckSlots = [
     { name: 'Deck 1', cards: [...legacyCustom] },
     { name: 'Deck 2', cards: [] },
@@ -95,7 +118,7 @@ function normalizeStateObject(parsed) {
       const slot = parsed.decks[i];
       return {
         name: (slot && typeof slot.name === 'string' && slot.name.trim()) ? slot.name.trim().slice(0, 20) : `Deck ${i + 1}`,
-        cards: (slot && Array.isArray(slot.cards)) ? slot.cards.map(Number) : (i === 0 ? [...legacyCustom] : [])
+        cards: (slot && Array.isArray(slot.cards)) ? slot.cards.map(normalizeDeckEntry) : (i === 0 ? [...legacyCustom] : [])
       };
     });
   }
@@ -497,7 +520,7 @@ function getDeckPower(cardList) {
   for (const item of cardList) {
     const card = typeof item === 'object' && item !== null
       ? item
-      : (cardPool.find(c => c.id === Number(item)) || FALLBACK_CARDS[0]);
+      : (cardPool.find(c => c.id === parseDeckEntry(item).id) || FALLBACK_CARDS[0]);
     total += getCardPower(card);
   }
   return total;
@@ -518,7 +541,7 @@ function ensureDeckSlots() {
 }
 
 function evaluateDeckForChallenge(challenge, cardIds) {
-  const cards = (cardIds || []).map(cid => cardPool.find(c => c.id === Number(cid))).filter(Boolean);
+  const cards = (cardIds || []).map(entry => cardPool.find(c => c.id === parseDeckEntry(entry).id)).filter(Boolean);
   const count = cards.length;
   const power = getDeckPower(cards);
   const reasons = [];

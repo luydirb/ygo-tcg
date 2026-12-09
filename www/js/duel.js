@@ -407,9 +407,10 @@ function tryTriggerPlayerKuriboh(incomingDamage) {
 function buildPlayerDuelDeck(maxDeckPower = null) {
   sanitizeCustomDeck();
   if (state.useCustomDeck && state.customDeck.length >= 15 && state.customDeck.length <= 30) {
-    const customCards = state.customDeck.map(cid => {
+    const customCards = state.customDeck.map(entry => {
+      const { id: cid, variant } = parseDeckEntry(entry);
       const found = cardPool.find(c => c.id === cid) || FALLBACK_CARDS[0];
-      return { ...found };
+      return { ...found, _variant: variant };
     });
     return customCards.sort(() => Math.random() - 0.5);
   }

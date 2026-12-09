@@ -919,13 +919,16 @@ html, body {
 
 /* Compact adjustments for battle field & hand */
 .ygo-anime-card.is-battle {
-  height: min(94cqh, 94cqw);
-  width: calc(min(94cqh, 94cqw) * 0.68);
-  aspect-ratio: 0.68;
+  height: 98cqh;
+  width: calc(98cqh * 0.69);
+  max-width: 96cqw;
+  aspect-ratio: 0.69;
   border-width: 1.5px;
   flex-shrink: 0;
 }
 .ygo-anime-card.is-battle.is-def {
+  height: min(96cqh, 96cqw);
+  width: calc(min(96cqh, 96cqw) * 0.68);
   transform: rotate(90deg);
   border-color: #38bdf8;
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.65), 0 3px 10px rgba(0, 0, 0, 0.8);
@@ -936,8 +939,8 @@ html, body {
   box-shadow: 0 0 10px rgba(59, 130, 246, 0.75), inset 0 0 12px rgba(15, 23, 42, 0.85);
 }
 .ygo-facedown-back {
-  height: min(94cqh, 94cqw);
-  width: calc(min(94cqh, 94cqw) * 0.68);
+  height: min(96cqh, 96cqw);
+  width: calc(min(96cqh, 96cqw) * 0.68);
   aspect-ratio: 0.68;
   border-radius: 4px;
   border: 1.5px solid #c89d4c;
@@ -947,13 +950,69 @@ html, body {
   flex-shrink: 0;
   pointer-events: none;
 }
-.ygo-anime-card.is-battle .ygo-anime-meta { padding: 0 12px; min-height: 11px; }
-.ygo-anime-card.is-battle .ygo-star-icon { width: 6px; height: 6px; }
-.ygo-anime-card.is-battle .ygo-attr-orb { width: 11px; height: 11px; font-size: 6.5px; }
-.ygo-anime-card.is-battle .ygo-type-icon { width: 13px; height: 13px; }
-.ygo-anime-card.is-battle .ygo-stat-box { font-size: 8.2px; border-width: 1px; }
+.ygo-anime-card.is-battle .ygo-anime-meta { padding: 0 13px; min-height: 12px; }
+.ygo-anime-card.is-battle .ygo-star-icon { width: 6.5px; height: 6.5px; }
+.ygo-anime-card.is-battle .ygo-attr-orb { width: 12px; height: 12px; font-size: 7px; }
+.ygo-anime-card.is-battle .ygo-type-icon { width: 14px; height: 14px; }
+.ygo-anime-card.is-battle .ygo-stat-box { font-size: 9.2px; border-width: 1px; }
 .ygo-anime-card.is-battle .ygo-anime-panel { padding: 1.5px 2px 2px; }
-.ygo-anime-card.is-battle .ygo-st-badge { font-size: 7.5px; padding: 1px 4px; border-width: 1px; }
+.ygo-anime-card.is-battle .ygo-st-badge { font-size: 8px; padding: 1px 4px; border-width: 1px; }
+
+/* Special Variant Shimmer on Anime Cards (Deck Builder, Hand & Duel Field!) */
+@keyframes ygoVariantSheen {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 220% 220%; }
+}
+.ygo-anime-card.v-holo {
+  border-color: #f0abfc !important;
+  box-shadow: 0 0 10px rgba(232, 121, 249, 0.7), 0 3px 10px rgba(0, 0, 0, 0.85);
+}
+.ygo-anime-card.v-holo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(244,114,182,0.26) 0%, rgba(192,132,252,0.12) 32%, rgba(56,189,248,0.32) 52%, rgba(250,204,21,0.18) 76%, transparent 100%);
+  background-size: 220% 220%;
+  animation: ygoVariantSheen 3.2s linear infinite;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 6;
+}
+.ygo-anime-card.v-foil {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.8), 0 3px 10px rgba(0, 0, 0, 0.85);
+}
+.ygo-anime-card.v-foil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(135deg, rgba(186,230,253,0.18) 0px, rgba(186,230,253,0.18) 2px, transparent 2px, transparent 6px),
+    linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.42) 48%, rgba(56,189,248,0.26) 58%, transparent 80%);
+  background-size: 100% 100%, 240% 240%;
+  animation: ygoVariantSheen 2.6s linear infinite;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 6;
+}
+.ygo-anime-card.v-gold {
+  border-color: #fef08a !important;
+  box-shadow: 0 0 15px rgba(250, 204, 21, 0.9), inset 0 0 8px rgba(254, 240, 138, 0.6);
+}
+.ygo-anime-card.v-gold .ygo-anime-panel {
+  background: linear-gradient(180deg, #fde047 0%, #ca8a04 60%, #78350f 100%) !important;
+}
+.ygo-anime-card.v-gold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(255,248,180,0.34) 0%, rgba(250,204,21,0.08) 36%, rgba(255,255,255,0.5) 50%, rgba(234,179,8,0.12) 64%, rgba(255,248,180,0.28) 100%);
+  background-size: 240% 240%;
+  animation: ygoVariantSheen 2.4s ease-in-out infinite;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 6;
+}
 
 .ygo-anime-card.is-hand {
   width: 100%;

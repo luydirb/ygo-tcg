@@ -615,21 +615,42 @@ function renderShop() {
 }
 
 /* ==================== DECK BUILDER (3 SLOTS • 15 A 30 CARTAS) ==================== */
+function getOwnedCountForVariant(cid, variant) {
+  const total = state.owned[cid] || 0;
+  const g = (state.golds && state.golds[cid]) || 0;
+  const f = (state.foils && state.foils[cid]) || 0;
+  const h = (state.holos && state.holos[cid]) || 0;
+  if (variant === 'gold') return g;
+  if (variant === 'foil') return f;
+  if (variant === 'holo') return h;
+  return Math.max(0, total - g - f - h);
+}
+
 function sanitizeCustomDeck() {
   const activeSlot = ensureDeckSlots();
-  // Sanitize all 3 slots against current owned counts
+  // Sanitize all 3 slots against current owned counts (per-variant + combined card ID copy limit!)
   state.decks.forEach(slot => {
-    const counts = {};
+    const idCounts = {};
+    const varCounts = {};
     const valid = [];
-    for (const rawId of (slot.cards || [])) {
-      const cid = Number(rawId);
-      const ownedCnt = state.owned[cid] || 0;
-      const used = counts[cid] || 0;
+    for (const rawEntry of (slot.cards || [])) {
+      const { id: cid, variant } = parseDeckEntry(rawEntry);
+      if (!cid) continue;
       const limit = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(cid) : 3;
-      if (ownedCnt > used && used < limit && valid.length < 30) {
-        counts[cid] = used + 1;
-        valid.push(cid);
+      const usedId = idCounts[cid] || 0;
+      if (usedId >= limit || valid.length >= 30) continue;
+
+      let chosenVar = variant;
+      const vKey = `${cid}:${chosenVar}`;
+      if (getOwnedCountForVariant(cid, chosenVar) <= (varCounts[vKey] || 0)) {
+        // Fallback para outra variante disponível caso o jogador tenha vendido/trocado
+        const fallback = ['gold', 'foil', 'holo', 'normal'].find(v => getOwnedCountForVariant(cid, v) > (varCounts[`${cid}:${v}`] || 0));
+        if (!fallback) continue;
+        chosenVar = fallback;
       }
+      idCounts[cid] = usedId + 1;
+      varCounts[`${cid}:${chosenVar}`] = (varCounts[`${cid}:${chosenVar}`] || 0) + 1;
+      valid.push(encodeDeckEntry(cid, chosenVar));
     }
     slot.cards = valid;
   });
@@ -682,7 +703,8 @@ function renderDeckBuilder() {
 
   // Monster Type (Race) breakdown summary with authentic Forbidden Memories icons
   const raceCounts = {};
-  deckIds.forEach(cid => {
+  deckIds.forEach(entry => {
+    const { id: cid } = parseDeckEntry(entry);
     const c = cardPool.find(x => x.id === cid);
     if (c && String(c.type || '').includes('Monster') && c.race) {
       raceCounts[c.race] = (raceCounts[c.race] || 0) + 1;
@@ -705,12 +727,17 @@ function renderDeckBuilder() {
   if (!count) {
     currentEl.innerHTML = `<span style="font-size:10.5px; color:var(--text-muted); padding:4px;">Nenhuma carta neste slot. Use MONTAR AUTO ou toque abaixo.</span>`;
   } else {
-    currentEl.innerHTML = deckIds.map((cid, idx) => {
+    currentEl.innerHTML = deckIds.map((entry, idx) => {
+      const { id: cid, variant } = parseDeckEntry(entry);
       const card = cardPool.find(c => c.id === cid) || FALLBACK_CARDS[0];
       const hasFx = typeof getDuelMonsterEffect === 'function' && Boolean(getDuelMonsterEffect(card));
+      const bColor = variant === 'gold' ? '#fef08a' : variant === 'foil' ? '#38bdf8' : variant === 'holo' ? '#f0abfc' : 'var(--gold-bright)';
+      const bShadow = variant === 'gold' ? '0 0 8px rgba(250,204,21,0.85)' : variant === 'foil' ? '0 0 7px rgba(56,189,248,0.75)' : variant === 'holo' ? '0 0 7px rgba(232,121,249,0.7)' : 'none';
+      const vTag = variant === 'gold' ? '★' : variant === 'foil' ? '✦' : variant === 'holo' ? '◈' : '';
       return `
-        <div class="deck-remove-btn" data-deck-remove-idx="${idx}" data-card-id="${card.id}" style="flex:0 0 44px; position:relative; border:1px solid var(--gold-bright); background:#0b0805; cursor:pointer;">
+        <div class="deck-remove-btn" data-deck-remove-idx="${idx}" data-card-id="${card.id}" data-card-variant="${variant}" style="flex:0 0 44px; position:relative; border:1.5px solid ${bColor}; box-shadow:${bShadow}; background:#0b0805; cursor:pointer;">
           ${hasFx ? `<span style="position:absolute; top:1px; left:1px; z-index:4; padding:0 2px; font-size:7px; font-weight:900; background:rgba(88,28,135,0.92); color:#f5d0fe; border:1px solid #e879f9; line-height:10px; pointer-events:none;">⚡</span>` : ''}
+          ${vTag ? `<span style="position:absolute; top:1px; right:1px; z-index:4; padding:0 2px; font-size:7px; font-weight:900; background:rgba(10,14,26,0.92); color:${bColor}; line-height:10px; pointer-events:none;">${vTag}</span>` : ''}
           <img src="${getCardArtUrl(card.id)}" alt="" style="width:42px; height:42px; object-fit:cover; display:block;" />
           <div style="font-size:7.5px; font-weight:800; color:#fca5a5; text-align:center; background:#190c0c; line-height:11px;">- REM</div>
         </div>
@@ -727,7 +754,13 @@ function renderDeckBuilder() {
   const sortBy = document.getElementById('deck-builder-sort').value || 'DEFAULT';
 
   const usedMap = {};
-  deckIds.forEach(cid => { usedMap[cid] = (usedMap[cid] || 0) + 1; });
+  const usedVarMap = {};
+  deckIds.forEach(entry => {
+    const { id: cid, variant } = parseDeckEntry(entry);
+    usedMap[cid] = (usedMap[cid] || 0) + 1;
+    const vk = `${cid}:${variant}`;
+    usedVarMap[vk] = (usedVarMap[vk] || 0) + 1;
+  });
 
   const matchStatFilter = (val, rule) => {
     if (rule === 'ALL') return true;
@@ -792,19 +825,31 @@ function renderDeckBuilder() {
     return;
   }
 
-  poolEl.innerHTML = ownedList.map(card => {
-    const ownedCnt = state.owned[card.id] || 0;
-    const inDeck = usedMap[card.id] || 0;
+  // Expande cada carta para exibir também as versões Gold 24K, Foil e Holo que o jogador possui!
+  const variantTiles = [];
+  ownedList.forEach(card => {
+    ['gold', 'foil', 'holo', 'normal'].forEach(variant => {
+      const ownedVar = getOwnedCountForVariant(card.id, variant);
+      if (ownedVar > 0) {
+        variantTiles.push({ card, variant, ownedVar });
+      }
+    });
+  });
+
+  poolEl.innerHTML = variantTiles.map(({ card, variant, ownedVar }) => {
+    const inDeckTotal = usedMap[card.id] || 0;
+    const inDeckVar = usedVarMap[`${card.id}:${variant}`] || 0;
     const copyLimit = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(card.id) : 3;
-    const maxCanUse = Math.min(ownedCnt, copyLimit);
-    const canAdd = inDeck < maxCanUse && count < 30;
+    const maxVar = Math.min(ownedVar, copyLimit);
+    const canAdd = inDeckVar < ownedVar && inDeckTotal < copyLimit && count < 30;
     const pwrVal = getCardPower(card);
     return buildAnimeCardHtml(card, {
       mode: 'deck',
+      variant,
       dpBadge: pwrVal,
-      countBadge: `${inDeck}/${maxCanUse}`,
+      countBadge: `${inDeckVar}/${maxVar}`,
       extraClass: 'deck-add-btn',
-      extraAttrs: `data-deck-add-id="${card.id}"`,
+      extraAttrs: `data-deck-add-id="${card.id}" data-deck-add-variant="${variant}"`,
       extraStyle: `cursor:${canAdd ? 'pointer' : 'not-allowed'}; opacity:${canAdd ? '1' : '0.48'};`
     });
   }).join('');
