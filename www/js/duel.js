@@ -615,6 +615,8 @@ function startDuel(mode, targetObj = null) {
     oppStars: initStars,
     normalSummonUsed: false,
     oppNormalSummonUsed: false,
+    spellTrapUsed: false,
+    oppSpellTrapUsed: false,
     selectedHandIdx: null,
     attackerSlotIdx: null,
     pendingTribute: null,
@@ -824,6 +826,7 @@ function completeEquipActivation(card, source, sourceIdx, targetIdx) {
 
   if (source === 'hand') {
     duel.plrHand.splice(sourceIdx, 1);
+    duel.spellTrapUsed = true;
   } else if (source === 'st') {
     duel.plrST[sourceIdx] = null;
   }
@@ -1499,7 +1502,9 @@ function renderDuelBoard() {
     const isMon = c.type.includes('Monster');
     const isSpecOnly = isMon && isSpecialOnlyMonster(c);
     const tribNeed = isMon ? getRequiredTributes(c) : 0;
-    const playable = !isMon || (!isSpecOnly && !duel.normalSummonUsed && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot));
+    const playable = isMon
+      ? (!isSpecOnly && !duel.normalSummonUsed && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot))
+      : !duel.spellTrapUsed;
     return `
       <div class="hand-card-item ${duel.selectedHandIdx === idx ? 'selected' : ''}" data-hand-idx="${idx}" style="opacity:${playable ? '1' : '0.52'};">
         ${buildAnimeCardHtml(c, { mode: 'hand' })}
@@ -1511,7 +1516,9 @@ function renderDuelBoard() {
   const selIsMon = selCard && selCard.type.includes('Monster');
   const selSpecOnly = selIsMon && isSpecialOnlyMonster(selCard);
   const selTrib = selIsMon ? getRequiredTributes(selCard) : 0;
-  const canSummonSel = !selIsMon || (!selSpecOnly && !duel.normalSummonUsed && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot));
+  const canSummonSel = selIsMon
+    ? (!selSpecOnly && !duel.normalSummonUsed && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot))
+    : !duel.spellTrapUsed;
   const canAct = duel.isPlayerTurn && selCard !== null && canSummonSel;
   const btnPrimary = document.getElementById('btn-duel-summon-atk');
   const btnSecondary = document.getElementById('btn-duel-summon-def');
@@ -1546,6 +1553,9 @@ function renderDuelBoard() {
       btnPrimary.textContent = `ATK (${selTrib} TRIB)`;
       btnSecondary.textContent = `DEF (${selTrib} TRIB)`;
     }
+  } else if (duel.spellTrapUsed) {
+    btnPrimary.textContent = '1 M/A/TURNO';
+    btnSecondary.textContent = 'LIMITE';
   } else if (selCard.type.includes('Trap')) {
     btnPrimary.textContent = 'BAIXAR';
     btnSecondary.disabled = true;
@@ -1654,6 +1664,10 @@ async function playerPlaySelectedCard(actionMode) {
   const card = duel.plrHand[handIdx];
 
   if (!card.type.includes('Monster')) {
+    if (duel.spellTrapUsed) {
+      setDuelLog('Você já jogou 1 Magia/Armadilha neste turno (máx. 1 por turno)!');
+      return;
+    }
     // Set face-down in ST zone
     if (actionMode === 'DEF' || card.type.includes('Trap')) {
       const stSlot = duel.plrST.findIndex(s => s === null);
@@ -1664,6 +1678,7 @@ async function playerPlaySelectedCard(actionMode) {
       duel.plrST[stSlot] = { card, setTurn: duel.turn };
       duel.plrHand.splice(handIdx, 1);
       duel.selectedHandIdx = null;
+      duel.spellTrapUsed = true;
       setDuelLog(`${card.name} baixada na zona M/A!`);
       if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
       renderDuelBoard();
@@ -1676,6 +1691,7 @@ async function playerPlaySelectedCard(actionMode) {
     if (tryStartFusionOrRitualSelection(card, 'hand', handIdx)) return;
 
     duel.busy = true;
+    duel.spellTrapUsed = true;
     duel.plrHand.splice(handIdx, 1);
     duel.selectedHandIdx = null;
     duel.plrGY.push(card);
@@ -2106,57 +2122,55 @@ async function runTacticalAITurn() {
   };
 
   const runAiSpells = async (phase) => {
-    let guard = 0;
-    while (duel && guard < 4) {
-      guard++;
-      const idx = duel.oppHand.findIndex(c => c.type.includes('Spell') && shouldAiPlaySpell(c, phase));
-      if (idx === -1) break;
-      const sp = duel.oppHand[idx];
-      duel.oppHand.splice(idx, 1);
-      duel.oppGY.push(sp);
+    if (!duel || duel.oppSpellTrapUsed) return false;
+    const idx = duel.oppHand.findIndex(c => c.type.includes('Spell') && shouldAiPlaySpell(c, phase));
+    if (idx === -1) return false;
+    const sp = duel.oppHand[idx];
+    duel.oppHand.splice(idx, 1);
+    duel.oppGY.push(sp);
+    duel.oppSpellTrapUsed = true;
 
-      if (checkReactiveTraps('ON_SPELL', 'opp', 0, sp)) {
-        aiLogs.push(document.getElementById('duel-log-line').textContent);
-        renderDuelBoard();
-        await wait(520);
-        if (!duel) return true;
-        if (checkDuelEnd()) return true;
-        continue;
-      }
-
-      if (hasCardName(sp, 'Dark Hole') && typeof DuelVFX !== 'undefined') {
-        setDuelLog(`Rival ativou ${sp.name}!`);
-        await DuelVFX.playDarkHole(sp);
-        if (!duel) return true;
-        const msg = applyCardEffect(sp, 'opp');
-        aiLogs.push(`Rival: ${msg}`);
-        setDuelLog(`Rival: ${msg}`);
-        renderDuelBoard();
-        await wait(350);
-      } else if (hasCardName(sp, 'Raigeki') && typeof DuelVFX !== 'undefined') {
-        const plrSlots = duel.plrMon.map((m, idx) => m ? { idx, mon: m } : null).filter(Boolean);
-        duelFxSpellOrTrap(sp, false);
-        setDuelLog(`Rival ativou ${sp.name}!`);
-        await wait(520);
-        if (!duel) return true;
-        if (plrSlots.length) await DuelVFX.destroyRowSlots('row-plr-mon', plrSlots, 4, 1000);
-        if (!duel) return true;
-        const msg = applyCardEffect(sp, 'opp');
-        aiLogs.push(`Rival: ${msg}`);
-        setDuelLog(`Rival: ${msg}`);
-        renderDuelBoard();
-        await wait(340);
-      } else {
-        duelFxSpellOrTrap(sp, false);
-        const msg = applyCardEffect(sp, 'opp');
-        aiLogs.push(`Rival: ${msg}`);
-        setDuelLog(`Rival: ${msg}`);
-        renderDuelBoard();
-        await wait(580);
-      }
+    if (checkReactiveTraps('ON_SPELL', 'opp', 0, sp)) {
+      aiLogs.push(document.getElementById('duel-log-line').textContent);
+      renderDuelBoard();
+      await wait(520);
       if (!duel) return true;
       if (checkDuelEnd()) return true;
+      return false;
     }
+
+    if (hasCardName(sp, 'Dark Hole') && typeof DuelVFX !== 'undefined') {
+      setDuelLog(`Rival ativou ${sp.name}!`);
+      await DuelVFX.playDarkHole(sp);
+      if (!duel) return true;
+      const msg = applyCardEffect(sp, 'opp');
+      aiLogs.push(`Rival: ${msg}`);
+      setDuelLog(`Rival: ${msg}`);
+      renderDuelBoard();
+      await wait(350);
+    } else if (hasCardName(sp, 'Raigeki') && typeof DuelVFX !== 'undefined') {
+      const plrSlots = duel.plrMon.map((m, idx2) => m ? { idx: idx2, mon: m } : null).filter(Boolean);
+      duelFxSpellOrTrap(sp, false);
+      setDuelLog(`Rival ativou ${sp.name}!`);
+      await wait(520);
+      if (!duel) return true;
+      if (plrSlots.length) await DuelVFX.destroyRowSlots('row-plr-mon', plrSlots, 4, 1000);
+      if (!duel) return true;
+      const msg = applyCardEffect(sp, 'opp');
+      aiLogs.push(`Rival: ${msg}`);
+      setDuelLog(`Rival: ${msg}`);
+      renderDuelBoard();
+      await wait(340);
+    } else {
+      duelFxSpellOrTrap(sp, false);
+      const msg = applyCardEffect(sp, 'opp');
+      aiLogs.push(`Rival: ${msg}`);
+      setDuelLog(`Rival: ${msg}`);
+      renderDuelBoard();
+      await wait(580);
+    }
+    if (!duel) return true;
+    if (checkDuelEnd()) return true;
     return false;
   };
 
@@ -2277,16 +2291,20 @@ async function runTacticalAITurn() {
   }
   if (!duel) return;
 
-  // 4. AI Sets Trap Cards in ALL empty oppST slots
+  // 4. AI Sets at most 1 Trap Card (respeita limite de 1 Magia/Armadilha por turno!)
   let setAnyTrap = false;
-  for (let i = duel.oppHand.length - 1; i >= 0; i--) {
-    const c = duel.oppHand[i];
-    if (c.type.includes('Trap')) {
-      const stSlot = duel.oppST.findIndex(s => s === null);
-      if (stSlot !== -1) {
-        duel.oppST[stSlot] = { card: c, setTurn: duel.turn };
-        duel.oppHand.splice(i, 1);
-        setAnyTrap = true;
+  if (!duel.oppSpellTrapUsed) {
+    for (let i = duel.oppHand.length - 1; i >= 0; i--) {
+      const c = duel.oppHand[i];
+      if (c.type.includes('Trap')) {
+        const stSlot = duel.oppST.findIndex(s => s === null);
+        if (stSlot !== -1) {
+          duel.oppST[stSlot] = { card: c, setTurn: duel.turn };
+          duel.oppHand.splice(i, 1);
+          duel.oppSpellTrapUsed = true;
+          setAnyTrap = true;
+          break;
+        }
       }
     }
   }
@@ -2498,6 +2516,8 @@ async function runTacticalAITurn() {
   duel.busy = false;
   duel.normalSummonUsed = false;
   duel.oppNormalSummonUsed = false;
+  duel.spellTrapUsed = false;
+  duel.oppSpellTrapUsed = false;
   duel.attackerSlotIdx = null;
   duel.pendingTribute = null;
   duel.pendingEquip = null;
@@ -3195,6 +3215,7 @@ function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem
     const sIdx = duel.plrHand.indexOf(spellCard);
     if (sIdx !== -1) duel.plrHand.splice(sIdx, 1);
     duel.selectedHandIdx = null;
+    duel.spellTrapUsed = true;
   } else if (source === 'st') {
     duel.plrST[sourceIdx] = null;
   }
