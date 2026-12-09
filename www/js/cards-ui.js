@@ -448,10 +448,10 @@ function buildAnimeCardHtml(card, opts = {}) {
   let starsHtml = '';
   if (isMon) {
     if ((mode === 'hand' || mode === 'battle') && starCount > 8) {
-      starsHtml = `<img src="assets/icons/star.svg?v=2" alt="★" class="ygo-star-icon" style="width:9px; height:9px;" draggable="false" /><span class="tabular" style="font-size:8px; font-weight:900; color:#160c02; margin-left:2px;">×${starCount}</span>`;
+      starsHtml = `<img src="assets/icons/star.svg?v=3" alt="★" class="ygo-star-icon" style="width:9px; height:9px;" draggable="false" /><span class="tabular" style="font-size:8px; font-weight:900; color:#160c02; margin-left:2px;">×${starCount}</span>`;
     } else {
       starsHtml = Array.from({ length: Math.min(starCount, 8) })
-        .map(() => `<img src="assets/icons/star.svg?v=2" alt="★" class="ygo-star-icon" draggable="false" />`)
+        .map(() => `<img src="assets/icons/star.svg?v=3" alt="★" class="ygo-star-icon" draggable="false" />`)
         .join('');
     }
   }

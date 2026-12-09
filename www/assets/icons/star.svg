@@ -1,42 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
   <defs>
-    <!-- Authentic Yu-Gi-Oh! Level Orb 3D Sphere Gradient -->
-    <radialGradient id="orbBg" cx="38%" cy="32%" r="64%" fx="34%" fy="28%">
-      <stop offset="0%" stop-color="#ff9922"/>
-      <stop offset="28%" stop-color="#f24c0c"/>
-      <stop offset="68%" stop-color="#b8140e"/>
-      <stop offset="92%" stop-color="#5a090d"/>
-      <stop offset="100%" stop-color="#2e0508"/>
+    <!-- Vibrant Modern TCG / Master Duel Level Orb (matches user reference) -->
+    <radialGradient id="orbGrad" cx="35%" cy="28%" r="70%" fx="32%" fy="24%">
+      <stop offset="0%" stop-color="#ffaa2b"/>
+      <stop offset="32%" stop-color="#f54b0a"/>
+      <stop offset="74%" stop-color="#c81608"/>
+      <stop offset="100%" stop-color="#6e0706"/>
     </radialGradient>
-    <!-- Subtle glossy specular highlight on top-left of orb -->
-    <radialGradient id="orbGloss" cx="34%" cy="24%" r="36%">
-      <stop offset="0%" stop-color="#fff4b8" stop-opacity="0.55"/>
-      <stop offset="60%" stop-color="#ff8c1a" stop-opacity="0.12"/>
+    <!-- Glossy top-left dome highlight -->
+    <radialGradient id="orbShine" cx="36%" cy="22%" r="36%">
+      <stop offset="0%" stop-color="#fff6cc" stop-opacity="0.65"/>
       <stop offset="100%" stop-color="#ff8c1a" stop-opacity="0"/>
     </radialGradient>
-    <!-- Symmetrical Golden-Yellow 5-Point Star Gradient -->
-    <linearGradient id="starFill" x1="20%" y1="12%" x2="82%" y2="88%">
-      <stop offset="0%" stop-color="#fff98c"/>
-      <stop offset="38%" stop-color="#f5e625"/>
-      <stop offset="76%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#ea580c"/>
+    <!-- Bold, bright cream-yellow 5-point star -->
+    <linearGradient id="starGrad" x1="25%" y1="10%" x2="78%" y2="90%">
+      <stop offset="0%" stop-color="#fffef0"/>
+      <stop offset="35%" stop-color="#fff066"/>
+      <stop offset="78%" stop-color="#ffc414"/>
+      <stop offset="100%" stop-color="#f5820b"/>
     </linearGradient>
-    <filter id="starShadow" x="-15%" y="-15%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#3b0506" flood-opacity="0.72"/>
-    </filter>
   </defs>
 
-  <!-- Perfect Circle Orb -->
-  <circle cx="50" cy="50" r="47.5" fill="url(#orbBg)" stroke="#2b0608" stroke-width="2.2"/>
-  <circle cx="50" cy="50" r="46" fill="url(#orbGloss)"/>
+  <!-- Crisp Red-Orange Sphere -->
+  <circle cx="50" cy="50" r="48" fill="url(#orbGrad)"/>
+  <circle cx="50" cy="50" r="46.5" fill="url(#orbShine)"/>
 
-  <!-- Mathematically Exact Centered 5-Point Star (outer r=37, inner r=15.2) -->
+  <!-- Subtle dark-red inner shadow star (pure vector, zero SVG filter blur!) -->
   <polygon
-    points="50,12 58.9,36.7 85.2,37.6 64.5,53.7 71.7,78.9 50,64.2 28.3,78.9 35.5,53.7 14.8,37.6 41.1,36.7"
-    fill="url(#starFill)"
-    stroke="#b45309"
-    stroke-width="1.2"
-    stroke-linejoin="round"
-    filter="url(#starShadow)"
+    points="50,11 61.5,35.2 88,38.4 68.5,56.5 73.6,82.8 50,69.8 26.4,82.8 31.5,56.5 12,38.4 38.5,35.2"
+    fill="#7a0a06"
+    opacity="0.45"
+    transform="translate(0, 2.2)"
+  />
+
+  <!-- Crisp Symmetrical Bold 5-Point Star (fills orb cleanly even at 6px!) -->
+  <polygon
+    points="50,10 61.5,34.2 88,37.4 68.5,55.5 73.6,81.8 50,68.8 26.4,81.8 31.5,55.5 12,37.4 38.5,34.2"
+    fill="url(#starGrad)"
   />
 </svg>
