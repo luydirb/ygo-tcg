@@ -664,21 +664,21 @@ const FALLBACK_CARDS = [
 const CHARACTER_DECKS = [
   {
     "id": "yugi_muto",
-    "character": "Baralho do Faraó Yugi",
-    "title": "Magos, Guerreiros & Relíquias do Egito (15 Cartas)",
-    "rewardPacks": 6,
+    "character": "Starter Deck: Yugi (SDY 2002)",
+    "title": "Mago Negro, Gaia, Yami & Relíquias (15 Cartas)",
+    "rewardPacks": 3,
     "cards": [
       {
         "id": 46986414,
         "name": "Mago Negro"
       },
       {
-        "id": 89631139,
-        "name": "Dragão Branco de Olhos Azuis"
-      },
-      {
         "id": 6368038,
         "name": "Gaia, o Cavaleiro Impetuoso"
+      },
+      {
+        "id": 28279543,
+        "name": "Maldição do Dragão"
       },
       {
         "id": 91152256,
@@ -693,88 +693,32 @@ const CHARACTER_DECKS = [
         "name": "Soldado de Pedra Gigante"
       },
       {
-        "id": 39111158,
-        "name": "Dragão de Três Chifres"
-      },
-      {
-        "id": 6740720,
-        "name": "Seiyaryu"
-      },
-      {
-        "id": 27054370,
-        "name": "Pegasus Asas de Fogo"
-      },
-      {
-        "id": 59197169,
-        "name": "Yami"
-      },
-      {
-        "id": 72302403,
-        "name": "Espadas da Luz Reveladora"
+        "id": 54652250,
+        "name": "Inseto Devorador de Homens"
       },
       {
         "id": 53129443,
         "name": "Buraco Negro"
       },
       {
+        "id": 59197169,
+        "name": "Yami"
+      },
+      {
         "id": 91595718,
         "name": "Livro das Artes Secretas"
       },
       {
-        "id": 18807109,
-        "name": "Círculo da Profecia"
-      },
-      {
         "id": 47852924,
         "name": "Alma do Puro"
-      }
-    ]
-  },
-  {
-    "id": "joey_wheeler",
-    "character": "Baralho de Joey Wheeler",
-    "title": "Guerreiros, Sorte & Coragem (15 Cartas)",
-    "rewardPacks": 5,
-    "cards": [
-      {
-        "id": 46986414,
-        "name": "Mago Negro"
       },
       {
-        "id": 71625222,
-        "name": "Mago do Tempo"
+        "id": 84257640,
+        "name": "Dian Keto, Mestre da Cura"
       },
       {
-        "id": 89631139,
-        "name": "Dragão Branco de Olhos Azuis"
-      },
-      {
-        "id": 6368038,
-        "name": "Gaia, o Cavaleiro Impetuoso"
-      },
-      {
-        "id": 39111158,
-        "name": "Dragão de Três Chifres"
-      },
-      {
-        "id": 20394040,
-        "name": "Guarda de Batalha da Lava"
-      },
-      {
-        "id": 6740720,
-        "name": "Seiyaryu"
-      },
-      {
-        "id": 27054370,
-        "name": "Pegasus Asas de Fogo"
-      },
-      {
-        "id": 86318356,
-        "name": "Sogen"
-      },
-      {
-        "id": 61854111,
-        "name": "Espada Lendária"
+        "id": 18807109,
+        "name": "Círculo da Profecia"
       },
       {
         "id": 37390589,
@@ -783,18 +727,74 @@ const CHARACTER_DECKS = [
       {
         "id": 41356845,
         "name": "Buraco Armadilha Ácido"
+      }
+    ]
+  },
+  {
+    "id": "joey_wheeler",
+    "character": "Starter Deck: Kaiba (SDK 2002)",
+    "title": "Dragão Branco, La Jinn & Poder Dracônico (15 Cartas)",
+    "rewardPacks": 3,
+    "cards": [
+      {
+        "id": 89631139,
+        "name": "Dragão Branco de Olhos Azuis"
       },
       {
-        "id": 78977532,
-        "name": "Armadilha de Urso"
+        "id": 97590747,
+        "name": "La Jinn, o Gênio Místico da Lâmpada"
       },
       {
-        "id": 73134082,
-        "name": "Chama Final"
+        "id": 30113682,
+        "name": "O Juiz"
       },
       {
-        "id": 46918794,
-        "name": "Fogo Medonho"
+        "id": 39111158,
+        "name": "Dragão de Três Chifres"
+      },
+      {
+        "id": 6740720,
+        "name": "Seiyaryu"
+      },
+      {
+        "id": 50913601,
+        "name": "Montanha"
+      },
+      {
+        "id": 1435851,
+        "name": "Tesouro do Dragão"
+      },
+      {
+        "id": 86318356,
+        "name": "Sogen"
+      },
+      {
+        "id": 65169794,
+        "name": "Pendente Negro"
+      },
+      {
+        "id": 29267084,
+        "name": "Feitiço Sombra"
+      },
+      {
+        "id": 77754944,
+        "name": "Ruína Generalizada"
+      },
+      {
+        "id": 85639257,
+        "name": "Aqua Madoor"
+      },
+      {
+        "id": 23771716,
+        "name": "Peixe de 7 Cores"
+      },
+      {
+        "id": 69140098,
+        "name": "Elfos Gêmeos"
+      },
+      {
+        "id": 7359741,
+        "name": "Caçador Mecânico"
       }
     ]
   },
@@ -802,7 +802,7 @@ const CHARACTER_DECKS = [
     "id": "yami_bakura",
     "character": "Baralho de Yami Bakura",
     "title": "Demônios, Zumbis & Trevas (15 Cartas)",
-    "rewardPacks": 6,
+    "rewardPacks": 2,
     "cards": [
       {
         "id": 46986414,
@@ -870,7 +870,7 @@ const CHARACTER_DECKS = [
     "id": "mako_tsunami",
     "character": "Baralho de Mako / Isis",
     "title": "Mares Profundos & Leviatãs (15 Cartas)",
-    "rewardPacks": 5,
+    "rewardPacks": 2,
     "cards": [
       {
         "id": 89631139,
@@ -938,7 +938,7 @@ const CHARACTER_DECKS = [
     "id": "paradox_bros",
     "character": "Irmãos Paradoxo (Labirinto)",
     "title": "Guardião do Portão & Paredes do Labirinto (15 Cartas)",
-    "rewardPacks": 7,
+    "rewardPacks": 2,
     "cards": [
       {
         "id": 46986414,
@@ -1006,7 +1006,7 @@ const CHARACTER_DECKS = [
     "id": "high_mage_kepura",
     "character": "Grão-Mago Kepura",
     "title": "Arcanos Proibidos & Rainha Cosmos (15 Cartas)",
-    "rewardPacks": 7,
+    "rewardPacks": 3,
     "cards": [
       {
         "id": 89631139,
@@ -1074,7 +1074,7 @@ const CHARACTER_DECKS = [
     "id": "black_luster_knight",
     "character": "Cavaleiros do Lustro Negro",
     "title": "Espada, Honra & Ritual Ancestral (15 Cartas)",
-    "rewardPacks": 7,
+    "rewardPacks": 3,
     "cards": [
       {
         "id": 46986414,
@@ -1142,7 +1142,7 @@ const CHARACTER_DECKS = [
     "id": "exodia_pharaoh",
     "character": "Selo Proibido do Faraó",
     "title": "As 5 Partes de Exodia & Guardiões (15 Cartas)",
-    "rewardPacks": 8,
+    "rewardPacks": 3,
     "cards": [
       {
         "id": 89631139,
@@ -1209,17 +1209,17 @@ const CHARACTER_DECKS = [
 ];
 
 const PRESTIGE_MILESTONES = [
-  { id: 'attr_fire',  icon: '🔥', label: 'Colecionador de Fogo',   unit: 'cartas únicas de FOGO',    tiers: [3, 8, 15, 22] },
-  { id: 'attr_dark',  icon: '🌑', label: 'Colecionador de Trevas', unit: 'cartas únicas de TREVAS',  tiers: [5, 15, 30, 50] },
-  { id: 'attr_light', icon: '✨', label: 'Colecionador de Luz',    unit: 'cartas únicas de LUZ',     tiers: [5, 12, 24, 38] },
-  { id: 'attr_earth', icon: '🪨', label: 'Colecionador de Terra',  unit: 'cartas únicas de TERRA',   tiers: [5, 15, 30, 50] },
-  { id: 'attr_water', icon: '💧', label: 'Colecionador de Água',   unit: 'cartas únicas de ÁGUA',    tiers: [5, 15, 30, 48] },
-  { id: 'attr_wind',  icon: '🌪️', label: 'Colecionador de Vento',  unit: 'cartas únicas de VENTO',   tiers: [3, 8, 15, 22] },
-  { id: 'type_spell', icon: '🪄', label: 'Arquimago das Magias',   unit: 'Magias únicas',            tiers: [5, 12, 20, 30] },
-  { id: 'type_trap',  icon: '🪤', label: 'Mestre das Armadilhas',  unit: 'Armadilhas únicas',        tiers: [2, 4, 7, 9] },
-  { id: 'special_fg', icon: '💎', label: 'Caçador Especial (H/F/G)', unit: 'edições especiais únicas', tiers: [3, 8, 15, 26] },
-  { id: 'duels_won',  icon: '⚔️', label: 'Gladiador da Arena',     unit: 'duelos vencidos',          tiers: [5, 25, 75, 200] },
-  { id: 'packs_open', icon: '📦', label: 'Abridor de Relíquias',   unit: 'boosters abertos',         tiers: [10, 50, 150, 500] }
+  { id: 'race_spellcaster', icon: '🧙', label: 'Mestre dos Magos',        unit: 'Magos únicos',              tiers: [4, 9, 15, 22] },
+  { id: 'race_warrior',     icon: '⚔️', label: 'Senhor dos Guerreiros',   unit: 'Guerreiros únicos',         tiers: [4, 10, 18, 26] },
+  { id: 'race_dragon',      icon: '🐉', label: 'Domador de Dragões',      unit: 'Dragões únicos',            tiers: [2, 4, 7, 10] },
+  { id: 'race_fiend',       icon: '😈', label: 'Pacto dos Demônios',      unit: 'Demônios únicos',           tiers: [4, 8, 13, 18] },
+  { id: 'race_aqua_fish',   icon: '🌊', label: 'Guardião dos Mares',      unit: 'Aqua / Peixes únicos',      tiers: [4, 10, 16, 22] },
+  { id: 'race_zombie_rock', icon: '🪨', label: 'Faraó das Criptas',       unit: 'Zumbis / Rochas únicos',    tiers: [3, 6, 10, 14] },
+  { id: 'type_spell',       icon: '🪄', label: 'Arquimago das Magias',    unit: 'Magias únicas',             tiers: [4, 10, 16, 22] },
+  { id: 'type_trap',        icon: '🪤', label: 'Mestre das Armadilhas',   unit: 'Armadilhas únicas',         tiers: [2, 4, 6, 8] },
+  { id: 'special_fg',       icon: '👑', label: 'Relíquias do Milênio',    unit: 'Holo / Foil / Gold únicos', tiers: [2, 5, 10, 16] },
+  { id: 'duels_won',        icon: '🏆', label: 'Rei dos Jogos',           unit: 'vitórias em duelos',        tiers: [5, 15, 35, 75] },
+  { id: 'packs_open',       icon: '📦', label: 'Explorador de Boosters',  unit: 'pacotes abertos',           tiers: [10, 30, 75, 150] }
 ];
 
 const CAMPAIGN_BOSSES = [

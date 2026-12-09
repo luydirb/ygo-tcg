@@ -149,15 +149,15 @@ function duelFxSpellOrTrap(card, isTrap) {
   const pop = document.createElement('div');
   pop.className = `duel-fx-spell${isTrap ? ' is-trap' : ''}`;
   pop.innerHTML = `
-    <div style="font-size:8.5px; font-weight:900; letter-spacing:0.08em; color:${isTrap ? '#f5d0fe' : '#6ee7b7'}; margin-bottom:3px;">${isTrap ? 'ARMADILHA' : 'MAGIA'}</div>
-    <img src="${getCardArtUrl(card.id)}" alt="" style="width:100%; aspect-ratio:1/1; object-fit:cover; display:block; border:1px solid rgba(255,255,255,0.65); margin-bottom:3px;" />
-    <div style="font-size:8.5px; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(card.name)}</div>
+    <div style="font-size:9px; font-weight:900; letter-spacing:0.08em; color:${isTrap ? '#f5d0fe' : '#6ee7b7'}; margin-bottom:4px;">${isTrap ? 'ARMADILHA' : 'MAGIA'}</div>
+    <img src="${getCardArtUrl(card.id)}" alt="" style="width:100%; aspect-ratio:1/1; object-fit:cover; display:block; border:1px solid rgba(255,255,255,0.75); margin-bottom:4px; border-radius:2px;" />
+    <div style="font-size:9.5px; font-weight:900; color:#fff; line-height:1.15;">${escapeHtml(card.name)}</div>
   `;
   layer.appendChild(pop);
   if (hasCardName(card, 'Raigeki') || hasCardName(card, 'Dark Hole') || hasCardName(card, 'Mirror Force') || hasCardName(card, 'Torrential')) {
-    setTimeout(() => { duelFxFlash(); duelFxShake(); }, 220);
+    setTimeout(() => { duelFxFlash(); duelFxShake(); }, 260);
   }
-  setTimeout(() => pop.remove(), 850);
+  setTimeout(() => pop.remove(), 1400);
 }
 
 function duelFxTurnBanner(isPlayerTurn, turnNum) {
@@ -2133,7 +2133,7 @@ async function runTacticalAITurn() {
     if (checkReactiveTraps('ON_SPELL', 'opp', 0, sp)) {
       aiLogs.push(document.getElementById('duel-log-line').textContent);
       renderDuelBoard();
-      await wait(520);
+      await wait(1150);
       if (!duel) return true;
       if (checkDuelEnd()) return true;
       return false;
@@ -2167,7 +2167,7 @@ async function runTacticalAITurn() {
       aiLogs.push(`Rival: ${msg}`);
       setDuelLog(`Rival: ${msg}`);
       renderDuelBoard();
-      await wait(580);
+      await wait(1250);
     }
     if (!duel) return true;
     if (checkDuelEnd()) return true;
@@ -2227,8 +2227,17 @@ async function runTacticalAITurn() {
     });
     const slot = duel.oppMon.findIndex(s => s === null);
     if (slot !== -1) {
-      const maxPlrAtk = Math.max(0, ...duel.plrMon.filter(Boolean).map(m => m.facedown ? 1200 : getDynamicAtk(m, 'plr')));
-      const pos = (maxPlrAtk > aiSummonPick.atk && aiSummonPick.def > aiSummonPick.atk) ? 'DEF' : 'ATK';
+      const plrVisibleMons = duel.plrMon.filter(Boolean);
+      const maxPlrAtk = Math.max(0, ...plrVisibleMons.map(m => m.facedown ? 1200 : getDynamicAtk(m, 'plr')));
+      const canBeatAnyPlr = plrVisibleMons.length === 0 || plrVisibleMons.some(m => {
+        const v = m.facedown ? 1200 : (m.pos === 'ATK' ? getDynamicAtk(m, 'plr') : getDynamicDef(m, 'plr'));
+        return aiSummonPick.atk > v;
+      });
+      // IA não se suicida em ATK contra monstro mais forte do jogador: baixa em DEF virado para baixo!
+      const pos = (maxPlrAtk > aiSummonPick.atk && !canBeatAnyPlr)
+        || (maxPlrAtk > aiSummonPick.atk && aiSummonPick.def >= aiSummonPick.atk)
+        ? 'DEF'
+        : 'ATK';
       const isAiSetDef = pos === 'DEF';
       duel.oppNormalSummonUsed = true;
       duel.oppMon[slot] = { card: aiSummonPick.c, pos, facedown: isAiSetDef, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
@@ -2240,13 +2249,13 @@ async function runTacticalAITurn() {
       renderDuelBoard();
       if (!isAiSetDef) duelFxSummon('opp', slot, aiSummonPick.c);
       if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
-      await wait(520);
+      await wait(850);
       if (!duel) return;
 
       if (checkReactiveTraps('ON_SUMMON', 'opp', slot)) {
         aiLogs.push(document.getElementById('duel-log-line').textContent);
         renderDuelBoard();
-        await wait(520);
+        await wait(1150);
         if (!duel) return;
       } else {
         // Pergunta ao jogador se deseja ativar Buraco Armadilha (Trap Hole) neste monstro!
@@ -2348,7 +2357,7 @@ async function runTacticalAITurn() {
       if (checkReactiveTraps('ON_ATTACK', 'opp', aiIdx)) {
         aiLogs.push(document.getElementById('duel-log-line').textContent);
         renderDuelBoard();
-        await wait(550);
+        await wait(1150);
         break;
       }
       const dmg = getDynamicAtk(aiMon, 'opp');
@@ -2407,7 +2416,7 @@ async function runTacticalAITurn() {
         if (checkReactiveTraps('ON_ATTACK', 'opp', aiIdx)) {
           aiLogs.push(document.getElementById('duel-log-line').textContent);
           renderDuelBoard();
-          await wait(550);
+          await wait(1150);
           break;
         }
         const plrWasFacedown = Boolean(chosen.m.facedown);

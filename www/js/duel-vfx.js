@@ -602,11 +602,11 @@ const DuelVFX = (() => {
 
     const bRect = board.getBoundingClientRect();
     const sucked = [];
-    ['row-opp-mon', 'row-plr-mon'].forEach(rowId => {
+    ['row-opp-mon', 'row-plr-mon', 'row-opp-st', 'row-plr-st'].forEach(rowId => {
       const row = document.getElementById(rowId);
       if (!row) return;
       Array.from(row.children).forEach(slot => {
-        const cEl = slot.querySelector('.ygo-anime-card');
+        const cEl = slot.querySelector('.ygo-anime-card, .ygo-facedown-back, .field-card-box');
         if (cEl) {
           const r = slot.getBoundingClientRect();
           const dx = cx - (r.left + r.width / 2 - bRect.left);
@@ -615,6 +615,12 @@ const DuelVFX = (() => {
         }
       });
     });
+    const fieldEl = document.getElementById('duel-shared-field');
+    const fieldImg = fieldEl ? fieldEl.querySelector('img') : null;
+    if (fieldImg) {
+      const r = fieldEl.getBoundingClientRect();
+      sucked.push({ cEl: fieldImg, dx: cx - (r.left + r.width / 2 - bRect.left), dy: cy - (r.top + r.height / 2 - bRect.top) });
+    }
 
     const suckMs = Math.round(720 / speedMult);
     sucked.forEach(({ cEl, dx, dy }) => {

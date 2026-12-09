@@ -40,7 +40,8 @@ function updateHUD() {
     if (!btn || !sub) return;
     const freeUsed = Math.min(qty, freeLeft);
     const paidQty = qty - freeUsed;
-    const goldCost = paidQty * 250;
+    const unitCost = qty >= 5 ? 450 : 500;
+    const goldCost = paidQty * unitCost;
     const isAllFree = paidQty === 0;
 
     btn.disabled = state.coins < goldCost;
@@ -1224,8 +1225,8 @@ function getPrestigeProgressValues() {
       uniquePool.push(c);
     }
   }
-  const uniqueOwnedByAttr = (attr) => uniquePool
-    .filter(c => (c.attribute || '').toUpperCase() === attr && (state.owned[c.id] || 0) > 0)
+  const uniqueOwnedByRaces = (races) => uniquePool
+    .filter(c => String(c.type || '').includes('Monster') && races.includes(String(c.race || '')) && (state.owned[c.id] || 0) > 0)
     .length;
   const uniqueOwnedByType = (kw) => uniquePool
     .filter(c => (c.type || '').includes(kw) && (state.owned[c.id] || 0) > 0)
@@ -1237,17 +1238,17 @@ function getPrestigeProgressValues() {
   const specialUniqueTotal = uniqueHolos + uniqueFoils + uniqueGolds;
 
   return {
-    attr_fire:  uniqueOwnedByAttr('FIRE'),
-    attr_dark:  uniqueOwnedByAttr('DARK'),
-    attr_light: uniqueOwnedByAttr('LIGHT'),
-    attr_earth: uniqueOwnedByAttr('EARTH'),
-    attr_water: uniqueOwnedByAttr('WATER'),
-    attr_wind:  uniqueOwnedByAttr('WIND'),
-    type_spell: uniqueOwnedByType('Spell'),
-    type_trap:  uniqueOwnedByType('Trap'),
-    special_fg: specialUniqueTotal,
-    duels_won:  state.stats.duelsWon || 0,
-    packs_open: state.stats.packsOpened || 0
+    race_spellcaster: uniqueOwnedByRaces(['Spellcaster']),
+    race_warrior:     uniqueOwnedByRaces(['Warrior', 'Beast-Warrior']),
+    race_dragon:      uniqueOwnedByRaces(['Dragon']),
+    race_fiend:       uniqueOwnedByRaces(['Fiend']),
+    race_aqua_fish:   uniqueOwnedByRaces(['Aqua', 'Fish', 'Sea Serpent']),
+    race_zombie_rock: uniqueOwnedByRaces(['Zombie', 'Rock']),
+    type_spell:       uniqueOwnedByType('Spell'),
+    type_trap:        uniqueOwnedByType('Trap'),
+    special_fg:       specialUniqueTotal,
+    duels_won:        state.stats.duelsWon || 0,
+    packs_open:       state.stats.packsOpened || 0
   };
 }
 

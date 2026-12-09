@@ -1071,13 +1071,14 @@ canvas#duel-webgl-vfx {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 96px;
-  padding: 5px;
+  width: 122px;
+  padding: 6px;
+  border-radius: 6px;
   text-align: center;
   border: 2px solid #34d399;
   background: linear-gradient(160deg, #047857 0%, #022c22 100%);
-  box-shadow: 0 0 28px rgba(52, 211, 153, 0.9);
-  animation: duelSpellPop 0.82s ease-out forwards;
+  box-shadow: 0 0 28px rgba(52, 211, 153, 0.92), 0 12px 30px rgba(0, 0, 0, 0.9);
+  animation: duelSpellPop 1.35s ease-out forwards;
 }
 .duel-fx-spell.is-trap {
   border-color: #e879f9;

@@ -86,15 +86,15 @@ function rollBoosterCards(setCode) {
       chosen = pickFrom(foilPool, safeAboveCommon);
     } else if (variant === 'holo') {
       chosen = pickFrom(holoPool, safeAboveCommon);
-    } else if (i < 3) {
+    } else if (i < 4) {
       chosen = pickFrom(byRarity['Comum'], pool);
-    } else if (i === 3) {
-      chosen = pickFrom(byRarity['Rara'], pool);
     } else {
+      // 5ª carta (Hit): 3% Secreta • 9% Ultra • 20% Super • 68% Rara (equilibrado!)
       const r = Math.random() * 100;
-      if (r < 4 && byRarity['Secreta Rara'].length) chosen = pickFrom(byRarity['Secreta Rara'], pool);
-      else if (r < 22 && byRarity['Ultra Rara'].length) chosen = pickFrom(byRarity['Ultra Rara'], pool);
-      else if (byRarity['Super Rara'].length) chosen = pickFrom(byRarity['Super Rara'], pool);
+      if (r < 3 && byRarity['Secreta Rara'].length) chosen = pickFrom(byRarity['Secreta Rara'], pool);
+      else if (r < 12 && byRarity['Ultra Rara'].length) chosen = pickFrom(byRarity['Ultra Rara'], pool);
+      else if (r < 32 && byRarity['Super Rara'].length) chosen = pickFrom(byRarity['Super Rara'], pool);
+      else if (byRarity['Rara'].length) chosen = pickFrom(byRarity['Rara'], pool);
       else chosen = pickFrom(pool, pool);
     }
 
@@ -206,7 +206,8 @@ function startBoosterOpening(isFree, packCount = 1) {
   const availFree = typeof getFreePacksForSet === 'function' ? getFreePacksForSet(setMeta.code) : Math.max(0, Number(state.freePacksLeft) || 0);
   const freeUsed = Math.min(qty, availFree);
   const paidQty = qty - freeUsed;
-  const totalCost = paidQty * 250;
+  const unitCost = qty >= 5 ? 450 : 500;
+  const totalCost = paidQty * unitCost;
 
   if (isFree && freeUsed <= 0) return;
   if (state.coins < totalCost) return;
