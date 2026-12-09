@@ -4,8 +4,8 @@
 const ENABLED_SET_CODES = new Set(['FM1', 'FM2']);
 
 const ALL_SETS_META = [
-  { code: 'FM1', name: 'Memórias Proibidas Vol. 1 — A Magia do Mago Negro', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg?v=2', glow: 'rgba(245, 158, 11, 0.54)' },
-  { code: 'FM2', name: 'Memórias Proibidas Vol. 2 — A Lenda do Dragão Branco', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg?v=2', glow: 'rgba(56, 189, 248, 0.54)' },
+  { code: 'FM1', name: 'Memórias Proibidas Vol. 1 — A Magia do Mago Negro', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg?v=3', glow: 'rgba(245, 158, 11, 0.54)' },
+  { code: 'FM2', name: 'Memórias Proibidas Vol. 2 — A Lenda do Dragão Branco', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg?v=3', glow: 'rgba(56, 189, 248, 0.54)' },
   { code: 'FM3', name: 'Memórias Proibidas Vol. 3 — A Invocação da Caveira', year: '2000', coverId: 70781052, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(168, 85, 247, 0.54)' },
   { code: 'FM4', name: 'Memórias Proibidas Vol. 4 — Exodia, o Proibido', year: '2000', coverId: 33396948, packImg: 'assets/packs/FM2.jpg', glow: 'rgba(250, 204, 21, 0.54)' },
   { code: 'FM5', name: 'Memórias Proibidas Vol. 5 — Fusões e Sacrifícios', year: '2001', coverId: 23995346, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(236, 72, 153, 0.54)' },

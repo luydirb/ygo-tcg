@@ -50,25 +50,25 @@ function rollBoosterCards(setCode) {
   }
 
   const pulls = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 5; i++) {
     let variant = 'normal';
 
     if (isLuckyPack) {
-      // Lucky Pack: 8 primeiras cartas Holo e Foil garantidas; 9ª carta tem 1% de chance de Gold (senão Foil/Holo)
+      // Lucky Pack: 4 primeiras cartas Holo e Foil garantidas; 5ª carta tem 1% de chance de Gold (senão Foil/Holo)
       const lr = Math.random() * 100;
-      if (i === 8) {
+      if (i === 4) {
         if (lr < 1 && goldPool.length > 0) {
           variant = 'gold';
         } else {
           variant = (lr < 50 && foilPool.length > 0) ? 'foil' : (holoPool.length > 0 ? 'holo' : 'foil');
         }
-      } else if (i < 5) {
+      } else if (i < 3) {
         variant = holoPool.length > 0 ? 'holo' : 'foil';
       } else {
         variant = foilPool.length > 0 ? 'foil' : 'holo';
       }
-    } else if (i === 8 && totalSpecial > 0) {
-      // Pacote normal: Holo (Ultra), Foil (Secreta) e Gold 24K (Top 3) só saem na 9ª carta
+    } else if (i === 4 && totalSpecial > 0) {
+      // Pacote normal: Holo (Ultra), Foil (Secreta) e Gold 24K só saem na 5ª carta (Hit)
       const roll = Math.random() * Math.max(100, totalSpecial);
       if (roll < goldRate && goldPool.length > 0) {
         variant = 'gold';
@@ -86,9 +86,9 @@ function rollBoosterCards(setCode) {
       chosen = pickFrom(foilPool, safeAboveCommon);
     } else if (variant === 'holo') {
       chosen = pickFrom(holoPool, safeAboveCommon);
-    } else if (i < 6) {
+    } else if (i < 3) {
       chosen = pickFrom(byRarity['Comum'], pool);
-    } else if (i < 8) {
+    } else if (i === 3) {
       chosen = pickFrom(byRarity['Rara'], pool);
     } else {
       const r = Math.random() * 100;
@@ -248,7 +248,7 @@ function startBoosterOpening(isFree, packCount = 1) {
   document.getElementById('pack-open-counter').textContent = qty > 1 ? `Lacre Selado (${qty}x)` : 'Lacre Selado';
   document.getElementById('sealed-pack-count-label').textContent = qty > 1
     ? `YGO TCG • ${qty}x (${allPulls.length} CARTAS)`
-    : 'YGO TCG • 9 CARTAS';
+    : 'YGO TCG • 5 CARTAS';
   const packUrl = setMeta.packImg || `assets/packs/${setMeta.code}.jpg`;
   document.getElementById('sealed-pack-img').src = packUrl;
   const topArtEl = document.getElementById('tear-top-art');
