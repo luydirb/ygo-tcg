@@ -323,12 +323,12 @@ function openCardInspection(cardId, variant, opts = {}) {
 }
 
 const ANIME_ATTR_META = {
-  DARK:  { kanji: '闇', bg: '#6b21a8', pt: 'Trevas', icon: 'assets/icons/attrs/attr_dark.svg' },
-  LIGHT: { kanji: '光', bg: '#ca8a04', pt: 'Luz',    icon: 'assets/icons/attrs/attr_light.svg' },
-  FIRE:  { kanji: '炎', bg: '#dc2626', pt: 'Fogo',   icon: 'assets/icons/attrs/attr_fire.svg' },
-  WATER: { kanji: '水', bg: '#0284c7', pt: 'Água',   icon: 'assets/icons/attrs/attr_water.svg' },
-  EARTH: { kanji: '地', bg: '#92400e', pt: 'Terra',  icon: 'assets/icons/attrs/attr_earth.svg' },
-  WIND:  { kanji: '風', bg: '#16a34a', pt: 'Vento',  icon: 'assets/icons/attrs/attr_wind.svg' }
+  DARK:  { kanji: '闇', bg: '#6b21a8', pt: 'Trevas', icon: 'assets/icons/attrs/attr_dark.svg?v=2' },
+  LIGHT: { kanji: '光', bg: '#ca8a04', pt: 'Luz',    icon: 'assets/icons/attrs/attr_light.svg?v=2' },
+  FIRE:  { kanji: '炎', bg: '#dc2626', pt: 'Fogo',   icon: 'assets/icons/attrs/attr_fire.svg?v=2' },
+  WATER: { kanji: '水', bg: '#0284c7', pt: 'Água',   icon: 'assets/icons/attrs/attr_water.svg?v=2' },
+  EARTH: { kanji: '地', bg: '#92400e', pt: 'Terra',  icon: 'assets/icons/attrs/attr_earth.svg?v=2' },
+  WIND:  { kanji: '風', bg: '#16a34a', pt: 'Vento',  icon: 'assets/icons/attrs/attr_wind.svg?v=2' }
 };
 
 const FM_RACE_META = {
