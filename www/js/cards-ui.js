@@ -332,26 +332,26 @@ const ANIME_ATTR_META = {
 };
 
 const FM_RACE_META = {
-  'Dragon':        { pt: 'Dragão',           icon: 'assets/icons/types/type_dragon.png?v=3' },
-  'Spellcaster':   { pt: 'Mago',             icon: 'assets/icons/types/type_spellcaster.png?v=3' },
-  'Zombie':        { pt: 'Zumbi',            icon: 'assets/icons/types/type_zombie.png?v=3' },
-  'Warrior':       { pt: 'Guerreiro',        icon: 'assets/icons/types/type_warrior.png?v=3' },
-  'Beast-Warrior': { pt: 'Besta-Guerreira',  icon: 'assets/icons/types/type_beast_warrior.png?v=3' },
-  'Beast':         { pt: 'Besta',            icon: 'assets/icons/types/type_beast.png?v=3' },
-  'Winged Beast':  { pt: 'Besta Alada',      icon: 'assets/icons/types/type_winged_beast.png?v=3' },
-  'Fiend':         { pt: 'Demônio',          icon: 'assets/icons/types/type_fiend.png?v=3' },
-  'Fairy':         { pt: 'Fada',             icon: 'assets/icons/types/type_fairy.png?v=3' },
-  'Insect':        { pt: 'Inseto',           icon: 'assets/icons/types/type_insect.png?v=3' },
-  'Dinosaur':      { pt: 'Dinossauro',       icon: 'assets/icons/types/type_dinosaur.png?v=3' },
-  'Reptile':       { pt: 'Réptil',           icon: 'assets/icons/types/type_reptile.png?v=3' },
-  'Fish':          { pt: 'Peixe',            icon: 'assets/icons/types/type_fish.png?v=3' },
-  'Sea Serpent':   { pt: 'Serpente Marinha', icon: 'assets/icons/types/type_sea_serpent.png?v=3' },
-  'Machine':       { pt: 'Máquina',          icon: 'assets/icons/types/type_machine.png?v=3' },
-  'Thunder':       { pt: 'Trovão',           icon: 'assets/icons/types/type_thunder.png?v=3' },
-  'Aqua':          { pt: 'Aqua',             icon: 'assets/icons/types/type_aqua.png?v=3' },
-  'Pyro':          { pt: 'Piro',             icon: 'assets/icons/types/type_pyro.png?v=3' },
-  'Rock':          { pt: 'Rocha',            icon: 'assets/icons/types/type_rock.png?v=3' },
-  'Plant':         { pt: 'Planta',           icon: 'assets/icons/types/type_plant.png?v=3' }
+  'Dragon':        { pt: 'Dragão',           icon: 'assets/icons/types/type_dragon.png?v=4' },
+  'Spellcaster':   { pt: 'Mago',             icon: 'assets/icons/types/type_spellcaster.png?v=4' },
+  'Zombie':        { pt: 'Zumbi',            icon: 'assets/icons/types/type_zombie.png?v=4' },
+  'Warrior':       { pt: 'Guerreiro',        icon: 'assets/icons/types/type_warrior.png?v=4' },
+  'Beast-Warrior': { pt: 'Besta-Guerreira',  icon: 'assets/icons/types/type_beast_warrior.png?v=4' },
+  'Beast':         { pt: 'Besta',            icon: 'assets/icons/types/type_beast.png?v=4' },
+  'Winged Beast':  { pt: 'Besta Alada',      icon: 'assets/icons/types/type_winged_beast.png?v=4' },
+  'Fiend':         { pt: 'Demônio',          icon: 'assets/icons/types/type_fiend.png?v=4' },
+  'Fairy':         { pt: 'Fada',             icon: 'assets/icons/types/type_fairy.png?v=4' },
+  'Insect':        { pt: 'Inseto',           icon: 'assets/icons/types/type_insect.png?v=4' },
+  'Dinosaur':      { pt: 'Dinossauro',       icon: 'assets/icons/types/type_dinosaur.png?v=4' },
+  'Reptile':       { pt: 'Réptil',           icon: 'assets/icons/types/type_reptile.png?v=4' },
+  'Fish':          { pt: 'Peixe',            icon: 'assets/icons/types/type_fish.png?v=4' },
+  'Sea Serpent':   { pt: 'Serpente Marinha', icon: 'assets/icons/types/type_sea_serpent.png?v=4' },
+  'Machine':       { pt: 'Máquina',          icon: 'assets/icons/types/type_machine.png?v=4' },
+  'Thunder':       { pt: 'Trovão',           icon: 'assets/icons/types/type_thunder.png?v=4' },
+  'Aqua':          { pt: 'Aqua',             icon: 'assets/icons/types/type_aqua.png?v=4' },
+  'Pyro':          { pt: 'Piro',             icon: 'assets/icons/types/type_pyro.png?v=4' },
+  'Rock':          { pt: 'Rocha',            icon: 'assets/icons/types/type_rock.png?v=4' },
+  'Plant':         { pt: 'Planta',           icon: 'assets/icons/types/type_plant.png?v=4' }
 };
 
 function getMonsterRaceMeta(race) {
@@ -448,10 +448,10 @@ function buildAnimeCardHtml(card, opts = {}) {
   let starsHtml = '';
   if (isMon) {
     if ((mode === 'hand' || mode === 'battle') && starCount > 8) {
-      starsHtml = `<img src="assets/icons/star.png" alt="★" class="ygo-star-icon" style="width:9px; height:9px;" draggable="false" /><span class="tabular" style="font-size:8px; font-weight:900; color:#160c02; margin-left:2px;">×${starCount}</span>`;
+      starsHtml = `<img src="assets/icons/star.svg" alt="★" class="ygo-star-icon" style="width:9px; height:9px;" draggable="false" /><span class="tabular" style="font-size:8px; font-weight:900; color:#160c02; margin-left:2px;">×${starCount}</span>`;
     } else {
       starsHtml = Array.from({ length: Math.min(starCount, 8) })
-        .map(() => `<img src="assets/icons/star.png" alt="★" class="ygo-star-icon" draggable="false" />`)
+        .map(() => `<img src="assets/icons/star.svg" alt="★" class="ygo-star-icon" draggable="false" />`)
         .join('');
     }
   }
