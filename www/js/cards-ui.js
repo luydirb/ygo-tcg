@@ -323,35 +323,35 @@ function openCardInspection(cardId, variant, opts = {}) {
 }
 
 const ANIME_ATTR_META = {
-  DARK:  { kanji: '闇', bg: '#6b21a8', pt: 'Trevas' },
-  LIGHT: { kanji: '光', bg: '#ca8a04', pt: 'Luz' },
-  FIRE:  { kanji: '炎', bg: '#dc2626', pt: 'Fogo' },
-  WATER: { kanji: '水', bg: '#0284c7', pt: 'Água' },
-  EARTH: { kanji: '地', bg: '#92400e', pt: 'Terra' },
-  WIND:  { kanji: '風', bg: '#16a34a', pt: 'Vento' }
+  DARK:  { kanji: '闇', bg: '#6b21a8', pt: 'Trevas', icon: 'assets/icons/attrs/attr_dark.svg' },
+  LIGHT: { kanji: '光', bg: '#ca8a04', pt: 'Luz',    icon: 'assets/icons/attrs/attr_light.svg' },
+  FIRE:  { kanji: '炎', bg: '#dc2626', pt: 'Fogo',   icon: 'assets/icons/attrs/attr_fire.svg' },
+  WATER: { kanji: '水', bg: '#0284c7', pt: 'Água',   icon: 'assets/icons/attrs/attr_water.svg' },
+  EARTH: { kanji: '地', bg: '#92400e', pt: 'Terra',  icon: 'assets/icons/attrs/attr_earth.svg' },
+  WIND:  { kanji: '風', bg: '#16a34a', pt: 'Vento',  icon: 'assets/icons/attrs/attr_wind.svg' }
 };
 
 const FM_RACE_META = {
-  'Dragon':        { pt: 'Dragão',           icon: 'assets/icons/types/type_dragon.png?v=2' },
-  'Spellcaster':   { pt: 'Mago',             icon: 'assets/icons/types/type_spellcaster.png?v=2' },
-  'Zombie':        { pt: 'Zumbi',            icon: 'assets/icons/types/type_zombie.png?v=2' },
-  'Warrior':       { pt: 'Guerreiro',        icon: 'assets/icons/types/type_warrior.png?v=2' },
-  'Beast-Warrior': { pt: 'Besta-Guerreira',  icon: 'assets/icons/types/type_beast_warrior.png?v=2' },
-  'Beast':         { pt: 'Besta',            icon: 'assets/icons/types/type_beast.png?v=2' },
-  'Winged Beast':  { pt: 'Besta Alada',      icon: 'assets/icons/types/type_winged_beast.png?v=2' },
-  'Fiend':         { pt: 'Demônio',          icon: 'assets/icons/types/type_fiend.png?v=2' },
-  'Fairy':         { pt: 'Fada',             icon: 'assets/icons/types/type_fairy.png?v=2' },
-  'Insect':        { pt: 'Inseto',           icon: 'assets/icons/types/type_insect.png?v=2' },
-  'Dinosaur':      { pt: 'Dinossauro',       icon: 'assets/icons/types/type_dinosaur.png?v=2' },
-  'Reptile':       { pt: 'Réptil',           icon: 'assets/icons/types/type_reptile.png?v=2' },
-  'Fish':          { pt: 'Peixe',            icon: 'assets/icons/types/type_fish.png?v=2' },
-  'Sea Serpent':   { pt: 'Serpente Marinha', icon: 'assets/icons/types/type_sea_serpent.png?v=2' },
-  'Machine':       { pt: 'Máquina',          icon: 'assets/icons/types/type_machine.png?v=2' },
-  'Thunder':       { pt: 'Trovão',           icon: 'assets/icons/types/type_thunder.png?v=2' },
-  'Aqua':          { pt: 'Aqua',             icon: 'assets/icons/types/type_aqua.png?v=2' },
-  'Pyro':          { pt: 'Piro',             icon: 'assets/icons/types/type_pyro.png?v=2' },
-  'Rock':          { pt: 'Rocha',            icon: 'assets/icons/types/type_rock.png?v=2' },
-  'Plant':         { pt: 'Planta',           icon: 'assets/icons/types/type_plant.png?v=2' }
+  'Dragon':        { pt: 'Dragão',           icon: 'assets/icons/types/type_dragon.png?v=3' },
+  'Spellcaster':   { pt: 'Mago',             icon: 'assets/icons/types/type_spellcaster.png?v=3' },
+  'Zombie':        { pt: 'Zumbi',            icon: 'assets/icons/types/type_zombie.png?v=3' },
+  'Warrior':       { pt: 'Guerreiro',        icon: 'assets/icons/types/type_warrior.png?v=3' },
+  'Beast-Warrior': { pt: 'Besta-Guerreira',  icon: 'assets/icons/types/type_beast_warrior.png?v=3' },
+  'Beast':         { pt: 'Besta',            icon: 'assets/icons/types/type_beast.png?v=3' },
+  'Winged Beast':  { pt: 'Besta Alada',      icon: 'assets/icons/types/type_winged_beast.png?v=3' },
+  'Fiend':         { pt: 'Demônio',          icon: 'assets/icons/types/type_fiend.png?v=3' },
+  'Fairy':         { pt: 'Fada',             icon: 'assets/icons/types/type_fairy.png?v=3' },
+  'Insect':        { pt: 'Inseto',           icon: 'assets/icons/types/type_insect.png?v=3' },
+  'Dinosaur':      { pt: 'Dinossauro',       icon: 'assets/icons/types/type_dinosaur.png?v=3' },
+  'Reptile':       { pt: 'Réptil',           icon: 'assets/icons/types/type_reptile.png?v=3' },
+  'Fish':          { pt: 'Peixe',            icon: 'assets/icons/types/type_fish.png?v=3' },
+  'Sea Serpent':   { pt: 'Serpente Marinha', icon: 'assets/icons/types/type_sea_serpent.png?v=3' },
+  'Machine':       { pt: 'Máquina',          icon: 'assets/icons/types/type_machine.png?v=3' },
+  'Thunder':       { pt: 'Trovão',           icon: 'assets/icons/types/type_thunder.png?v=3' },
+  'Aqua':          { pt: 'Aqua',             icon: 'assets/icons/types/type_aqua.png?v=3' },
+  'Pyro':          { pt: 'Piro',             icon: 'assets/icons/types/type_pyro.png?v=3' },
+  'Rock':          { pt: 'Rocha',            icon: 'assets/icons/types/type_rock.png?v=3' },
+  'Plant':         { pt: 'Planta',           icon: 'assets/icons/types/type_plant.png?v=3' }
 };
 
 function getMonsterRaceMeta(race) {
@@ -384,34 +384,73 @@ function buildAnimeCardHtml(card, opts = {}) {
   const modeClass = mode === 'battle' ? 'is-battle' : mode === 'hand' ? 'is-hand' : mode === 'inspect' ? 'is-inspect' : '';
   const defClass = isDef ? 'is-def' : '';
   const effVariant = variant || card._variant || 'normal';
-  const varClass = effVariant !== 'normal' ? `v-${effVariant}` : '';
+  const varClass = effVariant !== 'normal' ? `v-${effVariant} finish-${effVariant}` : '';
   const varBadgeHtml = effVariant === 'gold'
-    ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:7; background:linear-gradient(180deg,#fde047,#b45309); border:1px solid #fef9c3; color:#160c02; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">★GOLD</span>`
+    ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:16; background:linear-gradient(180deg,#fde047,#b45309); border:1px solid #fef9c3; color:#160c02; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">★24K</span>`
     : effVariant === 'foil'
-      ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:7; background:rgba(7,89,133,0.95); border:1px solid #7dd3fc; color:#e0f2fe; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">✦FOIL</span>`
+      ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:16; background:rgba(7,89,133,0.95); border:1px solid #7dd3fc; color:#e0f2fe; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">✦FOIL</span>`
       : effVariant === 'holo'
-        ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:7; background:rgba(134,25,143,0.95); border:1px solid #f0abfc; color:#fae8ff; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">◈HOLO</span>`
+        ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:16; background:rgba(134,25,143,0.95); border:1px solid #f0abfc; color:#fae8ff; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">✧HOLO</span>`
         : '';
+
+  // Exact same special finish layers as Booster Opening & Collection (Holo / Foil / Gold 24K)!
+  let finishOuterLayers = '';
+  let finishInnerLayers = '';
+  let artImgClass = '';
+  if (effVariant === 'holo') {
+    finishInnerLayers = `
+      <div class="holo-surface-sheen"></div>
+      <span class="holo-sparkle" style="top:18%; left:18%; animation-delay:0s;"></span>
+      <span class="holo-sparkle" style="top:38%; right:18%; animation-delay:0.7s;"></span>
+      <span class="holo-sparkle" style="bottom:28%; left:22%; animation-delay:1.4s;"></span>
+    `;
+  } else if (effVariant === 'foil') {
+    finishOuterLayers = `<div class="foil-border-shatter"></div><div class="foil-border-glint"></div>`;
+    finishInnerLayers = `
+      <div class="foil-full-prism"></div>
+      <div class="foil-diagonal-beam"></div>
+      <span class="holo-sparkle" style="top:16%; left:16%; animation-delay:0s;"></span>
+      <span class="holo-sparkle" style="top:34%; right:16%; animation-delay:0.65s;"></span>
+      <span class="holo-sparkle" style="bottom:26%; left:24%; animation-delay:1.3s;"></span>
+    `;
+  } else if (effVariant === 'gold') {
+    finishOuterLayers = `<div class="gold-border-shatter"></div><div class="gold-border-glint"></div>`;
+    finishInnerLayers = `
+      <div class="gold-metal-wash"></div>
+      <div class="gold-inner-frame"></div>
+      <div class="gold-radial-sheen"></div>
+      <span class="gold-sparkle" style="top:14%; left:14%; animation-delay:0s;"></span>
+      <span class="gold-sparkle" style="top:24%; right:15%; animation-delay:0.45s;"></span>
+      <span class="gold-sparkle" style="top:52%; left:18%; animation-delay:0.9s;"></span>
+      <span class="gold-sparkle" style="bottom:24%; right:20%; animation-delay:1.3s;"></span>
+    `;
+    artImgClass = 'gold-art-grade';
+  }
+
   const hasFx = isMon && (
     cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Toon') || cardType.includes('Ritual') ||
     (typeof getDuelMonsterEffect === 'function' && Boolean(getDuelMonsterEffect(card)))
   );
   const isLimited = mode === 'deck' && typeof getCardDeckCopyLimit === 'function' && getCardDeckCopyLimit(card.id) === 1;
 
-  const atkVal = atkOverride !== null ? atkOverride : (Number(card.atk) || 0);
-  const defVal = defOverride !== null ? defOverride : (Number(card.def) || 0);
+  const baseAtk = Number(card.atk) || 0;
+  const baseDef = Number(card.def) || 0;
+  const atkVal = atkOverride !== null ? atkOverride : baseAtk;
+  const defVal = defOverride !== null ? defOverride : baseDef;
+  const atkModCls = atkVal > baseAtk ? 'is-buff' : (atkVal < baseAtk ? 'is-debuff' : '');
+  const defModCls = defVal > baseDef ? 'is-buff' : (defVal < baseDef ? 'is-debuff' : '');
   const starCount = isMon ? Math.max(1, Math.min(12, typeof getCardStarCost === 'function' ? getCardStarCost(card) : (Number(card.level) || 4))) : 0;
   const raceMeta = isMon ? getMonsterRaceMeta(card.race) : null;
   const attrKey = String(card.attribute || 'DARK').toUpperCase();
   const attrMeta = ANIME_ATTR_META[attrKey] || ANIME_ATTR_META.DARK;
 
-  // Render exact official Yu-Gi-Oh! stars up to 8 (or compact star + number if >8 on small hand/battle)
+  // Render exact official Yu-Gi-Oh! stars up to 8 (tighter spacing on 7+ stars)
   let starsHtml = '';
   if (isMon) {
-    if ((mode === 'hand' || mode === 'battle') && starCount > 7) {
+    if ((mode === 'hand' || mode === 'battle') && starCount > 8) {
       starsHtml = `<img src="assets/icons/star.png" alt="★" class="ygo-star-icon" style="width:9px; height:9px;" draggable="false" /><span class="tabular" style="font-size:8px; font-weight:900; color:#160c02; margin-left:2px;">×${starCount}</span>`;
     } else {
-      starsHtml = Array.from({ length: Math.min(starCount, 9) })
+      starsHtml = Array.from({ length: Math.min(starCount, 8) })
         .map(() => `<img src="assets/icons/star.png" alt="★" class="ygo-star-icon" draggable="false" />`)
         .join('');
     }
@@ -421,28 +460,32 @@ function buildAnimeCardHtml(card, opts = {}) {
     ? `
       <div class="ygo-anime-meta">
         <img class="ygo-type-icon" src="${raceMeta.icon}" alt="${raceMeta.pt}" title="${raceMeta.pt}" draggable="false" />
-        <div class="ygo-star-row">${starsHtml}</div>
-        <span class="ygo-attr-orb" style="background:${attrMeta.bg};" title="${attrMeta.pt}">${attrMeta.kanji}</span>
+        <div class="ygo-star-row ${starCount >= 7 ? 'many-stars' : ''}">${starsHtml}</div>
+        <img class="ygo-attr-svg" src="${attrMeta.icon}" alt="${attrMeta.pt}" title="${attrMeta.pt}" draggable="false" />
       </div>
       <div class="ygo-stat-boxes tabular">
-        <div class="ygo-stat-box">${atkVal}</div>
-        <div class="ygo-stat-box">${defVal}</div>
+        <div class="ygo-stat-box ${atkModCls}">${atkVal}</div>
+        <div class="ygo-stat-box ${defModCls}">${defVal}</div>
       </div>
     `
-    : `<div class="ygo-st-badge">${cardType.includes('Trap') ? '❖ ARMAD.' : '✦ MAGIA'}</div>`;
+    : `<div class="ygo-st-badge">${cardType.includes('Trap') ? 'ARMADILHA' : 'MAGIA'}</div>`;
 
   return `
     <div class="ygo-anime-card ${kindClass} ${modeClass} ${defClass} ${varClass} ${extraClass}" ${extraAttrs} style="${extraStyle}">
-      <div class="ygo-anime-art">
-        <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" loading="lazy" draggable="false" />
-        ${dpBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; left:2px; background:rgba(14,23,42,0.92); border:1px solid #38bdf8; color:#7dd3fc; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${dpBadge}</span>` : ''}
-        ${varBadgeHtml}
-        ${countBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; right:2px; background:rgba(10,12,20,0.9); border:1px solid rgba(253,224,71,0.65); color:#fde047; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${countBadge}</span>` : ''}
-        ${isLimited ? `<span title="Carta Limitada (máx. 1 por deck)" style="position:absolute; bottom:2px; left:2px; background:rgba(120,53,15,0.95); border:1px solid #fde047; color:#fef08a; font-size:7.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">①</span>` : ''}
-        ${hasFx ? `<span title="Monstro com Efeito Especial no Duelo" style="position:absolute; bottom:2px; right:2px; background:rgba(88,28,135,0.94); border:1px solid #e879f9; color:#f5d0fe; font-size:7px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">⚡FX</span>` : ''}
-      </div>
-      <div class="ygo-anime-panel">
-        ${panelHtml}
+      ${finishOuterLayers}
+      <div class="ygo-anime-inner">
+        <div class="ygo-anime-art">
+          <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" class="${artImgClass}" loading="lazy" draggable="false" />
+          ${dpBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; left:2px; z-index:16; background:rgba(14,23,42,0.92); border:1px solid #38bdf8; color:#7dd3fc; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${dpBadge}</span>` : ''}
+          ${varBadgeHtml}
+          ${countBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; right:2px; z-index:16; background:rgba(10,12,20,0.9); border:1px solid rgba(253,224,71,0.65); color:#fde047; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${countBadge}</span>` : ''}
+          ${isLimited ? `<span title="Carta Limitada (máx. 1 por deck)" style="position:absolute; bottom:2px; left:2px; z-index:16; background:rgba(120,53,15,0.95); border:1px solid #fde047; color:#fef08a; font-size:7.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">①</span>` : ''}
+          ${hasFx ? `<span title="Monstro com Efeito Especial no Duelo" style="position:absolute; bottom:2px; right:2px; z-index:16; background:rgba(88,28,135,0.94); border:1px solid #e879f9; color:#f5d0fe; font-size:7px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">⚡FX</span>` : ''}
+        </div>
+        <div class="ygo-anime-panel">
+          ${panelHtml}
+        </div>
+        ${finishInnerLayers}
       </div>
     </div>
   `;

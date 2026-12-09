@@ -1468,14 +1468,7 @@ function renderDuelBoard() {
 
     return `
       <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" ${inlineHighlight}>
-        <div class="field-card-box">
-          <div class="field-card-art">
-            <img src="${getCardArtUrl(c.id)}" alt="${escapeHtml(c.name)}" />
-          </div>
-          <div class="field-stat-plaque tabular">
-            ${c.type.includes('Trap') ? 'ARMAD. SET' : 'MAGIA SET'}
-          </div>
-        </div>
+        ${buildAnimeCardHtml(c, { mode: 'battle' })}
       </div>
     `;
   };
@@ -2689,15 +2682,16 @@ function sizeDuelBoardZones() {
   }
   const rect = stage.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  const ratio = 62 / 86;
+  const monRatio = 0.85; // Slightly wider monster slots so rotated DEF cards (Opção 3) stay large & readable
+  const stRatio = 62 / 86;
   const stScale = 0.78;
   const gaps = 6 * 4 + 8; // 4 vertical gaps + clean center divider space
   const maxMonH = (rect.height - gaps) / (2 + 2 * stScale);
   const maxMonW = (rect.width - 14) / 3;
-  const monW = Math.max(54, Math.floor(Math.min(maxMonW, maxMonH * ratio)));
-  const monH = Math.floor(monW / ratio);
-  const stW = Math.floor(monW * stScale);
-  const stH = Math.floor(stW / ratio);
+  const monW = Math.max(58, Math.floor(Math.min(maxMonW, maxMonH * monRatio)));
+  const monH = Math.floor(Math.min(maxMonH, monW / monRatio));
+  const stH = Math.floor(monH * stScale);
+  const stW = Math.floor(stH * stRatio);
 
   stage.style.setProperty('--mon-w', monW + 'px');
   stage.style.setProperty('--mon-h', monH + 'px');

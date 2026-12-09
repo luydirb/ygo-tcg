@@ -206,8 +206,7 @@ function startBoosterOpening(isFree, packCount = 1) {
   const availFree = typeof getFreePacksForSet === 'function' ? getFreePacksForSet(setMeta.code) : Math.max(0, Number(state.freePacksLeft) || 0);
   const freeUsed = Math.min(qty, availFree);
   const paidQty = qty - freeUsed;
-  const unitCost = qty >= 5 ? 450 : 500;
-  const totalCost = paidQty * unitCost;
+  const totalCost = paidQty * 250;
 
   if (isFree && freeUsed <= 0) return;
   if (state.coins < totalCost) return;

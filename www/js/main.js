@@ -37,44 +37,47 @@ function resolveDuelCardFromTarget(target) {
   if (!target) return null;
   if (target.closest('.pos-toggle-btn')) return null;
 
-  // Deck Builder cards (pool & active deck strip)
+  // Deck Builder cards (pool & active deck strip) — preserve exact variant!
   const deckAddEl = target.closest('.deck-add-btn[data-deck-add-id]');
   if (deckAddEl) {
     const cid = Number(deckAddEl.dataset.deckAddId);
-    return cardPool.find(c => c.id === cid) || null;
+    const card = cardPool.find(c => c.id === cid);
+    return card ? { card, variant: deckAddEl.dataset.deckAddVariant || 'normal' } : null;
   }
   const deckRemEl = target.closest('.deck-remove-btn[data-card-id]');
   if (deckRemEl) {
     const cid = Number(deckRemEl.dataset.cardId);
-    return cardPool.find(c => c.id === cid) || null;
+    const card = cardPool.find(c => c.id === cid);
+    return card ? { card, variant: deckRemEl.dataset.cardVariant || 'normal' } : null;
   }
 
   if (!duel) return null;
   const handEl = target.closest('[data-hand-idx]');
   if (handEl) {
     const idx = Number(handEl.dataset.handIdx);
-    return duel.plrHand[idx] || null;
+    const c = duel.plrHand[idx];
+    return c ? { card: c, variant: c._variant || 'normal' } : null;
   }
   const slotEl = target.closest('[data-slot-zone]');
   if (slotEl) {
     const zone = slotEl.dataset.slotZone;
     const idx = Number(slotEl.dataset.slotIdx);
-    if (zone === 'plr-mon' && duel.plrMon[idx]) return duel.plrMon[idx].card;
-    if (zone === 'opp-mon' && duel.oppMon[idx] && !duel.oppMon[idx].facedown) return duel.oppMon[idx].card;
-    if (zone === 'plr-st' && duel.plrST[idx]) return duel.plrST[idx].card;
+    if (zone === 'plr-mon' && duel.plrMon[idx]) return { card: duel.plrMon[idx].card, variant: duel.plrMon[idx].card._variant || 'normal' };
+    if (zone === 'opp-mon' && duel.oppMon[idx] && !duel.oppMon[idx].facedown) return { card: duel.oppMon[idx].card, variant: duel.oppMon[idx].card._variant || 'normal' };
+    if (zone === 'plr-st' && duel.plrST[idx]) return { card: duel.plrST[idx].card, variant: duel.plrST[idx].card._variant || 'normal' };
   }
   return null;
 }
 
 document.addEventListener('pointerdown', (e) => {
-  const card = resolveDuelCardFromTarget(e.target);
-  if (!card) return;
+  const hit = resolveDuelCardFromTarget(e.target);
+  if (!hit || !hit.card) return;
   clearTimeout(duelLongPressTimer);
   duelLongPressStart = { x: e.clientX, y: e.clientY };
   duelLongPressTimer = setTimeout(() => {
     duelLongPressTimer = null;
     suppressNextDuelClick = true;
-    openCardInspection(card.id, 'normal', { style: 'anime' });
+    openCardInspection(hit.card.id, hit.variant || 'normal', { style: 'anime' });
   }, 420);
 });
 
@@ -280,7 +283,8 @@ document.addEventListener('click', (e) => {
     const slotIdx = Number(deckSlotBtn.dataset.deckSlot);
     if (slotIdx >= 0 && slotIdx <= 2) {
       state.activeDeckSlot = slotIdx;
-      ensureDeckSlots();
+      const slot = ensureDeckSlots();
+      if (slot.cards && slot.cards.length >= 15) state.useCustomDeck = true;
       saveState();
       renderDeckBuilder();
     }
@@ -575,6 +579,7 @@ document.addEventListener('click', (e) => {
     }
     if (inDeckTotal < copyLimit && inDeckVar < ownedVar && state.customDeck.length < 30) {
       state.customDeck.push(encodeDeckEntry(cid, variant));
+      state.useCustomDeck = true; // Editou manualmente -> ativa modo Deck Custom automaticamente!
       saveState();
       renderDeckBuilder();
     }
@@ -586,6 +591,7 @@ document.addEventListener('click', (e) => {
     const remIdx = Number(deckRem.dataset.deckRemoveIdx);
     if (remIdx >= 0 && remIdx < state.customDeck.length) {
       state.customDeck.splice(remIdx, 1);
+      state.useCustomDeck = state.customDeck.length > 0;
       saveState();
       renderDeckBuilder();
     }

@@ -423,6 +423,7 @@ body.in-duel #view-arena {
   width: var(--mon-w, 90px);
   height: var(--mon-h, 125px);
   background-image: url('../assets/playmat/zone-monster-clean.png?v=3');
+  background-size: 100% 100%;
   container-type: size;
 }
 #row-opp-st .board-slot,
@@ -430,6 +431,8 @@ body.in-duel #view-arena {
   width: var(--st-w, 70px);
   height: var(--st-h, 97px);
   background-image: url('../assets/playmat/zone-st-clean.png?v=3');
+  background-size: 100% 100%;
+  container-type: size;
 }
 #row-opp-mon .board-slot::before,
 #row-opp-st .board-slot::before {

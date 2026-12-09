@@ -40,7 +40,7 @@ function updateHUD() {
     if (!btn || !sub) return;
     const freeUsed = Math.min(qty, freeLeft);
     const paidQty = qty - freeUsed;
-    const unitCost = qty >= 5 ? 450 : 500;
+    const unitCost = 250;
     const goldCost = paidQty * unitCost;
     const isAllFree = paidQty === 0;
 
