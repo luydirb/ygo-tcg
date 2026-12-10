@@ -7,49 +7,52 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=110" />
+  <link rel="stylesheet" href="css/base.css?v=111" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=110" />
+  <link rel="stylesheet" href="css/arena.css?v=111" />
 </head>
 <body>
   <div id="app-shell">
-    <!-- ==================== TOP HUD ==================== -->
+    <!-- FULL-SCREEN YU-GI-OH! GOLDEN EGYPTIAN FRAME OVERLAY (hidden in duel) -->
+    <img class="palace-frame-overlay" src="assets/bg/palace-frame.png" alt="" aria-hidden="true" draggable="false" />
+
+    <!-- ==================== FLOATING INTEGRATED HUD (INSIDE GOLDEN FRAME, NO BLOCKY HEADER) ==================== -->
     <header id="top-hud">
-      <div id="hud-profile-trigger" data-menu-modal="modal-auth" title="Abrir Conta e Perfil" style="display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 auto; cursor:pointer;">
-        <!-- Profile Avatar (or Millennium Puzzle Coin when Guest) -->
-        <img id="hud-profile-avatar" src="assets/icons/logo.png" alt="Perfil" class="ygo-logo-icon" draggable="false" />
-        <div id="hud-user-tag" class="font-ygo-brand" style="min-width:0; font-size:12.5px; font-weight:900; color:var(--gold-bright); letter-spacing:0.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 6px rgba(250,204,21,0.35);">
+      <button type="button" id="btn-palace-back" class="palace-back-pill" title="Voltar ao Palácio do Faraó" style="display:none;">
+        <span style="font-family:'Exo 2',sans-serif; font-size:13px; line-height:1; margin-right:2px;">‹</span>PALÁCIO
+      </button>
+
+      <div id="hud-profile-trigger" data-menu-modal="modal-auth" title="Abrir Conta e Perfil" class="palace-user-pill">
+        <img id="hud-profile-avatar" src="assets/playmat/millennium-eye-center.png" alt="Perfil" class="ygo-logo-icon" draggable="false" />
+        <div id="hud-user-tag" class="font-ygo-brand" style="min-width:0; font-size:11px; font-weight:900; color:var(--gold-bright); letter-spacing:0.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
           Visitante
         </div>
       </div>
 
       <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-        <!-- Energy Balance (Master Duel Gem) -->
+        <!-- Energy Balance (Egyptian Scarab Lightning) -->
         <div class="hud-pill tabular" title="Energia para Duelos (recarrega +1 a cada 5 min)">
-          <img src="assets/icons/energy.png" alt="Energia" class="ygo-hud-pill-icon" draggable="false" />
-          <span id="hud-energy" style="font-size:11.5px; font-weight:800; color:#7dd3fc;">10/10</span>
-          <span id="hud-energy-timer" style="font-size:9px; font-weight:700; color:var(--text-muted); display:none;">05:00</span>
+          <img src="assets/icons/energy.png?v=2" alt="Energia" class="ygo-hud-pill-icon" draggable="false" />
+          <span id="hud-energy" style="font-size:11px; font-weight:900; color:#7dd3fc;">10/10</span>
+          <span id="hud-energy-timer" style="font-size:8.5px; font-weight:700; color:var(--text-muted); display:none;">05:00</span>
         </div>
 
-        <!-- Gold Balance (Duel Links KC Gold) -->
+        <!-- Gold Balance (Millennium Eye Gold Coins) -->
         <div class="hud-pill tabular" title="Ouro">
-          <img src="assets/icons/gold.png" alt="Ouro" class="ygo-hud-pill-icon" style="width:18px;" draggable="false" />
-          <span id="hud-coins" style="font-size:12px; font-weight:800; color:var(--gold-bright);">1000</span>
+          <img src="assets/icons/gold.png?v=2" alt="Ouro" class="ygo-hud-pill-icon" style="width:17px;" draggable="false" />
+          <span id="hud-coins" style="font-size:11px; font-weight:900; color:var(--gold-bright);">1000</span>
         </div>
 
-        <!-- Quick Top Icons: Deck Builder & Trophies (Official Master Duel Assets) -->
-        <button type="button" id="btn-top-deck" class="hud-icon-btn" data-nav="deck" title="Construtor de Decks (3 Slots)">
-          <img src="assets/icons/deck.png" alt="Decks" class="ygo-hud-btn-icon" draggable="false" />
-        </button>
-        <button type="button" id="btn-top-trophies" class="hud-icon-btn" data-nav="trophies" title="Troféus e Conquistas">
+        <!-- Hidden legacy quick buttons kept for zero-break compatibility -->
+        <button type="button" id="btn-top-deck" class="hud-icon-btn" data-nav="deck" style="display:none;"></button>
+        <button type="button" id="btn-top-trophies" class="hud-icon-btn" data-nav="trophies" style="display:none;">
           <span id="nav-trophies-badge" class="nav-reward-badge" style="display:none;">!</span>
-          <img src="assets/icons/trophy.png" alt="Troféus" class="ygo-hud-btn-icon" draggable="false" />
         </button>
 
-        <!-- Dropdown Menu Trigger -->
+        <!-- Compact Dropdown Menu Trigger -->
         <button type="button" id="btn-top-menu" class="hud-icon-btn" title="Menu">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
             <path d="M4 6.5H20M4 12H20M4 17.5H20" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
@@ -75,10 +78,66 @@
       </div>
     </header>
 
+    <!-- CONTEXTUAL ROOM SUB-NAVIGATION (SHOWN INSIDE SANTUÁRIO / BAZAR / SALA DO TRONO) -->
+    <div id="room-subnav" class="room-subnav" style="display:none;"></div>
+
     <!-- ==================== MAIN SCREENS ==================== -->
     <main id="main-views">
+      <!-- 0. PALÁCIO DO FARAÓ (HUB INICIAL DE 4 SALAS ESTILO FORBIDDEN MEMORIES) -->
+      <section id="view-hub" class="screen-view active">
+        <div class="hub-crest">
+          <div class="hub-title font-cinzel">PALÁCIO DO FARAÓ</div>
+          <div class="hub-sub">MEMÓRIAS PROIBIDAS</div>
+        </div>
+
+        <div class="hub-portals">
+          <button type="button" class="hub-portal-btn" data-open-room="arena">
+            <span id="hub-badge-arena" class="hub-portal-badge red" style="display:none;">⚔️ CHEFE 1/16</span>
+            <div class="hub-portal-ico"><img src="assets/bosses/boss_4.png" alt="Arena" draggable="false" /></div>
+            <div class="hub-portal-txt">
+              <div class="hub-portal-name font-cinzel">ARENA DE DUELOS</div>
+              <div class="hub-portal-desc">Campanha • Ranqueada • Desafios • PvP</div>
+            </div>
+            <span class="hub-portal-arrow">›</span>
+          </button>
+
+          <button type="button" class="hub-portal-btn" data-open-room="shrine">
+            <span id="hub-badge-shrine" class="hub-portal-badge" style="display:none;">🎁 6 GRÁTIS</span>
+            <div class="hub-portal-ico"><img src="assets/packs/FM1.jpg" alt="Santuário" draggable="false" /></div>
+            <div class="hub-portal-txt">
+              <div class="hub-portal-name font-cinzel">SANTUÁRIO</div>
+              <div class="hub-portal-desc">Boosters Vol. 1 &amp; 2 • Laboratório de Fusão</div>
+            </div>
+            <span class="hub-portal-arrow">›</span>
+          </button>
+
+          <button type="button" class="hub-portal-btn" data-open-room="bazar">
+            <div class="hub-portal-ico"><img src="assets/icons/deck.png" alt="Bazar" style="object-fit:contain; padding:5px;" draggable="false" /></div>
+            <div class="hub-portal-txt">
+              <div class="hub-portal-name font-cinzel">BAZAR DE CARTAS</div>
+              <div class="hub-portal-desc">Loja &amp; Troca • Quiz • Construtor de Decks</div>
+            </div>
+            <span class="hub-portal-arrow">›</span>
+          </button>
+
+          <button type="button" class="hub-portal-btn" data-open-room="throne">
+            <span id="hub-badge-throne" class="hub-portal-badge gold" style="display:none;">🏆 PRONTOS</span>
+            <div class="hub-portal-ico"><img src="assets/playmat/millennium-eye-center.png" alt="Sala do Trono" draggable="false" /></div>
+            <div class="hub-portal-txt">
+              <div class="hub-portal-name font-cinzel">SALA DO TRONO</div>
+              <div class="hub-portal-desc">Perfil • Coleção • Troféus &amp; Prestígio</div>
+            </div>
+            <span class="hub-portal-arrow">›</span>
+          </button>
+        </div>
+
+        <div id="hub-bottom-whisper" class="hub-whisper">
+          Escolha uma das 4 salas do Palácio do Faraó
+        </div>
+      </section>
+
       <!-- 1. TEMPLO / BOOSTERS (FREE-FLOATING REAL PACK OVER DYNAMIC TEMPLE SANCTUARY) -->
-      <section id="view-temple" class="screen-view active" style="padding:0; gap:0; overflow:hidden; justify-content:space-between;">
+      <section id="view-temple" class="screen-view" style="padding:0; gap:0; overflow:hidden; justify-content:space-between;">
         <!-- Dynamic Per-Collection Atmospheric Backdrop -->
         <div class="temple-dynamic-bg">
           <div id="temple-dynamic-art" class="temple-dynamic-art"></div>
@@ -1070,20 +1129,20 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/data.js?v=110"></script>
-  <script src="js/state.js?v=110"></script>
-  <script src="js/telemetry.js?v=110"></script>
-  <script src="js/supabase-client.js?v=110"></script>
-  <script src="js/api.js?v=110"></script>
-  <script src="js/cards-ui.js?v=110"></script>
-  <script src="js/pack-opening.js?v=110"></script>
-  <script src="js/views.js?v=110"></script>
-  <script src="js/duel-vfx.js?v=110"></script>
-  <script src="js/card-effects.js?v=110"></script>
-  <script src="js/monster-effects.js?v=110"></script>
-  <script src="js/duel.js?v=110"></script>
-  <script src="js/pvp.js?v=110"></script>
-  <script src="js/trade.js?v=110"></script>
-  <script src="js/main.js?v=110"></script>
+  <script src="js/data.js?v=111"></script>
+  <script src="js/state.js?v=111"></script>
+  <script src="js/telemetry.js?v=111"></script>
+  <script src="js/supabase-client.js?v=111"></script>
+  <script src="js/api.js?v=111"></script>
+  <script src="js/cards-ui.js?v=111"></script>
+  <script src="js/pack-opening.js?v=111"></script>
+  <script src="js/views.js?v=111"></script>
+  <script src="js/duel-vfx.js?v=111"></script>
+  <script src="js/card-effects.js?v=111"></script>
+  <script src="js/monster-effects.js?v=111"></script>
+  <script src="js/duel.js?v=111"></script>
+  <script src="js/pvp.js?v=111"></script>
+  <script src="js/trade.js?v=111"></script>
+  <script src="js/main.js?v=111"></script>
 </body>
 </html>

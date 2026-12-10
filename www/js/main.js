@@ -142,6 +142,25 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const roomBtn = e.target.closest('[data-open-room]');
+  if (roomBtn) {
+    openPalaceRoom(roomBtn.dataset.openRoom);
+    return;
+  }
+
+  if (e.target.closest('#btn-palace-back')) {
+    switchMainScreen('hub');
+    return;
+  }
+
+  const roomSubBtn = e.target.closest('[data-room-sub]');
+  if (roomSubBtn) {
+    const subKey = roomSubBtn.dataset.roomSub;
+    const roomKey = subKey.split(':')[0];
+    openPalaceRoom(roomKey, subKey);
+    return;
+  }
+
   const navBtn = e.target.closest('[data-nav]');
   if (navBtn) {
     switchMainScreen(navBtn.dataset.nav);

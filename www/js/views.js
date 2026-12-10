@@ -74,20 +74,172 @@ function updateHUD() {
   document.getElementById('dup-total-badge').textContent = dupCount;
 
   updateTrophiesNotifications();
+  renderPalaceHub();
 }
 
-let currentMainScreen = 'temple';
-let previousMainScreen = 'temple';
+let currentMainScreen = 'hub';
+let previousMainScreen = 'hub';
+let activePalaceRoom = null;
+
+const PALACE_ROOM_SUBTABS = {
+  shrine: [
+    { key: 'shrine:temple', label: '🏛️ BOOSTERS' },
+    { key: 'shrine:fusion', label: '⚗️ FUSÃO' }
+  ],
+  bazar: [
+    { key: 'bazar:shop', label: '🛒 LOJA & TROCA' },
+    { key: 'bazar:quiz', label: '🧠 QUIZ' },
+    { key: 'bazar:deck', label: '🃏 DECKS' }
+  ],
+  throne: [
+    { key: 'throne:collection', label: '📖 COLEÇÃO' },
+    { key: 'throne:trophies',   label: '🏆 TROFÉUS' },
+    { key: 'throne:profile',    label: '👤 PERFIL' }
+  ]
+};
+
+function renderPalaceHub() {
+  const arenaBadge = document.getElementById('hub-badge-arena');
+  const shrineBadge = document.getElementById('hub-badge-shrine');
+  const throneBadge = document.getElementById('hub-badge-throne');
+  const whisperEl = document.getElementById('hub-bottom-whisper');
+
+  const bossNum = Math.min(CAMPAIGN_BOSSES.length, (Number(state.campaignUnlocked) || 0) + 1);
+  if (arenaBadge) {
+    arenaBadge.style.display = 'inline-block';
+    arenaBadge.textContent = state.campaignClearedFinal
+      ? `👑 CAMPEÃO ${CAMPAIGN_BOSSES.length}/${CAMPAIGN_BOSSES.length}`
+      : `⚔️ CHEFE ${bossNum}/${CAMPAIGN_BOSSES.length}`;
+  }
+
+  let totalFree = 0;
+  if (typeof getFreePacksForSet === 'function' && typeof SETS_META !== 'undefined') {
+    SETS_META.forEach(s => { totalFree += getFreePacksForSet(s.code); });
+  } else {
+    totalFree = Math.max(0, Number(state.freePacksLeft) || 0);
+  }
+  if (shrineBadge) {
+    if (totalFree > 0) {
+      shrineBadge.style.display = 'inline-block';
+      shrineBadge.textContent = `🎁 ${totalFree} GRÁTIS`;
+    } else {
+      shrineBadge.style.display = 'none';
+    }
+  }
+
+  const achievements = typeof getAchievementsEvaluation === 'function' ? getAchievementsEvaluation() : [];
+  const claimableGoals = achievements.filter(a => a.completed && !a.claimed).length;
+  const sealableDecks = typeof CHARACTER_DECKS !== 'undefined' && typeof isCharacterDeckReady === 'function'
+    ? CHARACTER_DECKS.filter(d => isCharacterDeckReady(d)).length
+    : 0;
+  const throneReady = claimableGoals + sealableDecks;
+  if (throneBadge) {
+    if (throneReady > 0) {
+      throneBadge.style.display = 'inline-block';
+      throneBadge.textContent = `🏆 ${throneReady} PRONTO${throneReady > 1 ? 'S' : ''}`;
+    } else {
+      throneBadge.style.display = 'none';
+    }
+  }
+
+  if (whisperEl) {
+    if (totalFree > 0) {
+      whisperEl.innerHTML = `<strong>${totalFree} booster${totalFree > 1 ? 's' : ''} grátis</strong> aguardando hoje no Santuário`;
+    } else if (throneReady > 0) {
+      whisperEl.innerHTML = `<strong>${throneReady} recompensa${throneReady > 1 ? 's' : ''}</strong> pronta${throneReady > 1 ? 's' : ''} na Sala do Trono`;
+    } else {
+      const nextBoss = CAMPAIGN_BOSSES[Math.min(CAMPAIGN_BOSSES.length - 1, Number(state.campaignUnlocked) || 0)];
+      whisperEl.innerHTML = nextBoss
+        ? `Próximo duelo: <strong>${escapeHtml(nextBoss.name)}</strong> na Arena de Duelos`
+        : 'Escolha uma das 4 salas do Palácio do Faraó';
+    }
+  }
+}
+
+function renderRoomSubnav(roomKey, activeSubKey) {
+  const bar = document.getElementById('room-subnav');
+  if (!bar) return;
+  const tabs = PALACE_ROOM_SUBTABS[roomKey];
+  if (!tabs || !tabs.length) {
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    return;
+  }
+  bar.style.display = 'grid';
+  bar.innerHTML = tabs.map(t => `
+    <button type="button" class="room-subtab ${t.key === activeSubKey ? 'active' : ''}" data-room-sub="${t.key}">
+      ${t.label}
+    </button>
+  `).join('');
+}
+
+function openPalaceRoom(roomKey, subKey = null) {
+  activePalaceRoom = roomKey;
+  if (roomKey === 'arena') {
+    activeArenaTab = 'campaign';
+    renderRoomSubnav(null, null);
+    switchMainScreen('arena');
+    return;
+  }
+  if (roomKey === 'shrine') {
+    const sub = subKey || 'shrine:temple';
+    renderRoomSubnav('shrine', sub);
+    if (sub === 'shrine:fusion') {
+      activeShopTab = 'fusion';
+      switchMainScreen('shop');
+    } else {
+      switchMainScreen('temple');
+    }
+    return;
+  }
+  if (roomKey === 'bazar') {
+    const sub = subKey || 'bazar:shop';
+    renderRoomSubnav('bazar', sub);
+    if (sub === 'bazar:quiz') {
+      activeArenaTab = 'quiz';
+      switchMainScreen('arena');
+    } else if (sub === 'bazar:deck') {
+      switchMainScreen('deck');
+    } else {
+      if (activeShopTab === 'fusion') activeShopTab = 'buy';
+      switchMainScreen('shop');
+    }
+    return;
+  }
+  if (roomKey === 'throne') {
+    const sub = subKey || 'throne:collection';
+    if (sub === 'throne:profile') {
+      if (typeof renderAuthModal === 'function') renderAuthModal();
+      const authModal = document.getElementById('modal-auth');
+      if (authModal) authModal.classList.add('open');
+      return;
+    }
+    renderRoomSubnav('throne', sub);
+    if (sub === 'throne:trophies') {
+      switchMainScreen('trophies');
+    } else {
+      switchMainScreen('collection');
+    }
+    return;
+  }
+  activePalaceRoom = null;
+  renderRoomSubnav(null, null);
+  switchMainScreen('hub');
+}
 
 function switchMainScreen(screenKey) {
-  let targetScreen = screenKey;
-  if ((targetScreen === 'deck' || targetScreen === 'trophies') && targetScreen === currentMainScreen) {
-    targetScreen = (previousMainScreen && previousMainScreen !== targetScreen) ? previousMainScreen : 'temple';
+  let targetScreen = screenKey || 'hub';
+  if (targetScreen === 'hub') {
+    activePalaceRoom = null;
+    renderRoomSubnav(null, null);
   }
-  if (targetScreen !== 'deck' && targetScreen !== 'trophies') {
-    previousMainScreen = targetScreen;
-  }
+  previousMainScreen = currentMainScreen;
   currentMainScreen = targetScreen;
+
+  const backBtn = document.getElementById('btn-palace-back');
+  const profPill = document.getElementById('hud-profile-trigger');
+  if (backBtn) backBtn.style.display = targetScreen === 'hub' ? 'none' : 'inline-flex';
+  if (profPill) profPill.style.display = targetScreen === 'hub' ? 'flex' : 'none';
 
   document.querySelectorAll('.nav-tab, .hud-icon-btn[data-nav]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.nav === targetScreen);
@@ -96,6 +248,8 @@ function switchMainScreen(screenKey) {
     sec.classList.toggle('active', sec.id === `view-${targetScreen}`);
   });
 
+  if (targetScreen === 'hub') renderPalaceHub();
+  if (targetScreen === 'temple') renderTemple();
   if (targetScreen === 'collection') renderCollection();
   if (targetScreen === 'shop') renderShop();
   if (targetScreen !== 'arena') {
