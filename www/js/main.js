@@ -993,6 +993,7 @@ document.getElementById('btn-reset-save').addEventListener('click', () => {
     confirm: true,
     onConfirm: () => {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      if (typeof logUserEvent === 'function') logUserEvent('progress_reset', { preservedLogs: true });
       state = createDefaultState();
       duel = null;
       fusionSelection = {};
@@ -1113,6 +1114,7 @@ document.getElementById('btn-debug-reset-progress').addEventListener('click', ()
     confirm: true,
     onConfirm: () => {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      if (typeof logUserEvent === 'function') logUserEvent('progress_reset', { preservedLogs: true });
       state = createDefaultState();
       duel = null;
       fusionSelection = {};

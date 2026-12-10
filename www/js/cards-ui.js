@@ -385,13 +385,8 @@ function buildAnimeCardHtml(card, opts = {}) {
   const defClass = isDef ? 'is-def' : '';
   const effVariant = variant || card._variant || 'normal';
   const varClass = effVariant !== 'normal' ? `v-${effVariant} finish-${effVariant}` : '';
-  const varBadgeHtml = effVariant === 'gold'
-    ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:16; background:linear-gradient(180deg,#fde047,#b45309); border:1px solid #fef9c3; color:#160c02; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">★24K</span>`
-    : effVariant === 'foil'
-      ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:16; background:rgba(7,89,133,0.95); border:1px solid #7dd3fc; color:#e0f2fe; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">✦FOIL</span>`
-      : effVariant === 'holo'
-        ? `<span style="position:absolute; top:${dpBadge !== null ? '16px' : '2px'}; left:2px; z-index:16; background:rgba(134,25,143,0.95); border:1px solid #f0abfc; color:#fae8ff; font-size:6.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">✧HOLO</span>`
-        : '';
+  // Sem tag escrita "★24K/✦FOIL/✧HOLO" — o brilho e a borda especial já identificam a edição!
+  const varBadgeHtml = '';
 
   // Exact same special finish layers as Booster Opening & Collection (Holo / Foil / Gold 24K)!
   let finishOuterLayers = '';
@@ -468,7 +463,7 @@ function buildAnimeCardHtml(card, opts = {}) {
         <div class="ygo-stat-box ${defModCls}">${defVal}</div>
       </div>
     `
-    : `<div class="ygo-st-badge">${cardType.includes('Trap') ? 'ARMADILHA' : 'MAGIA'}</div>`;
+    : (mode === 'battle' ? '' : `<div class="ygo-st-badge">${cardType.includes('Trap') ? 'ARMADILHA' : 'MAGIA'}</div>`);
 
   return `
     <div class="ygo-anime-card ${kindClass} ${modeClass} ${defClass} ${varClass} ${extraClass}" ${extraAttrs} style="${extraStyle}">

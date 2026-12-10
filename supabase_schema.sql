@@ -56,3 +56,22 @@ create policy "Usuario atualiza proprio save"
   on public.player_saves for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+
+-- ==================== USER TELEMETRY & BATTLE BUG LOGS ====================
+create table if not exists public.user_logs (
+  id bigint generated always as identity primary key,
+  device_id text not null,
+  user_tag text default 'Visitante',
+  event_type text not null,
+  payload jsonb default '{}'::jsonb,
+  created_at timestamptz default now()
+);
+
+alter table public.user_logs enable row level security;
+
+drop policy if exists "Allow insert user_logs" on public.user_logs;
+create policy "Allow insert user_logs"
+  on public.user_logs for insert
+  to anon, authenticated
+  with check (true);

@@ -616,6 +616,8 @@ function startDuel(mode, targetObj = null) {
     oppStars: initStars,
     normalSummonUsed: false,
     oppNormalSummonUsed: false,
+    attackedThisTurn: false,
+    battleLockedThisTurn: false,
     spellTrapUsed: false,
     oppSpellTrapUsed: false,
     selectedHandIdx: null,
@@ -641,6 +643,15 @@ function startDuel(mode, targetObj = null) {
     plrGY: [],
     oppGY: []
   };
+
+  if (typeof logUserEvent === 'function') {
+    logUserEvent('duel_start', {
+      mode,
+      opp: bossObj ? bossObj.name : (challengeObj ? challengeObj.name : `Ranked ${RANKED_TIERS[state.rankedTierIdx]}`),
+      bossId: bossObj ? bossObj.id : null,
+      deckPower: typeof getDeckPower === 'function' ? getDeckPower([...plrDeck, ...duel.plrHand]) : 0
+    });
+  }
 
   document.getElementById('duel-opp-name').textContent = challengeObj
     ? challengeObj.name.toUpperCase()
@@ -793,7 +804,7 @@ function triggerBlackPendantBurn(monSlot, ownerSide) {
 function getEligibleEquipIndices(monArr, rule) {
   const out = [];
   monArr.forEach((m, idx) => {
-    if (!m || !m.card) return;
+    if (!m || !m.card || m.facedown) return;
     if (rule.target !== 'foe' && (m.equipCount || 0) >= MAX_EQUIPS_PER_MONSTER) return;
     const race = String(m.card.race || '');
     const attr = String(m.card.attribute || '').toUpperCase();
@@ -1037,8 +1048,11 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     if (isDarkHole && duel.activeFieldCard) {
       duel.activeFieldCard = null;
     }
+    if (isDarkHole) {
+      duel.battleLockedThisTurn = true;
+    }
     return isDarkHole
-      ? `${card.name}: Todo o campo (monstros, magias, armadilhas e terreno) foi destruído!`
+      ? `${card.name}: Todo o campo foi destruído! (Fase de Batalha bloqueada neste turno)`
       : `${card.name}: Todos os monstros destruídos!`;
   }
   if (hasCardName(card, 'Raigeki')) {
@@ -1046,7 +1060,8 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     for (let i = 0; i < 3; i++) {
       if (foeMon[i]) { const dead = foeMon[i]; foeGY.push(dead.card); foeMon[i] = null; triggerBlackPendantBurn(dead, foeSide); }
     }
-    return `${card.name}: Campo rival destruído!`;
+    duel.battleLockedThisTurn = true;
+    return `${card.name}: Campo rival destruído! (Fase de Batalha bloqueada neste turno)`;
   }
   if (hasCardName(card, 'Fissure')) {
     let lowIdx = -1;
@@ -1430,12 +1445,7 @@ function renderDuelBoard() {
     if (isOppST) {
       return `
         <div class="board-slot">
-          <div class="field-card-box">
-            <div class="field-card-art">
-              <div style="width:100%; height:100%; background:linear-gradient(135deg, #291806, #0e172a); border:1px solid var(--gold-antique); display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--gold-mid);">👁️</div>
-            </div>
-            <div class="field-stat-plaque tabular">SET</div>
-          </div>
+          <div class="ygo-st-back" title="Carta Mágica/Armadilha baixada"></div>
         </div>
       `;
     }
@@ -1450,17 +1460,25 @@ function renderDuelBoard() {
         `;
       }
       const isPlrFacedown = isPlrMon && Boolean(slotObj.facedown);
+      if (isPlrFacedown) {
+        return `
+          <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" style="overflow:visible; ${extraStyle}">
+            ${canChangePos ? `<button type="button" class="pos-toggle-btn" data-toggle-pos-idx="${idx}" title="Virar p/ Cima em ATK (Flip)">↻</button>` : ''}
+            ${(slotObj.bindTurns || 0) > 0 ? `<span title="Aprisionado (${slotObj.bindTurns} turno(s))" style="position:absolute; top:2px; left:2px; z-index:20; background:rgba(88,28,135,0.92); border:1px solid #e879f9; color:#fde047; font-size:9px; font-weight:900; padding:0 3px; border-radius:3px; pointer-events:none;">⛓️${slotObj.bindTurns}</span>` : ''}
+            <div class="ygo-facedown-back is-plr-set" title="Baixado virado para baixo: ${escapeHtml(c.name)} (segure para ver)"></div>
+            <span title="${escapeHtml(c.name)} (segure para inspecionar)" style="position:absolute; bottom:2px; left:50%; transform:translateX(-50%); z-index:12; background:rgba(15,23,42,0.9); border:1px solid #60a5fa; color:#bfdbfe; font-size:6.5px; font-weight:900; padding:0 4px; border-radius:3px; white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis; pointer-events:none;">👁️ ${escapeHtml(c.name)}</span>
+          </div>
+        `;
+      }
       return `
         <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" style="overflow:visible; ${extraStyle}">
-          ${canChangePos ? `<button type="button" class="pos-toggle-btn" data-toggle-pos-idx="${idx}" title="${isPlrFacedown ? 'Virar p/ Cima em ATK (Flip)' : 'Mudar posição ATK/DEF'}">${isPlrFacedown ? '↻' : '⇄'}</button>` : ''}
-          ${isPlrFacedown ? `<span title="Baixado virado para baixo (o rival não vê esta carta)" style="position:absolute; bottom:2px; left:2px; z-index:20; background:rgba(15,23,42,0.92); border:1px solid #60a5fa; color:#93c5fd; font-size:7.5px; font-weight:900; padding:0 3px; border-radius:3px; pointer-events:none;">🔽 SET</span>` : ''}
+          ${canChangePos ? `<button type="button" class="pos-toggle-btn" data-toggle-pos-idx="${idx}" title="Mudar posição ATK/DEF">⇄</button>` : ''}
           ${(slotObj.bindTurns || 0) > 0 ? `<span title="Aprisionado: não pode atacar nem mudar posição (${slotObj.bindTurns} turno(s))" style="position:absolute; top:2px; left:2px; z-index:20; background:rgba(88,28,135,0.92); border:1px solid #e879f9; color:#fde047; font-size:9px; font-weight:900; padding:0 3px; border-radius:3px; pointer-events:none;">⛓️${slotObj.bindTurns}</span>` : ''}
           ${buildAnimeCardHtml(c, {
             mode: 'battle',
             atkOverride: totalAtk,
             defOverride: totalDef,
-            isDef: slotObj.pos === 'DEF',
-            extraClass: isPlrFacedown ? 'is-facedown-plr' : ''
+            isDef: slotObj.pos === 'DEF'
           })}
         </div>
       `;
@@ -1497,7 +1515,7 @@ function renderDuelBoard() {
     const isSpecOnly = isMon && isSpecialOnlyMonster(c);
     const tribNeed = isMon ? getRequiredTributes(c) : 0;
     const playable = isMon
-      ? (!isSpecOnly && !duel.normalSummonUsed && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot))
+      ? (!isSpecOnly && !duel.normalSummonUsed && !duel.attackedThisTurn && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot))
       : !duel.spellTrapUsed;
     return `
       <div class="hand-card-item ${duel.selectedHandIdx === idx ? 'selected' : ''}" data-hand-idx="${idx}" style="opacity:${playable ? '1' : '0.52'};">
@@ -1511,7 +1529,7 @@ function renderDuelBoard() {
   const selSpecOnly = selIsMon && isSpecialOnlyMonster(selCard);
   const selTrib = selIsMon ? getRequiredTributes(selCard) : 0;
   const canSummonSel = selIsMon
-    ? (!selSpecOnly && !duel.normalSummonUsed && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot))
+    ? (!selSpecOnly && !duel.normalSummonUsed && !duel.attackedThisTurn && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot))
     : !duel.spellTrapUsed;
   const canAct = duel.isPlayerTurn && selCard !== null && canSummonSel;
   const btnPrimary = document.getElementById('btn-duel-summon-atk');
@@ -1537,15 +1555,18 @@ function renderDuelBoard() {
     btnPrimary.textContent = 'INVOCAR ATK';
     btnSecondary.textContent = 'DEF';
   } else if (selIsMon) {
-    if (duel.normalSummonUsed) {
+    if (duel.attackedThisTurn) {
+      btnPrimary.textContent = 'PÓS-ATAQUE';
+      btnSecondary.textContent = 'TRAVADO';
+    } else if (duel.normalSummonUsed) {
       btnPrimary.textContent = 'JÁ INVOCOU';
       btnSecondary.textContent = '1/TURNO';
     } else if (selTrib === 0) {
       btnPrimary.textContent = 'INVOCAR ATK';
-      btnSecondary.textContent = 'BAIXAR DEF';
+      btnSecondary.textContent = 'SET DEF';
     } else {
       btnPrimary.textContent = `ATK (${selTrib} TRIB)`;
-      btnSecondary.textContent = `DEF (${selTrib} TRIB)`;
+      btnSecondary.textContent = `SET DEF (${selTrib})`;
     }
   } else if (duel.spellTrapUsed) {
     btnPrimary.textContent = '1 M/A/TURNO';
@@ -1572,6 +1593,10 @@ function renderDuelBoard() {
 }
 
 function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
+  if (duel.attackedThisTurn) {
+    setDuelLog('Você já atacou neste turno — não é mais possível invocar ou tributar monstros!');
+    return;
+  }
   if (duel.normalSummonUsed) {
     setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
     return;
@@ -1734,6 +1759,10 @@ async function playerPlaySelectedCard(actionMode) {
   }
 
   // Opção 2: Tributo Compacto (1 por turno; ★1-4 = 0 tributos; ★5+ = 1 tributo no campo)
+  if (duel.attackedThisTurn) {
+    setDuelLog('Você já entrou na Fase de Batalha neste turno — não pode mais invocar monstros!');
+    return;
+  }
   if (duel.normalSummonUsed) {
     setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
     return;
@@ -1782,12 +1811,17 @@ function playerDiscardSelectedCard() {
 
 async function executePlayerAttack(attackerIdx, targetIdx) {
   if (!duel || duel.busy) return;
+  if (duel.battleLockedThisTurn) {
+    setDuelLog('⚠️ Fase de Batalha bloqueada neste turno (efeito de limpeza de campo)!');
+    return;
+  }
   if ((duel.plrAttackLockTurns || 0) > 0) {
     setDuelLog(`Seus ataques estão bloqueados por efeito (${duel.plrAttackLockTurns} turno(s))!`);
     return;
   }
   const atkSlot = duel.plrMon[attackerIdx];
   if (!atkSlot || atkSlot.pos !== 'ATK' || atkSlot.attacked) return;
+  duel.attackedThisTurn = true;
   if ((atkSlot.bindTurns || 0) > 0) {
     setDuelLog(`⛓️ ${atkSlot.card.name} está aprisionado e não pode atacar (${atkSlot.bindTurns} turno(s))!`);
     return;
@@ -1968,7 +2002,7 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
   }
 
   duel.busy = false;
-  duelFxImpact(fxTargetRow, fxTargetIdx, fxDmgText, fxDestroyed, fxDirect);
+  // Sem dano flutuante duplicado na zona vazia — o Clash Overlay já exibiu o dano da batalha!
 
   if (duel.mode === 'pvp' && pvp.role === 'host') {
     broadcastPvpState({
@@ -2027,12 +2061,16 @@ async function runTacticalAITurn() {
   // Official Draw Phase: draw 1 card per turn (1º jogador não compra no Turno 1; respeita Selo do Tempo)
   if (duel.turn === 1 && duel.firstPlayer === 'opp') {
     duel.oppNormalSummonUsed = false;
+    duel.attackedThisTurn = false;
+    duel.battleLockedThisTurn = false;
     setDuelLog('Turno 1 do Rival (sem compra extra nem ataque no 1º turno).');
     renderDuelBoard();
     await wait(380);
   } else if (duel.oppSkipDraw) {
     duel.oppSkipDraw = false;
     duel.oppNormalSummonUsed = false;
+    duel.attackedThisTurn = false;
+    duel.battleLockedThisTurn = false;
     setDuelLog('Selo do Tempo: Rival pulou a Fase de Compra!');
     renderDuelBoard();
     await wait(380);
@@ -2046,6 +2084,8 @@ async function runTacticalAITurn() {
     }
     duel.oppHand.push(duel.oppDeck.shift());
     duel.oppNormalSummonUsed = false;
+    duel.attackedThisTurn = false;
+    duel.battleLockedThisTurn = false;
     setDuelLog('Rival comprou 1 carta...');
     renderDuelBoard();
     await wait(340);
@@ -2320,7 +2360,7 @@ async function runTacticalAITurn() {
 
   // 5. AI Battle Phase & Reactive Traps (respeita Espadas da Luz Reveladora e Turno 1 sem ataque!)
   const isFirstTurnOppNoAtk = duel.turn === 1 && duel.firstPlayer === 'opp';
-  const oppLocked = isFirstTurnOppNoAtk || (duel.oppAttackLockTurns || 0) > 0;
+  const oppLocked = isFirstTurnOppNoAtk || duel.battleLockedThisTurn || (duel.oppAttackLockTurns || 0) > 0;
   if (!isFirstTurnOppNoAtk && (duel.oppAttackLockTurns || 0) > 0) {
     duel.oppAttackLockTurns--;
     setDuelLog(`🛡️ Ataques rivais bloqueados! (${duel.oppAttackLockTurns} turno(s) restante(s))`);
@@ -2519,6 +2559,8 @@ async function runTacticalAITurn() {
   duel.busy = false;
   duel.normalSummonUsed = false;
   duel.oppNormalSummonUsed = false;
+  duel.attackedThisTurn = false;
+  duel.battleLockedThisTurn = false;
   duel.spellTrapUsed = false;
   duel.oppSpellTrapUsed = false;
   duel.attackerSlotIdx = null;
@@ -2632,6 +2674,9 @@ function checkDuelEnd() {
       }
     }
 
+    if (typeof logUserEvent === 'function') {
+      logUserEvent('duel_end', { result: 'win', mode: duel.mode, opp: duel.boss ? duel.boss.name : duel.mode, turn: duel.turn, plrLP: duel.plrLP, oppLP: duel.oppLP });
+    }
     state.coins += reward;
     state.stats.goldEarned += reward;
     saveState();
@@ -2646,6 +2691,9 @@ function checkDuelEnd() {
   }
 
   if (duel.plrLP <= 0) {
+    if (typeof logUserEvent === 'function') {
+      logUserEvent('duel_end', { result: 'loss', mode: duel.mode, opp: duel.boss ? duel.boss.name : duel.mode, turn: duel.turn, plrLP: duel.plrLP, oppLP: duel.oppLP });
+    }
     stopDuelTurnTimer();
     closeDuelPickerModal();
     state.stats.duelsLost++;

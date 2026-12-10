@@ -436,15 +436,34 @@ const DuelVFX = (() => {
     });
   }
 
-  /* ---------- FORBIDDEN MEMORIES CLASH OVERLAY ---------- */
+  /* ---------- FORBIDDEN MEMORIES CLASH OVERLAY (PRESERVES HOLO / FOIL / GOLD 24K!) ---------- */
   function buildClashCardHtml(card, statVal, isDef, sideTag) {
+    const v = card && card._variant ? card._variant : 'normal';
+    const finishCls = v !== 'normal' ? `finish-${v} v-${v}` : '';
+    let outerFx = '';
+    let innerFx = '';
+    let imgCls = '';
+    if (v === 'holo') {
+      innerFx = `<div class="holo-surface-sheen"></div><span class="holo-sparkle" style="top:18%; left:18%;"></span><span class="holo-sparkle" style="top:42%; right:18%; animation-delay:0.6s;"></span>`;
+    } else if (v === 'foil') {
+      outerFx = `<div class="foil-border-shatter"></div><div class="foil-border-glint"></div>`;
+      innerFx = `<div class="foil-full-prism"></div><div class="foil-diagonal-beam"></div><span class="holo-sparkle" style="top:16%; left:18%;"></span><span class="holo-sparkle" style="bottom:32%; right:18%; animation-delay:0.6s;"></span>`;
+    } else if (v === 'gold') {
+      outerFx = `<div class="gold-border-shatter"></div><div class="gold-border-glint"></div>`;
+      innerFx = `<div class="gold-metal-wash"></div><div class="gold-inner-frame"></div><div class="gold-radial-sheen"></div><span class="gold-sparkle" style="top:14%; left:14%;"></span><span class="gold-sparkle" style="top:32%; right:16%; animation-delay:0.45s;"></span><span class="gold-sparkle" style="bottom:28%; left:22%; animation-delay:0.9s;"></span>`;
+      imgCls = 'gold-art-grade';
+    }
     return `
       <div class="clash-card-wrap">
-        <div class="clash-card ${isDef ? 'is-def-mode' : ''}">
-          <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" />
-          <div class="clash-card-info">
-            <div class="clash-card-name">${escapeHtml(card.name)}</div>
-            <div class="clash-stat-pill ${isDef ? 'def-pill' : ''}">${isDef ? 'DEF' : 'ATK'} ${statVal}</div>
+        <div class="clash-card ${isDef ? 'is-def-mode' : ''} ${finishCls}" style="--mx:50%; --my:42%; --px:50%; --py:50%; --hue:0deg;">
+          ${outerFx}
+          <div style="position:relative; z-index:5; width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden; border-radius:3px;">
+            <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" class="${imgCls}" />
+            <div class="clash-card-info">
+              <div class="clash-card-name">${escapeHtml(card.name)}</div>
+              <div class="clash-stat-pill ${isDef ? 'def-pill' : ''}">${isDef ? 'DEF' : 'ATK'} ${statVal}</div>
+            </div>
+            ${innerFx}
           </div>
         </div>
       </div>

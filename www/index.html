@@ -7,10 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=108" />
+  <link rel="stylesheet" href="css/base.css?v=109" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=108" />
+  <link rel="stylesheet" href="css/arena.css?v=109" />
 </head>
 <body>
   <div id="app-shell">
@@ -491,7 +491,6 @@
         <div id="arena-duel-screen" style="display:none; flex:1 1 auto; min-height:0; flex-direction:column;">
           <div id="duel-arena-wrap">
             <div id="duel-board-grid" class="pocket-arena">
-              <div id="duel-field-backdrop" class="duel-field-backdrop"></div>
               <div class="arena-rim"></div>
 
               <!-- TOP-RIGHT FLOATING RIVAL HUD PILL -->
@@ -555,18 +554,21 @@
 
               <!-- CENTER FULL-HEIGHT DUEL FIELD (EGYPTIAN 3-ZONE CROSS PLAYMAT) -->
               <div class="duel-board-stage" id="duel-board-stage">
-                <div class="duel-half-box">
-                  <div id="row-opp-st" class="board-row row-st"></div>
-                  <div id="row-opp-mon" class="board-row row-mon"></div>
-                </div>
-                <div class="duel-center-band">
-                  <div class="duel-center-medallion">
-                    <img src="assets/playmat/millennium-eye-center.png" alt="Olho do Milênio" draggable="false" />
+                <div class="duel-field-zone-rect">
+                  <div id="duel-field-backdrop" class="duel-field-backdrop"></div>
+                  <div class="duel-half-box">
+                    <div id="row-opp-st" class="board-row row-st"></div>
+                    <div id="row-opp-mon" class="board-row row-mon"></div>
                   </div>
-                </div>
-                <div class="duel-half-box">
-                  <div id="row-plr-mon" class="board-row row-mon"></div>
-                  <div id="row-plr-st" class="board-row row-st"></div>
+                  <div class="duel-center-band">
+                    <div class="duel-center-medallion">
+                      <img src="assets/playmat/millennium-eye-center.png" alt="Olho do Milênio" draggable="false" />
+                    </div>
+                  </div>
+                  <div class="duel-half-box">
+                    <div id="row-plr-mon" class="board-row row-mon"></div>
+                    <div id="row-plr-st" class="board-row row-st"></div>
+                  </div>
                 </div>
               </div>
 
@@ -1068,19 +1070,20 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/data.js?v=108"></script>
-  <script src="js/state.js?v=108"></script>
-  <script src="js/supabase-client.js?v=108"></script>
-  <script src="js/api.js?v=108"></script>
-  <script src="js/cards-ui.js?v=108"></script>
-  <script src="js/pack-opening.js?v=108"></script>
-  <script src="js/views.js?v=108"></script>
-  <script src="js/duel-vfx.js?v=108"></script>
-  <script src="js/card-effects.js?v=108"></script>
-  <script src="js/monster-effects.js?v=108"></script>
-  <script src="js/duel.js?v=108"></script>
-  <script src="js/pvp.js?v=108"></script>
-  <script src="js/trade.js?v=108"></script>
-  <script src="js/main.js?v=108"></script>
+  <script src="js/data.js?v=109"></script>
+  <script src="js/state.js?v=109"></script>
+  <script src="js/telemetry.js?v=109"></script>
+  <script src="js/supabase-client.js?v=109"></script>
+  <script src="js/api.js?v=109"></script>
+  <script src="js/cards-ui.js?v=109"></script>
+  <script src="js/pack-opening.js?v=109"></script>
+  <script src="js/views.js?v=109"></script>
+  <script src="js/duel-vfx.js?v=109"></script>
+  <script src="js/card-effects.js?v=109"></script>
+  <script src="js/monster-effects.js?v=109"></script>
+  <script src="js/duel.js?v=109"></script>
+  <script src="js/pvp.js?v=109"></script>
+  <script src="js/trade.js?v=109"></script>
+  <script src="js/main.js?v=109"></script>
 </body>
 </html>
