@@ -109,7 +109,7 @@ body.in-duel #main-views {
 #top-hud {
   position: relative;
   z-index: 60;
-  padding: 52px 32px 4px !important;
+  padding: clamp(58px, 8.4dvh, 78px) 12.2% 4px !important;
   height: auto !important;
   min-height: 0 !important;
   background: transparent !important;
@@ -154,7 +154,7 @@ body.in-duel #main-views {
 .room-subnav {
   position: relative;
   z-index: 30;
-  margin: 4px 32px 2px;
+  margin: 4px 12.2% 2px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -185,7 +185,7 @@ body.in-duel #main-views {
 
 /* Main Views padded cleanly INSIDE the golden Yu-Gi-Oh! frame */
 #main-views {
-  padding: 2px 30px 64px !important;
+  padding: 2px 12.2% clamp(74px, 10.6dvh, 96px) !important;
 }
 #bottom-nav {
   display: none !important;
@@ -194,8 +194,8 @@ body.in-duel #main-views {
 /* ==================== PALÁCIO DO FARAÓ (4-ROOM HUB) ==================== */
 #view-hub {
   justify-content: space-between;
-  padding: 4px 6px 8px !important;
-  gap: 10px !important;
+  padding: 2px 2px 4px !important;
+  gap: 8px !important;
 }
 .hub-crest {
   text-align: center;
@@ -229,8 +229,8 @@ body.in-duel #main-views {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 9px 10px;
   text-align: left;
   background: linear-gradient(135deg, rgba(14, 11, 6, 0.88) 0%, rgba(30, 22, 10, 0.84) 100%);
   border: 1.5px solid rgba(229, 185, 76, 0.8);
@@ -245,8 +245,8 @@ body.in-duel #main-views {
   box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
 }
 .hub-portal-ico {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 4px;
   border: 1.5px solid #e5b94c;
   background: radial-gradient(circle at 35% 30%, #2c200e, #090704);
@@ -645,7 +645,7 @@ body.in-duel #main-views {
 #top-dropdown-menu {
   position: absolute;
   top: calc(100% + 4px);
-  right: 28px;
+  right: 12%;
   width: 220px;
   z-index: 250;
   display: none;
