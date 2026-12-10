@@ -1283,24 +1283,26 @@ function getPrestigeProgressValues() {
   const specialUniqueTotal = uniqueHolos + uniqueFoils + uniqueGolds;
 
   return {
-    race_spellcaster: uniqueOwnedByRaces(['Spellcaster']),
-    race_warrior:     uniqueOwnedByRaces(['Warrior', 'Beast-Warrior']),
-    race_dragon:      uniqueOwnedByRaces(['Dragon']),
-    race_fiend:       uniqueOwnedByRaces(['Fiend']),
-    race_aqua_fish:   uniqueOwnedByRaces(['Aqua', 'Fish', 'Sea Serpent']),
-    race_zombie_rock: uniqueOwnedByRaces(['Zombie', 'Rock']),
-    type_spell:       uniqueOwnedByType('Spell'),
-    type_trap:        uniqueOwnedByType('Trap'),
-    special_fg:       specialUniqueTotal,
-    duels_won:        state.stats.duelsWon || 0,
-    packs_open:       state.stats.packsOpened || 0
+    race_spellcaster:  uniqueOwnedByRaces(['Spellcaster']),
+    race_warrior:      uniqueOwnedByRaces(['Warrior', 'Beast-Warrior']),
+    race_dragon:       uniqueOwnedByRaces(['Dragon']),
+    race_fiend:        uniqueOwnedByRaces(['Fiend']),
+    race_beast:        uniqueOwnedByRaces(['Beast', 'Winged Beast']),
+    race_machine:      uniqueOwnedByRaces(['Machine']),
+    race_insect_plant: uniqueOwnedByRaces(['Insect', 'Plant']),
+    race_aqua_fish:    uniqueOwnedByRaces(['Aqua', 'Fish', 'Sea Serpent']),
+    race_zombie_rock:  uniqueOwnedByRaces(['Zombie', 'Rock']),
+    type_spell:        uniqueOwnedByType('Spell'),
+    type_trap:         uniqueOwnedByType('Trap'),
+    special_fg:        specialUniqueTotal,
+    duels_won:         state.stats.duelsWon || 0,
+    packs_open:        state.stats.packsOpened || 0
   };
 }
 
 const TIER_LABELS = ['Bronze', 'Prata', 'Ouro', 'Faraó'];
 
 function getAchievementsEvaluation() {
-  const vals = getPrestigeProgressValues();
   const uniqueOwned = Object.keys(state.owned).filter(k => (state.owned[k] || 0) > 0).length;
   const seenSecretIds = new Set();
   const secretUnique = cardPool.filter(c => {
@@ -1308,8 +1310,15 @@ function getAchievementsEvaluation() {
     seenSecretIds.add(c.id);
     return (state.owned[c.id] || 0) > 0;
   }).length;
+  const holoUnique = Object.keys(state.holos || {}).filter(k => (state.holos[k] || 0) > 0).length;
   const foilUnique = Object.keys(state.foils || {}).filter(k => (state.foils[k] || 0) > 0).length;
+  const holoFoilUnique = holoUnique + foilUnique;
   const goldUnique = Object.keys(state.golds || {}).filter(k => (state.golds[k] || 0) > 0).length;
+  const bossesCleared = CAMPAIGN_BOSSES.filter(b =>
+    Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]) ||
+    b.id < state.campaignUnlocked ||
+    (b.id === CAMPAIGN_BOSSES.length - 1 && state.campaignClearedFinal)
+  ).length;
 
   const progressiveTracks = [
     {
@@ -1320,9 +1329,9 @@ function getAchievementsEvaluation() {
       verb: (t) => `Abra ${t} pacote${t > 1 ? 's' : ''} no Templo.`,
       steps: [
         { id: 'primeiro_rasgo', tier: 'Bronze', target: 1,   reward: 150 },
-        { id: 'packs_prata',    tier: 'Prata',  target: 10,  reward: 450 },
-        { id: 'packs_ouro',     tier: 'Ouro',   target: 50,  reward: 1200 },
-        { id: 'packs_farao',    tier: 'Faraó',  target: 150, reward: 3000 }
+        { id: 'packs_prata',    tier: 'Prata',  target: 15,  reward: 400 },
+        { id: 'packs_ouro',     tier: 'Ouro',   target: 50,  reward: 900 },
+        { id: 'packs_farao',    tier: 'Faraó',  target: 150, reward: 1800 }
       ]
     },
     {
@@ -1332,10 +1341,22 @@ function getAchievementsEvaluation() {
       current: state.stats.duelsWon || 0,
       verb: (t) => `Vença ${t} duelo${t > 1 ? 's' : ''} na Arena.`,
       steps: [
-        { id: 'duelista_novato', tier: 'Bronze', target: 1,  reward: 250 },
-        { id: 'campeao_arena',   tier: 'Prata',  target: 5,  reward: 600 },
-        { id: 'duels_ouro',      tier: 'Ouro',   target: 25, reward: 1500 },
-        { id: 'duels_farao',     tier: 'Faraó',  target: 75, reward: 3500 }
+        { id: 'duelista_novato', tier: 'Bronze', target: 1,  reward: 200 },
+        { id: 'campeao_arena',   tier: 'Prata',  target: 5,  reward: 450 },
+        { id: 'duels_ouro',      tier: 'Ouro',   target: 25, reward: 1000 },
+        { id: 'duels_farao',     tier: 'Faraó',  target: 75, reward: 2000 }
+      ]
+    },
+    {
+      key: 'campaign',
+      icon: '🏛️',
+      baseTitle: 'Conquistador da Campanha',
+      current: bossesCleared,
+      verb: (t) => `Derrote ${t} chefes diferentes na Campanha.`,
+      steps: [
+        { id: 'boss_bronze', tier: 'Bronze', target: 3,  reward: 250 },
+        { id: 'boss_prata',  tier: 'Prata',  target: 8,  reward: 600 },
+        { id: 'boss_ouro',   tier: 'Ouro',   target: 16, reward: 1500 }
       ]
     },
     {
@@ -1345,49 +1366,10 @@ function getAchievementsEvaluation() {
       current: uniqueOwned,
       verb: (t) => `Descubra ${t} cartas únicas na Coleção.`,
       steps: [
-        { id: 'fichario_iniciado', tier: 'Bronze', target: 10,  reward: 300 },
-        { id: 'arquivo_farao',     tier: 'Prata',  target: 30,  reward: 900 },
-        { id: 'unique_ouro',       tier: 'Ouro',   target: 80,  reward: 2000 },
-        { id: 'unique_farao',      tier: 'Faraó',  target: 150, reward: 4000 }
-      ]
-    },
-    {
-      key: 'fire',
-      icon: '🔥',
-      baseTitle: 'Colecionador de Fogo',
-      current: vals.attr_fire,
-      verb: (t) => `Descubra ${t} cartas únicas de FOGO.`,
-      steps: [
-        { id: 'fire_bronze', tier: 'Bronze', target: 5,  reward: 300 },
-        { id: 'fire_prata',  tier: 'Prata',  target: 12, reward: 1200 },
-        { id: 'fire_ouro',   tier: 'Ouro',   target: 24, reward: 2500 },
-        { id: 'fire_farao',  tier: 'Faraó',  target: 35, reward: 5000 }
-      ]
-    },
-    {
-      key: 'dark',
-      icon: '🌑',
-      baseTitle: 'Colecionador de Trevas',
-      current: vals.attr_dark,
-      verb: (t) => `Descubra ${t} cartas únicas de TREVAS.`,
-      steps: [
-        { id: 'dark_bronze', tier: 'Bronze', target: 5,  reward: 300 },
-        { id: 'dark_prata',  tier: 'Prata',  target: 15, reward: 1200 },
-        { id: 'dark_ouro',   tier: 'Ouro',   target: 30, reward: 2500 },
-        { id: 'dark_farao',  tier: 'Faraó',  target: 50, reward: 5000 }
-      ]
-    },
-    {
-      key: 'light',
-      icon: '✨',
-      baseTitle: 'Colecionador de Luz',
-      current: vals.attr_light,
-      verb: (t) => `Descubra ${t} cartas únicas de LUZ.`,
-      steps: [
-        { id: 'light_bronze', tier: 'Bronze', target: 5,  reward: 300 },
-        { id: 'light_prata',  tier: 'Prata',  target: 15, reward: 1200 },
-        { id: 'light_ouro',   tier: 'Ouro',   target: 30, reward: 2500 },
-        { id: 'light_farao',  tier: 'Faraó',  target: 50, reward: 5000 }
+        { id: 'fichario_iniciado', tier: 'Bronze', target: 15,  reward: 200 },
+        { id: 'arquivo_farao',     tier: 'Prata',  target: 60,  reward: 500 },
+        { id: 'unique_ouro',       tier: 'Ouro',   target: 130, reward: 1000 },
+        { id: 'unique_farao',      tier: 'Faraó',  target: 220, reward: 2000 }
       ]
     },
     {
@@ -1397,9 +1379,9 @@ function getAchievementsEvaluation() {
       current: state.stats.quizCorrect || 0,
       verb: (t) => `Acerte ${t} perguntas no Quiz de Nomes.`,
       steps: [
-        { id: 'quiz_bronze', tier: 'Bronze', target: 5,   reward: 250 },
-        { id: 'quiz_prata',  tier: 'Prata',  target: 25,  reward: 750 },
-        { id: 'quiz_ouro',   tier: 'Ouro',   target: 100, reward: 2000 }
+        { id: 'quiz_bronze', tier: 'Bronze', target: 5,   reward: 200 },
+        { id: 'quiz_prata',  tier: 'Prata',  target: 25,  reward: 500 },
+        { id: 'quiz_ouro',   tier: 'Ouro',   target: 100, reward: 1200 }
       ]
     },
     {
@@ -1409,9 +1391,9 @@ function getAchievementsEvaluation() {
       current: state.stats.fusionsPerformed || 0,
       verb: (t) => `Realize ${t} fus${t > 1 ? 'ões' : 'ão'} no Laboratório.`,
       steps: [
-        { id: 'fusion_bronze', tier: 'Bronze', target: 1,  reward: 250 },
-        { id: 'fusion_prata',  tier: 'Prata',  target: 10, reward: 800 },
-        { id: 'fusion_ouro',   tier: 'Ouro',   target: 30, reward: 2000 }
+        { id: 'fusion_bronze', tier: 'Bronze', target: 1,  reward: 200 },
+        { id: 'fusion_prata',  tier: 'Prata',  target: 10, reward: 550 },
+        { id: 'fusion_ouro',   tier: 'Ouro',   target: 30, reward: 1200 }
       ]
     },
     {
@@ -1421,21 +1403,21 @@ function getAchievementsEvaluation() {
       current: secretUnique,
       verb: (t) => `Descubra ${t} carta${t > 1 ? 's' : ''} única${t > 1 ? 's' : ''} Secreta Rara.`,
       steps: [
-        { id: 'raridade_secreta', tier: 'Bronze', target: 1,  reward: 800 },
-        { id: 'secret_prata',     tier: 'Prata',  target: 4,  reward: 1800 },
-        { id: 'secret_ouro',      tier: 'Ouro',   target: 10, reward: 3500 }
+        { id: 'raridade_secreta', tier: 'Bronze', target: 1, reward: 400 },
+        { id: 'secret_prata',     tier: 'Prata',  target: 2, reward: 900 },
+        { id: 'secret_ouro',      tier: 'Ouro',   target: 4, reward: 1600 }
       ]
     },
     {
       key: 'foil',
       icon: '🌟',
       baseTitle: 'Brilho do Milênio',
-      current: foilUnique,
-      verb: (t) => `Descubra ${t} carta${t > 1 ? 's' : ''} única${t > 1 ? 's' : ''} edição Foil.`,
+      current: holoFoilUnique,
+      verb: (t) => `Descubra ${t} carta${t > 1 ? 's' : ''} única${t > 1 ? 's' : ''} edição Holo ou Foil.`,
       steps: [
-        { id: 'brilho_milenio', tier: 'Bronze', target: 1,  reward: 500 },
-        { id: 'foil_prata',     tier: 'Prata',  target: 4,  reward: 1500 },
-        { id: 'foil_ouro',      tier: 'Ouro',   target: 10, reward: 3500 }
+        { id: 'brilho_milenio', tier: 'Bronze', target: 1,  reward: 300 },
+        { id: 'foil_prata',     tier: 'Prata',  target: 5,  reward: 700 },
+        { id: 'foil_ouro',      tier: 'Ouro',   target: 12, reward: 1500 }
       ]
     },
     {
@@ -1445,9 +1427,8 @@ function getAchievementsEvaluation() {
       current: goldUnique,
       verb: (t) => `Descubra ${t} carta${t > 1 ? 's' : ''} única${t > 1 ? 's' : ''} edição Gold 24K.`,
       steps: [
-        { id: 'sabedoria_milenio', tier: 'Bronze', target: 1,  reward: 1200 },
-        { id: 'gold_prata',        tier: 'Prata',  target: 5,  reward: 3000 },
-        { id: 'gold_ouro',         tier: 'Ouro',   target: 12, reward: 6000 }
+        { id: 'sabedoria_milenio', tier: 'Bronze', target: 1, reward: 800 },
+        { id: 'gold_ouro',         tier: 'Ouro',   target: 2, reward: 2000 }
       ]
     }
   ];

@@ -1209,17 +1209,18 @@ const CHARACTER_DECKS = [
 ];
 
 const PRESTIGE_MILESTONES = [
-  { id: 'race_spellcaster', icon: '🧙', label: 'Mestre dos Magos',        unit: 'Magos únicos',              tiers: [4, 9, 15, 22] },
-  { id: 'race_warrior',     icon: '⚔️', label: 'Senhor dos Guerreiros',   unit: 'Guerreiros únicos',         tiers: [4, 10, 18, 26] },
-  { id: 'race_dragon',      icon: '🐉', label: 'Domador de Dragões',      unit: 'Dragões únicos',            tiers: [2, 4, 7, 10] },
-  { id: 'race_fiend',       icon: '😈', label: 'Pacto dos Demônios',      unit: 'Demônios únicos',           tiers: [4, 8, 13, 18] },
-  { id: 'race_aqua_fish',   icon: '🌊', label: 'Guardião dos Mares',      unit: 'Aqua / Peixes únicos',      tiers: [4, 10, 16, 22] },
-  { id: 'race_zombie_rock', icon: '🪨', label: 'Faraó das Criptas',       unit: 'Zumbis / Rochas únicos',    tiers: [3, 6, 10, 14] },
-  { id: 'type_spell',       icon: '🪄', label: 'Arquimago das Magias',    unit: 'Magias únicas',             tiers: [4, 10, 16, 22] },
-  { id: 'type_trap',        icon: '🪤', label: 'Mestre das Armadilhas',   unit: 'Armadilhas únicas',         tiers: [2, 4, 6, 8] },
-  { id: 'special_fg',       icon: '👑', label: 'Relíquias do Milênio',    unit: 'Holo / Foil / Gold únicos', tiers: [2, 5, 10, 16] },
-  { id: 'duels_won',        icon: '🏆', label: 'Rei dos Jogos',           unit: 'vitórias em duelos',        tiers: [5, 15, 35, 75] },
-  { id: 'packs_open',       icon: '📦', label: 'Explorador de Boosters',  unit: 'pacotes abertos',           tiers: [10, 30, 75, 150] }
+  { id: 'race_spellcaster',  icon: '🧙', label: 'Mestre dos Magos',        unit: 'Magos únicos',                 tiers: [4, 9, 15, 22] },
+  { id: 'race_warrior',      icon: '⚔️', label: 'Senhor dos Guerreiros',   unit: 'Guerreiros únicos',            tiers: [4, 10, 18, 26] },
+  { id: 'race_dragon',       icon: '🐉', label: 'Domador de Dragões',      unit: 'Dragões únicos',               tiers: [2, 4, 7, 10] },
+  { id: 'race_fiend',        icon: '😈', label: 'Pacto dos Demônios',      unit: 'Demônios únicos',              tiers: [3, 7, 12, 16] },
+  { id: 'race_beast',        icon: '🦁', label: 'Senhor das Bestas',       unit: 'Bestas / Aladas únicas',       tiers: [3, 7, 12, 17] },
+  { id: 'race_machine',      icon: '⚙️', label: 'Engenheiro de Máquinas',  unit: 'Máquinas únicas',              tiers: [2, 5, 8, 11] },
+  { id: 'race_insect_plant', icon: '🌿', label: 'Guardião da Floresta',    unit: 'Insetos / Plantas únicos',     tiers: [3, 8, 14, 19] },
+  { id: 'race_aqua_fish',    icon: '🌊', label: 'Guardião dos Mares',      unit: 'Aqua / Peixes únicos',         tiers: [4, 10, 16, 22] },
+  { id: 'race_zombie_rock',  icon: '🪨', label: 'Faraó das Criptas',       unit: 'Zumbis / Rochas únicos',       tiers: [3, 6, 10, 14] },
+  { id: 'type_spell',        icon: '🪄', label: 'Arquimago das Magias',    unit: 'Magias únicas',                tiers: [5, 12, 20, 28] },
+  { id: 'type_trap',         icon: '🪤', label: 'Mestre das Armadilhas',   unit: 'Armadilhas únicas',            tiers: [2, 4, 6, 8] },
+  { id: 'special_fg',        icon: '👑', label: 'Relíquias do Milênio',    unit: 'Holo / Foil / Gold únicos',    tiers: [2, 5, 10, 16] }
 ];
 
 const CAMPAIGN_BOSSES = [
