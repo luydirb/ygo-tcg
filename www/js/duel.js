@@ -644,12 +644,14 @@ function startDuel(mode, targetObj = null) {
     oppGY: []
   };
 
-  if (typeof logUserEvent === 'function') {
-    logUserEvent('duel_start', {
+  if (typeof startDuelTelemetry === 'function') {
+    duel.duelId = startDuelTelemetry({
       mode,
       opp: bossObj ? bossObj.name : (challengeObj ? challengeObj.name : `Ranked ${RANKED_TIERS[state.rankedTierIdx]}`),
       bossId: bossObj ? bossObj.id : null,
-      deckPower: typeof getDeckPower === 'function' ? getDeckPower([...plrDeck, ...duel.plrHand]) : 0
+      deckPower: typeof getDeckPower === 'function' ? getDeckPower([...plrDeck, ...duel.plrHand]) : 0,
+      plrStartLP: 8000,
+      oppStartLP
     });
   }
 
@@ -700,6 +702,13 @@ function startDuel(mode, targetObj = null) {
 
 function setDuelLog(msg) {
   document.getElementById('duel-log-line').textContent = msg;
+  if (typeof recordDuelAction === 'function' && duel && msg) {
+    const s = String(msg);
+    // Ignora dicas passivas de UI; registra todas as ações e efeitos reais do duelo!
+    if (!s.startsWith('Selecione ') && !s.startsWith('Toque em ')) {
+      recordDuelAction(duel.isPlayerTurn ? 'plr' : 'opp', 'log', { msg: s.slice(0, 140) });
+    }
+  }
 }
 
 const RACE_PT_LABELS = {
@@ -1629,6 +1638,15 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   duel.selectedHandIdx = null;
   if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
   const tribMsg = sacrificedNames.length ? ` (sacrificou ${sacrificedNames.join(' + ')})` : '';
+  if (typeof recordDuelAction === 'function') {
+    recordDuelAction('plr', isSetDef ? 'set_def' : 'summon', {
+      card: card.name,
+      id: card.id,
+      atk: Number(card.atk) || 0,
+      def: Number(card.def) || 0,
+      tributes: sacrificedNames
+    });
+  }
   setDuelLog(isSetDef
     ? `Baixou ${card.name} virado para baixo em DEF${tribMsg}!`
     : `Invocou ${card.name} em ATK${tribMsg}!`);
@@ -2674,8 +2692,8 @@ function checkDuelEnd() {
       }
     }
 
-    if (typeof logUserEvent === 'function') {
-      logUserEvent('duel_end', { result: 'win', mode: duel.mode, opp: duel.boss ? duel.boss.name : duel.mode, turn: duel.turn, plrLP: duel.plrLP, oppLP: duel.oppLP });
+    if (typeof finishDuelTelemetry === 'function') {
+      finishDuelTelemetry('win', { endReason: duel.endReason || '' });
     }
     state.coins += reward;
     state.stats.goldEarned += reward;
@@ -2691,8 +2709,9 @@ function checkDuelEnd() {
   }
 
   if (duel.plrLP <= 0) {
-    if (typeof logUserEvent === 'function') {
-      logUserEvent('duel_end', { result: 'loss', mode: duel.mode, opp: duel.boss ? duel.boss.name : duel.mode, turn: duel.turn, plrLP: duel.plrLP, oppLP: duel.oppLP });
+    if (typeof finishDuelTelemetry === 'function') {
+      const resType = String(duel.endReason || '').includes('desistiu') ? 'surrender' : 'loss';
+      finishDuelTelemetry(resType, { endReason: duel.endReason || '' });
     }
     stopDuelTurnTimer();
     closeDuelPickerModal();
