@@ -856,18 +856,101 @@ function renderDeckBuilder() {
   poolEl.scrollTop = prevScrollTop;
 }
 
-function scoreSpellTrapForDeck(card) {
-  const name = String(card.name || '');
-  if (name.includes('Raigeki') || name.includes('Pot of Greed') || name.includes('Monster Reborn') || name.includes('Mirror Force')) return 3000;
-  if (name.includes('Dark Hole') || name.includes('Change of Heart') || name.includes('Snatch Steal') || name.includes('Torrential Tribute')) return 2700;
-  if (name.includes('Call of the Haunted') || name.includes('Trap Hole') || name.includes('Waboku') || name.includes('Fissure')) return 2400;
-  if (name.includes('Mystical Space Typhoon') || name.includes("Harpie's Feather Duster") || name.includes('United We Stand') || name.includes('Jar of Greed')) return 2200;
-  return 1600;
+const STAPLE_ST_SCORES = {
+  // Tier S — Viradores de jogo & remoções globais
+  53129443: 3000, // Buraco Negro
+  72302403: 2950, // Espadas da Luz Reveladora
+  12580477: 3000, // Raigeki
+  55144522: 3000, // Pote da Ganância
+  83764718: 2950, // Reviver Monstro
+  44095762: 2950, // Força Espelho
+  4031928:  2900, // Mudança de Coração
+  66788016: 2750, // Fissura
+  // Tier A — Armadilhas & utilitárias fortes do FM1/FM2
+  37390589: 2650, // Kunai com Corrente
+  41356845: 2600, // Buraco Armadilha Ácido
+  29267084: 2550, // Feitiço Sombra
+  78977532: 2500, // Armadilha de Urso
+  15083728: 2450, // Casa de Fita Adesiva
+  62279055: 2650, // Cilindro Mágico
+  4206964:  2550, // Buraco Armadilha
+  18807109: 2350, // Círculo da Profecia
+  84257640: 2250, // Dian Keto, Mestre da Cura
+  47852924: 2150, // Alma do Puro
+  19613556: 2500, // Tempestade Pesada
+  5318639:  2400  // Tufão Espacial Místico
+};
+
+function countCompatibleMonstersForEquip(monsters, eqRule) {
+  if (!eqRule || !monsters.length) return 0;
+  if (eqRule.target === 'foe') return monsters.length; // Debuff no inimigo sempre funciona
+  if (!eqRule.races && !eqRule.attrs) return monsters.length; // Equip universal
+  let n = 0;
+  for (const m of monsters) {
+    const race = String(m.race || '');
+    const attr = String(m.attribute || '').toUpperCase();
+    if (eqRule.races && !eqRule.races.includes(race)) continue;
+    if (eqRule.attrs && !eqRule.attrs.includes(attr)) continue;
+    if (eqRule.excludeRaces && eqRule.excludeRaces.includes(race)) continue;
+    n++;
+  }
+  return n;
+}
+
+function scoreFieldSpellForMonsters(monsters, fldRule) {
+  if (!fldRule || !monsters.length) return -1;
+  if (fldRule.defPosOnly) return monsters.filter(m => (Number(m.def) || 0) >= 1500).length >= 5 ? 1900 : 0;
+  let buffed = 0;
+  let debuffed = 0;
+  for (const m of monsters) {
+    const race = String(m.race || '');
+    const attr = String(m.attribute || '').toUpperCase();
+    if (fldRule.races && fldRule.races.includes(race)) buffed++;
+    if (fldRule.attrs && fldRule.attrs.includes(attr)) buffed++;
+    if (fldRule.debuffRaces && fldRule.debuffRaces.includes(race)) debuffed++;
+  }
+  const net = buffed - debuffed;
+  if (buffed < 6 || net < 5) return 0; // Não entra se não beneficia o núcleo do deck!
+  return 1850 + net * 70 + (Number(fldRule.atk) || 200) * 0.5;
+}
+
+function scoreSpellTrapForDeck(card, chosenMonsters = []) {
+  const id = Number(card.id);
+  const eqRule = typeof EQUIP_SPELL_RULES !== 'undefined' ? EQUIP_SPELL_RULES[id] : null;
+  const fldRule = typeof FIELD_SPELL_RULES !== 'undefined' ? FIELD_SPELL_RULES[id] : null;
+
+  if (eqRule) {
+    if (eqRule.target === 'foe') return 2100 + Math.abs(Number(eqRule.atk) || 300) * 0.4;
+    const compat = countCompatibleMonstersForEquip(chosenMonsters, eqRule);
+    const isUniversal = !eqRule.races && !eqRule.attrs;
+    // Bloqueia equips restritos que servem em menos de 4 monstros do deck!
+    if (!isUniversal && compat < 4) return 0;
+    if (isUniversal && chosenMonsters.length < 6) return 0;
+    const atkBonus = eqRule.special ? 800 : Math.max(0, Number(eqRule.atk) || 0);
+    return 1750 + atkBonus * 0.7 + Math.min(compat, 12) * 35;
+  }
+
+  if (fldRule) {
+    return scoreFieldSpellForMonsters(chosenMonsters, fldRule);
+  }
+
+  if (STAPLE_ST_SCORES[id]) return STAPLE_ST_SCORES[id];
+
+  // Outras Magias / Armadilhas genéricas (queimadura, cura, remoção, reativas)
+  const cardType = String(card.type || '');
+  if (cardType.includes('Trap')) {
+    const isReactive = typeof isExtendedReactiveTrap === 'function' && isExtendedReactiveTrap(card);
+    return isReactive ? 2150 : 1750;
+  }
+  const desc = String(card.desc || '').toLowerCase();
+  if (desc.includes('destr') || desc.includes('compre') || desc.includes('reviv')) return 2050;
+  if (desc.includes('dano') || desc.includes('lp') || desc.includes('vida')) return 1700;
+  return 1450;
 }
 
 function buildBalancedDeckIds(sourceCards, opts = {}) {
   const maxDP = Number(opts.maxDP) || 0;
-  const focus = opts.focus || 'ALL'; // 'ALL', 'FIRE'..'DARK', or 'LOW_STAR'
+  const focus = opts.focus || 'ALL'; // 'ALL', Race, Element, or 'LOW_STAR'
   const respectOwned = opts.respectOwned !== false;
   const lowStarOnly = focus === 'LOW_STAR';
   const focusAttr = (!lowStarOnly && focus !== 'ALL') ? focus : null;
@@ -898,23 +981,54 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
     return true;
   };
 
-  // Separate into tactical buckets
+  // Separate into tactical buckets (exclude Fusion/Ritual/Exodia from normal monster pool)
   const isMon = (c) => String(c.type || '').includes('Monster');
+  const isNormalPlayableMon = (c) => {
+    const t = String(c.type || '');
+    return t.includes('Monster') && !t.includes('Fusion') && !t.includes('Ritual');
+  };
   const lvlOf = (c) => Number(c.level) || 4;
+  const hasDuelFx = (c) => typeof getDuelMonsterEffect === 'function' && Boolean(getDuelMonsterEffect(c));
+
+  const exodiaSet = new Set(typeof EXODIA_IDS !== 'undefined' ? EXODIA_IDS : [33396948, 7902349, 70903634, 44519536, 8124921]);
+  const allSpellsTraps = pool.filter(c => !isMon(c));
+  const validMons = pool.filter(c => isNormalPlayableMon(c) && !exodiaSet.has(c.id) && (!lowStarOnly || lvlOf(c) <= 4));
+
+  // Detect natural best Race synergy if user owns matching Field/Equip spells and left focus = 'ALL'
+  let autoSynergyRaces = new Set();
+  if (!focusAttr && !lowStarOnly && typeof FIELD_SPELL_RULES !== 'undefined') {
+    const racePower = {};
+    for (const m of validMons) {
+      if (lvlOf(m) <= 6) {
+        const r = String(m.race || '');
+        racePower[r] = (racePower[r] || 0) + (Number(m.atk) || 0) * Math.min(2, maxCopiesOf(m));
+      }
+    }
+    let bestFieldScore = 0;
+    for (const sp of allSpellsTraps) {
+      const fld = FIELD_SPELL_RULES[sp.id];
+      if (!fld || !fld.races) continue;
+      const sc = fld.races.reduce((acc, r) => acc + (racePower[r] || 0), 0);
+      if (sc > bestFieldScore) {
+        bestFieldScore = sc;
+        autoSynergyRaces = new Set(fld.races);
+      }
+    }
+  }
+
   const monScore = (c) => {
-    const base = (Number(c.atk) || 0) + (Number(c.def) || 0) * 0.25;
-    if (c.id === 64631466 || c.id === 63519819) return 2600; // Relinquished / TER
-    if (c.id === 40640057 || c.id === 54652250 || c.id === 34124316) return 1950; // Kuriboh / Man-Eater / Cyber Jar
+    const atk = Number(c.atk) || 0;
+    const def = Number(c.def) || 0;
+    // Strong wall defenders (e.g. Giant Soldier of Stone 1300/2000) get fair credit
+    let base = Math.max(atk + def * 0.25, def * 0.88 + atk * 0.15);
+    if (hasDuelFx(c)) base += 280;
+    if (c.id === 54652250 || c.id === 40640057 || c.id === 34124316) base = Math.max(base, 1950); // Man-Eater / Kuriboh / Cyber Jar
+    if (autoSynergyRaces.size && autoSynergyRaces.has(String(c.race || ''))) base += 160;
     return base;
   };
 
-  const exodiaSet = new Set(typeof EXODIA_IDS !== 'undefined' ? EXODIA_IDS : [33396948, 7902349, 70903634, 44519536, 8124921]);
-  const allSpellsTraps = pool.filter(c => !isMon(c)).sort((a, b) => scoreSpellTrapForDeck(b) - scoreSpellTrapForDeck(a));
-  const validMons = pool.filter(c => isMon(c) && !exodiaSet.has(c.id) && (!lowStarOnly || lvlOf(c) <= 4));
-
   const sortBucket = (arr) => [...arr].sort((a, b) => {
     if (maxDP > 0 && maxDP <= 4200) {
-      // Under tight DP caps, favor high ATK-per-DP efficiency
       const effA = monScore(a) / Math.max(80, getCardPower(a));
       const effB = monScore(b) / Math.max(80, getCardPower(b));
       return effB - effA;
@@ -935,59 +1049,84 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
     return added;
   };
 
-  // 1. Minimum 7 Non-Monster cards (Spells & Traps)
-  fillFrom(allSpellsTraps, 7, 2);
-
-  // 2. If Race or Element focus is selected, prioritize 10 monsters of that type with balanced star curve
+  // ==================== FASE 1: NÚCLEO DE MONSTROS (CURVA EQUILIBRADA + SINERGIA) ====================
+  const targetMonsTotal = 21;
   if (focusAttr) {
     const isElFocus = ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'].includes(focusAttr);
     const matchFocus = (c) => isElFocus
       ? String(c.attribute || '').toUpperCase() === focusAttr
       : String(c.race || '') === focusAttr;
     const attrMons = validMons.filter(matchFocus);
-    const attrLow = sortBucket(attrMons.filter(c => lvlOf(c) <= 4));
-    const attrMid = sortBucket(attrMons.filter(c => lvlOf(c) >= 5 && lvlOf(c) <= 6));
-    const attrHigh = sortBucket(attrMons.filter(c => lvlOf(c) >= 7));
-
-    fillFrom(attrLow, 7, 3);
-    fillFrom(attrMid, 2, 2);
-    fillFrom(attrHigh, 1, 2);
+    fillFrom(sortBucket(attrMons.filter(c => lvlOf(c) <= 4)), 9, 3);
+    fillFrom(sortBucket(attrMons.filter(c => lvlOf(c) >= 5 && lvlOf(c) <= 6)), 3, 2);
+    fillFrom(sortBucket(attrMons.filter(c => lvlOf(c) >= 7)), 2, 2);
     const curAttr = deck.filter(c => isMon(c) && matchFocus(c)).length;
-    if (curAttr < 10) {
-      fillFrom(sortBucket(attrMons), 10 - curAttr, 3);
-    }
+    if (curAttr < 14) fillFrom(sortBucket(attrMons), 14 - curAttr, 3);
   }
 
-  // 3. Balanced Monster Star Curve for remaining slots:
-  //    Fast (★1-4): target ~9-10 total | Mid (★5-6): target ~3-4 total | Heavy Bosses (★7+): max 2-3 total
   const countStars = (minL, maxL) => deck.filter(c => isMon(c) && lvlOf(c) >= minL && lvlOf(c) <= maxL).length;
-
   const lowPool = sortBucket(validMons.filter(c => lvlOf(c) <= 4));
   const midPool = sortBucket(validMons.filter(c => lvlOf(c) >= 5 && lvlOf(c) <= 6));
   const highPool = sortBucket(validMons.filter(c => lvlOf(c) >= 7));
 
-  const targetLow = lowStarOnly ? 23 : 14;
-  const targetMid = lowStarOnly ? 0 : 5;
-  const targetHigh = lowStarOnly ? 0 : (maxDP > 0 && maxDP <= 4000 ? 1 : 4);
+  const targetLow = lowStarOnly ? targetMonsTotal : 14;
+  const targetMid = lowStarOnly ? 0 : 4;
+  const targetHigh = lowStarOnly ? 0 : (maxDP > 0 && maxDP <= 4000 ? 1 : 3);
 
   if (countStars(1, 4) < targetLow) fillFrom(lowPool, targetLow - countStars(1, 4), 2);
   if (targetMid > 0 && countStars(5, 6) < targetMid) fillFrom(midPool, targetMid - countStars(5, 6), 2);
   if (targetHigh > 0 && countStars(7, 12) < targetHigh) fillFrom(highPool, targetHigh - countStars(7, 12), 2);
+  if (deck.length < targetMonsTotal) fillFrom(lowPool, targetMonsTotal - deck.length, 3);
 
-  // 4. Fill remaining slots up to 30 (prefer low-star monsters, then spells/traps, then any valid)
+  // ==================== FASE 2: MAGIAS & ARMADILHAS COM SINERGIA REAL ====================
+  const chosenMonsters = deck.filter(isMon);
+  const scoredST = allSpellsTraps
+    .map(c => ({ card: c, score: scoreSpellTrapForDeck(c, chosenMonsters) }))
+    .filter(x => x.score > 0) // Descarta Equips incompatíveis e Campos inúteis!
+    .sort((a, b) => b.score - a.score);
+
+  let fieldAdded = 0;
+  let equipAdded = 0;
+  const MAX_FIELDS = 2;
+  const MAX_EQUIPS = 3;
+  const MAX_ST_TARGET = Math.min(9, DECK_MAX_SIZE - deck.length);
+  let stAdded = 0;
+
+  for (const { card } of scoredST) {
+    if (stAdded >= MAX_ST_TARGET || deck.length >= DECK_MAX_SIZE) break;
+    const isField = typeof FIELD_SPELL_RULES !== 'undefined' && Boolean(FIELD_SPELL_RULES[card.id]);
+    const isEquip = typeof EQUIP_SPELL_RULES !== 'undefined' && Boolean(EQUIP_SPELL_RULES[card.id]) && EQUIP_SPELL_RULES[card.id].target !== 'foe';
+    if (isField && fieldAdded >= MAX_FIELDS) continue;
+    if (isEquip && equipAdded >= MAX_EQUIPS) continue;
+
+    const perCardCap = isField ? 1 : (isEquip ? 2 : 2);
+    const cap = Math.min(maxCopiesOf(card), perCardCap);
+    while ((usedCounts[card.id] || 0) < cap && stAdded < MAX_ST_TARGET && deck.length < DECK_MAX_SIZE) {
+      if (isField && fieldAdded >= MAX_FIELDS) break;
+      if (isEquip && equipAdded >= MAX_EQUIPS) break;
+      addCard(card);
+      stAdded++;
+      if (isField) fieldAdded++;
+      if (isEquip) equipAdded++;
+    }
+  }
+
+  // ==================== FASE 3: COMPLETAR ATÉ 30 CARTAS SE NECESSÁRIO ====================
   if (deck.length < DECK_MAX_SIZE) fillFrom(lowPool, DECK_MAX_SIZE - deck.length, 3);
-  if (deck.length < DECK_MAX_SIZE) fillFrom(allSpellsTraps, DECK_MAX_SIZE - deck.length, 3);
+  if (deck.length < DECK_MAX_SIZE) fillFrom(scoredST.map(x => x.card), DECK_MAX_SIZE - deck.length, 3);
   if (deck.length < DECK_MAX_SIZE) fillFrom(sortBucket(validMons), DECK_MAX_SIZE - deck.length, 3);
 
-  // 5. Enforce maxDP budget if specified!
+  // ==================== FASE 4: RESPEITAR LIMITE DE DP (SE DEFINIDO) ====================
   if (maxDP > 0 && getDeckPower(deck) > maxDP) {
     const cheapMons = [...validMons].sort((a, b) => getCardPower(a) - getCardPower(b));
     const cheapAttrMons = focusAttr
-      ? cheapMons.filter(c => String(c.attribute || '').toUpperCase() === focusAttr)
+      ? cheapMons.filter(c => {
+          const isEl = ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'].includes(focusAttr);
+          return isEl ? String(c.attribute || '').toUpperCase() === focusAttr : String(c.race || '') === focusAttr;
+        })
       : [];
-    const cheapST = [...allSpellsTraps].sort((a, b) => getCardPower(a) - getCardPower(b));
+    const cheapST = scoredST.map(x => x.card).sort((a, b) => getCardPower(a) - getCardPower(b));
 
-    // Phase A: Downgrade highest-DP cards to cheaper alternatives (preserving element & min 4 S/T)
     let guard = 0;
     while (getDeckPower(deck) > maxDP && guard < 40) {
       guard++;
@@ -1001,16 +1140,19 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
 
       const curCard = deck[worstIdx];
       const curIsMon = isMon(curCard);
-      const curAttr = String(curCard.attribute || '').toUpperCase();
+      const isEl = focusAttr && ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'].includes(focusAttr);
+      const curMatchesFocus = focusAttr && curIsMon && (isEl
+        ? String(curCard.attribute || '').toUpperCase() === focusAttr
+        : String(curCard.race || '') === focusAttr);
       const attrCount = focusAttr
-        ? deck.filter(c => isMon(c) && String(c.attribute || '').toUpperCase() === focusAttr).length
+        ? deck.filter(c => isMon(c) && (isEl ? String(c.attribute || '').toUpperCase() === focusAttr : String(c.race || '') === focusAttr)).length
         : 0;
       const stCount = deck.filter(c => !isMon(c)).length;
 
       let candidates;
       if (!curIsMon && stCount <= 4) {
         candidates = cheapST;
-      } else if (focusAttr && curIsMon && curAttr === focusAttr && attrCount <= 8) {
+      } else if (curMatchesFocus && attrCount <= 8) {
         candidates = cheapAttrMons;
       } else {
         candidates = curIsMon ? cheapMons : cheapST;
@@ -1027,14 +1169,13 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
         usedCounts[replacement.id] = (usedCounts[replacement.id] || 0) + 1;
         deck[worstIdx] = replacement;
       } else if (deck.length > 15) {
-        // Phase B: Trim highest-DP expendable card down to minimum 15 cards
         let trimIdx = -1;
         let trimPwr = -1;
         for (let i = 0; i < deck.length; i++) {
           const c = deck[i];
           const isProtectedST = !isMon(c) && stCount <= 4;
-          const isProtectedAttr = focusAttr && isMon(c) && String(c.attribute || '').toUpperCase() === focusAttr && attrCount <= 8;
-          if (isProtectedST || isProtectedAttr) continue;
+          const isProtectedFocus = focusAttr && isMon(c) && (isEl ? String(c.attribute || '').toUpperCase() === focusAttr : String(c.race || '') === focusAttr) && attrCount <= 8;
+          if (isProtectedST || isProtectedFocus) continue;
           const p = getCardPower(c);
           if (p > trimPwr) { trimPwr = p; trimIdx = i; }
         }
@@ -1066,27 +1207,44 @@ function autoFillCustomDeck() {
   const maxDP = Number((document.getElementById('deck-auto-dp') && document.getElementById('deck-auto-dp').value) || 0);
   const focus = (document.getElementById('deck-auto-attr') && document.getElementById('deck-auto-attr').value) || 'ALL';
 
-  const built = buildBalancedDeckIds(ownedCards, { maxDP, focus, respectOwned: true });
-  activeSlot.cards = built;
+  const builtIds = buildBalancedDeckIds(ownedCards, { maxDP, focus, respectOwned: true });
+
+  // Promove automaticamente para as versões especiais mais raras que o jogador possui (Gold > Foil > Holo > Normal)!
+  const usedVarCounts = {};
+  const encodedDeck = builtIds.map(id => {
+    for (const v of ['gold', 'foil', 'holo', 'normal']) {
+      const ownedV = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(id, v) : (v === 'normal' ? (state.owned[id] || 0) : 0);
+      const vk = `${id}:${v}`;
+      if ((usedVarCounts[vk] || 0) < ownedV) {
+        usedVarCounts[vk] = (usedVarCounts[vk] || 0) + 1;
+        return typeof encodeDeckEntry === 'function' ? encodeDeckEntry(id, v) : id;
+      }
+    }
+    return id;
+  });
+
+  activeSlot.cards = encodedDeck;
   state.customDeck = activeSlot.cards;
-  state.useCustomDeck = built.length >= 15;
+  state.useCustomDeck = encodedDeck.length >= 15;
   saveState();
   renderDeckBuilder();
 
-  // Summarize balanced composition for the player
-  const builtCards = built.map(id => cardPool.find(c => c.id === id)).filter(Boolean);
+  // Summarize balanced composition & synergy for the player
+  const builtCards = builtIds.map(id => cardPool.find(c => c.id === id)).filter(Boolean);
   const stCnt = builtCards.filter(c => !String(c.type || '').includes('Monster')).length;
   const lowCnt = builtCards.filter(c => String(c.type || '').includes('Monster') && (Number(c.level) || 4) <= 4).length;
   const midCnt = builtCards.filter(c => String(c.type || '').includes('Monster') && (Number(c.level) || 4) >= 5 && (Number(c.level) || 4) <= 6).length;
   const highCnt = builtCards.filter(c => String(c.type || '').includes('Monster') && (Number(c.level) || 4) >= 7).length;
+  const equipCnt = typeof EQUIP_SPELL_RULES !== 'undefined' ? builtCards.filter(c => EQUIP_SPELL_RULES[c.id]).length : 0;
+  const fieldCnt = typeof FIELD_SPELL_RULES !== 'undefined' ? builtCards.filter(c => FIELD_SPELL_RULES[c.id]).length : 0;
   const finalDP = getDeckPower(builtCards);
   const dpNote = maxDP > 0
     ? (finalDP <= maxDP ? `✓ Dentro do limite (${finalDP.toLocaleString('pt-BR')} / ${maxDP.toLocaleString('pt-BR')} DP)` : `⚠ Mínimo possível com suas cartas: ${finalDP.toLocaleString('pt-BR')} DP`)
     : `Poder Total: ${finalDP.toLocaleString('pt-BR')} DP`;
 
   showFmDialog(
-    '⚡ DECK EQUILIBRADO MONTADO!',
-    `${built.length} cartas • ${dpNote}\n\n• Rápidos (★1–4): ${lowCnt}\n• Médios (★5–6): ${midCnt}\n• Chefes (★7+): ${highCnt}\n• Magias/Armadilhas: ${stCnt}`,
+    '⚡ DECK COM SINERGIA MONTADO!',
+    `${builtIds.length} cartas • ${dpNote}\n\n• Rápidos (★1–4): ${lowCnt} | Médios (★5–6): ${midCnt} | Chefes (★7+): ${highCnt}\n• Magias/Armadilhas: ${stCnt} (${fieldCnt} Campo • ${equipCnt} Equips compatíveis)\n• Versões Gold/Foil/Holo equipadas automaticamente!`,
     { titleColor: '#4ade80' }
   );
 }
