@@ -949,22 +949,22 @@ html, body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
-/* ==================== BATTLE FIELD SIZING (OPÇÃO 3 — LARGER ROTATED DEF, NO EXTRA PILL) ==================== */
+/* ==================== BATTLE FIELD SIZING (CROSS-SHAPED MONSTER ZONES: FULL-SIZE ATK & DEF!) ==================== */
 .ygo-anime-card.is-battle {
-  height: 98cqh;
-  width: calc(98cqh * 0.69);
+  height: 96cqh;
+  width: calc(96cqh * 0.69);
   max-width: 96cqw;
   aspect-ratio: 0.69;
   border-width: 1.5px;
   flex-shrink: 0;
 }
 .ygo-anime-card.is-battle.is-def {
-  height: 108cqw;
-  width: calc(108cqw * 0.69);
+  height: 94cqh;
+  width: calc(94cqh * 0.69);
   max-width: none;
   transform: rotate(90deg);
-  border-color: #38bdf8;
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7), 0 3px 10px rgba(0, 0, 0, 0.85);
+  border-color: #0284c7;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.72), 0 3px 10px rgba(0, 0, 0, 0.75);
 }
 .ygo-anime-card.is-battle.is-facedown-plr {
   filter: brightness(0.72) saturate(0.75);
@@ -972,14 +972,14 @@ html, body {
   box-shadow: 0 0 10px rgba(59, 130, 246, 0.75), inset 0 0 12px rgba(15, 23, 42, 0.85);
 }
 .ygo-facedown-back {
-  height: 108cqw;
-  width: calc(108cqw * 0.69);
+  height: 94cqh;
+  width: calc(94cqh * 0.69);
   aspect-ratio: 0.69;
   border-radius: 3px;
   border: 1.5px solid #c89d4c;
   background: url('../assets/card-back.jpg') center/cover no-repeat;
   transform: rotate(90deg);
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55), 0 3px 10px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55), 0 3px 10px rgba(0, 0, 0, 0.75);
   flex-shrink: 0;
   pointer-events: none;
 }

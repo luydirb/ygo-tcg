@@ -2682,15 +2682,16 @@ function sizeDuelBoardZones() {
   }
   const rect = stage.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  const monRatio = 0.85; // Slightly wider monster slots so rotated DEF cards (Opção 3) stay large & readable
-  const stRatio = 62 / 86;
-  const stScale = 0.78;
-  const gaps = 6 * 4 + 8; // 4 vertical gaps + clean center divider space
-  const maxMonH = (rect.height - gaps) / (2 + 2 * stScale);
-  const maxMonW = (rect.width - 14) / 3;
-  const monW = Math.max(58, Math.floor(Math.min(maxMonW, maxMonH * monRatio)));
-  const monH = Math.floor(Math.min(maxMonH, monW / monRatio));
-  const stH = Math.floor(monH * stScale);
+  // Square 1:1 Cross-Shaped (+) Monster Zones + sleek double-lined S/T Zones + Center Medallion Band
+  const stRatio = 0.78;
+  const stHeightRatio = 0.84;
+  const overheadH = 46 + 26 + 20; // center medallion band (46) + half-box paddings/borders (26) + row gaps (20)
+  const maxMonH = (rect.height - overheadH) / (2 + 2 * stHeightRatio);
+  const maxMonW = (rect.width - 20) / 3;
+  const monSize = Math.max(58, Math.floor(Math.min(maxMonW, maxMonH)));
+  const monW = monSize;
+  const monH = monSize;
+  const stH = Math.floor(monH * stHeightRatio);
   const stW = Math.floor(stH * stRatio);
 
   stage.style.setProperty('--mon-w', monW + 'px');
