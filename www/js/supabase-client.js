@@ -146,9 +146,15 @@ async function hydrateUserFromCloud(user, fallbackUsername = '') {
     if (saveRow && saveRow.save_data) {
       state = normalizeStateObject(saveRow.save_data);
       state.loggedIn = true;
+      state.lastUserId = user.id;
       sbLastSyncText = '☁️ Save carregado da nuvem';
     } else {
-      // First login on this account: upload existing local progress to cloud
+      // Never inherit another authenticated account's local progress
+      if (state.lastUserId && state.lastUserId !== user.id) {
+        state = createDefaultState();
+      }
+      state.loggedIn = true;
+      state.lastUserId = user.id;
       if (fallbackUsername) state.username = fallbackUsername;
       sbLastSyncText = '☁️ Save local enviado para a nuvem';
     }
@@ -221,17 +227,27 @@ async function supabaseSignUp(email, password, username) {
 
 async function supabaseSignOut() {
   const client = getSupabaseClient();
+  clearTimeout(sbCloudTimer);
+  if (sbUser) {
+    // Final flush of current account before clearing local session
+    try { await syncSaveToCloudNow(); } catch (e) {}
+  }
   if (client) {
     try { await client.auth.signOut(); } catch (e) {}
   }
   sbUser = null;
+  // Reset local game state cleanly to fresh Visitante (keep telemetry logs intact)
+  state = createDefaultState();
   state.loggedIn = false;
   state.username = 'Visitante';
   sbLastSyncText = 'Desconectado';
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   saveState(true);
-  updateHUD();
+  if (typeof renderAllViews === 'function') renderAllViews();
+  else updateHUD();
+  if (typeof switchMainScreen === 'function') switchMainScreen('hub');
   renderAuthModal();
-  setAuthFeedback('Sessão encerrada. Modo Visitante ativo.', false);
+  setAuthFeedback('Sessão encerrada. Progresso local zerado para Visitante.', false);
 }
 
 async function initSupabaseAuth() {

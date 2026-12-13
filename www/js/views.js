@@ -110,12 +110,12 @@ const CITY_BUILDINGS_META = {
     direct: false
   },
   shrine: {
-    title: 'SANTUÁRIO',
+    title: 'MONUMENTO',
     idleSub: 'Boosters Vol. 1 & 2 • 3 pacotes grátis por dia',
     direct: true
   },
   bazar: {
-    title: 'BAZAR DE CARTAS',
+    title: 'LOJA DE CARTAS',
     idleSub: 'Loja & Duplicatas • Fusão • Troca • Quiz',
     direct: false
   },
@@ -156,7 +156,7 @@ function getCityBuildingActions(key) {
     let dupCount = 0;
     Object.values(state.owned || {}).forEach(cnt => { if (cnt > 1) dupCount += (cnt - 1); });
     return {
-      title: 'BAZAR DE CARTAS',
+      title: 'LOJA DE CARTAS',
       sub: 'Comércio, duplicatas e sabedoria do mercado',
       items: [
         { action: 'bazar:shop',   name: 'LOJA DE AVULSAS', sub: `Comprar • Vender (${dupCount} rep.)`, active: true },
