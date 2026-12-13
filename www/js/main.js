@@ -142,6 +142,31 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const cityBldgBtn = e.target.closest('[data-city-bldg]');
+  if (cityBldgBtn) {
+    const key = cityBldgBtn.dataset.cityBldg;
+    selectCityBuilding(key, true);
+    return;
+  }
+
+  if (e.target.closest('#btn-city-enter')) {
+    selectCityBuilding(selectedCityBuilding || 'arena', true);
+    return;
+  }
+
+  if (e.target.closest('#btn-city-drawer-close')) {
+    closeCityDrawer();
+    return;
+  }
+
+  const cityActBtn = e.target.closest('[data-city-action]');
+  if (cityActBtn) {
+    const subKey = cityActBtn.dataset.cityAction;
+    const roomKey = subKey.split(':')[0];
+    openPalaceRoom(roomKey, subKey);
+    return;
+  }
+
   const roomBtn = e.target.closest('[data-open-room]');
   if (roomBtn) {
     openPalaceRoom(roomBtn.dataset.openRoom);

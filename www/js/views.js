@@ -13,10 +13,11 @@ function updateHUD() {
       hudAvatar.style.border = '1.5px solid #d8bc74';
       hudAvatar.style.background = '#090f20';
     } else {
-      hudAvatar.src = 'assets/icons/logo.png';
-      hudAvatar.style.objectFit = 'contain';
-      hudAvatar.style.border = 'none';
-      hudAvatar.style.background = 'transparent';
+      hudAvatar.src = 'assets/bosses/boss_4.png';
+      hudAvatar.style.objectFit = 'cover';
+      hudAvatar.style.objectPosition = 'top center';
+      hudAvatar.style.border = '1px solid #b59848';
+      hudAvatar.style.background = '#1a2438';
     }
   }
 
@@ -80,36 +81,191 @@ function updateHUD() {
 let currentMainScreen = 'hub';
 let previousMainScreen = 'hub';
 let activePalaceRoom = null;
+let selectedCityBuilding = 'arena';
+let openCityDrawerKey = null;
 
 const PALACE_ROOM_SUBTABS = {
-  shrine: [
-    { key: 'shrine:temple', label: '🏛️ BOOSTERS' },
-    { key: 'shrine:fusion', label: '⚗️ FUSÃO' }
+  arena: [
+    { key: 'arena:campaign',   label: 'CAMPANHA' },
+    { key: 'arena:deck',       label: 'MEUS DECKS' },
+    { key: 'arena:ranked',     label: 'RANQUEADA' },
+    { key: 'arena:challenges', label: 'DESAFIOS' },
+    { key: 'arena:pvp',        label: 'PVP' }
   ],
   bazar: [
-    { key: 'bazar:shop', label: '🛒 LOJA & TROCA' },
-    { key: 'bazar:quiz', label: '🧠 QUIZ' },
-    { key: 'bazar:deck', label: '🃏 DECKS' }
+    { key: 'bazar:shop',   label: 'LOJA & TROCA' },
+    { key: 'bazar:fusion', label: 'FUSÃO' },
+    { key: 'bazar:quiz',   label: 'QUIZ' }
   ],
-  throne: [
-    { key: 'throne:collection', label: '📖 COLEÇÃO' },
-    { key: 'throne:trophies',   label: '🏆 TROFÉUS' },
-    { key: 'throne:profile',    label: '👤 PERFIL' }
+  palace: [
+    { key: 'palace:collection', label: 'COLEÇÃO' },
+    { key: 'palace:profile',    label: 'PERFIL' }
   ]
 };
+
+const CITY_BUILDINGS_META = {
+  arena: {
+    title: 'ARENA DE DUELOS',
+    idleSub: 'Campanha • Meus Decks • Ranqueada • PvP',
+    direct: false
+  },
+  shrine: {
+    title: 'SANTUÁRIO',
+    idleSub: 'Boosters Vol. 1 & 2 • 3 pacotes grátis por dia',
+    direct: true
+  },
+  bazar: {
+    title: 'BAZAR DE CARTAS',
+    idleSub: 'Loja & Duplicatas • Fusão • Troca • Quiz',
+    direct: false
+  },
+  trophies: {
+    title: 'CÂMARA DOS TROFÉUS',
+    idleSub: 'Conquistas • Prestígio por Raça • Decks de Personagem',
+    direct: true
+  },
+  palace: {
+    title: 'PALÁCIO DO FARAÓ',
+    idleSub: 'Coleção (240 cartas) • Perfil & Conta',
+    direct: false
+  }
+};
+
+function getCityBuildingActions(key) {
+  if (key === 'arena') {
+    const bossNum = Math.min(CAMPAIGN_BOSSES.length, (Number(state.campaignUnlocked) || 0) + 1);
+    const nextBoss = CAMPAIGN_BOSSES[Math.min(CAMPAIGN_BOSSES.length - 1, Number(state.campaignUnlocked) || 0)];
+    const deckCards = state.useCustomDeck && state.customDeck.length ? state.customDeck : [];
+    const dp = typeof getDeckPower === 'function' && deckCards.length ? getDeckPower(deckCards) : 0;
+    const deckMeta = state.useCustomDeck && deckCards.length
+      ? `Slot ${(state.activeDeckSlot || 0) + 1} • ${dp.toLocaleString('pt-BR')} DP`
+      : 'Auto-Deck • 3 Slots';
+    return {
+      title: 'ARENA DE DUELOS',
+      sub: `Deck Ativo: ${deckMeta}`,
+      items: [
+        { action: 'arena:campaign',   name: 'CAMPANHA',   sub: `Chefe ${bossNum}/${CAMPAIGN_BOSSES.length} • ${nextBoss ? nextBoss.name : 'Final'}`, active: true },
+        { action: 'arena:deck',       name: 'MEUS DECKS', sub: deckMeta },
+        { action: 'arena:ranked',     name: 'RANQUEADA',  sub: 'Ligas • MMR • Ranking' },
+        { action: 'arena:challenges', name: 'DESAFIOS',   sub: 'Regras especiais' },
+        { action: 'arena:pvp',        name: 'PVP ONLINE', sub: 'Criar ou entrar em sala por código', span2: true }
+      ]
+    };
+  }
+  if (key === 'bazar') {
+    let dupCount = 0;
+    Object.values(state.owned || {}).forEach(cnt => { if (cnt > 1) dupCount += (cnt - 1); });
+    return {
+      title: 'BAZAR DE CARTAS',
+      sub: 'Comércio, duplicatas e sabedoria do mercado',
+      items: [
+        { action: 'bazar:shop',   name: 'LOJA DE AVULSAS', sub: `Comprar • Vender (${dupCount} rep.)`, active: true },
+        { action: 'bazar:fusion', name: 'FUSÃO',           sub: 'Sacrificar cartas repetidas' },
+        { action: 'bazar:trade',  name: 'TROCA',           sub: 'Código entre amigos' },
+        { action: 'bazar:quiz',   name: 'QUIZ DO FARAÓ',   sub: 'Trivia diária por Ouro' }
+      ]
+    };
+  }
+  if (key === 'palace') {
+    const ownedUnique = Object.keys(state.owned || {}).filter(k => (state.owned[k] || 0) > 0).length;
+    const totalCards = (typeof cardPool !== 'undefined' && cardPool.length) ? cardPool.length : 240;
+    return {
+      title: 'PALÁCIO DO FARAÓ',
+      sub: `Álbum: ${ownedUnique}/${totalCards} cartas obtidas`,
+      items: [
+        { action: 'palace:collection', name: 'COLEÇÃO', sub: `${ownedUnique}/${totalCards} cartas no álbum`, active: true },
+        { action: 'palace:profile',    name: 'PERFIL',  sub: state.loggedIn ? (state.username || 'Conta Conectada') : 'Login & Nuvem' }
+      ]
+    };
+  }
+  return null;
+}
+
+function selectCityBuilding(key, shouldOpen = false) {
+  if (!CITY_BUILDINGS_META[key]) return;
+  selectedCityBuilding = key;
+  const meta = CITY_BUILDINGS_META[key];
+
+  document.querySelectorAll('.city-pin').forEach(pin => {
+    const isSel = pin.dataset.cityBldg === key;
+    pin.classList.toggle('active', isSel);
+    const btn = pin.querySelector('.fmr-btn');
+    if (btn) btn.classList.toggle('active', isSel);
+  });
+
+  const idleTitle = document.getElementById('city-idle-title');
+  const idleSub = document.getElementById('hub-bottom-whisper');
+  if (idleTitle) idleTitle.textContent = meta.title;
+  if (idleSub) idleSub.textContent = meta.idleSub;
+
+  if (shouldOpen) {
+    if (meta.direct) {
+      closeCityDrawer();
+      openPalaceRoom(key);
+    } else {
+      openCityDrawer(key);
+    }
+  }
+}
+
+function openCityDrawer(key) {
+  const cfg = getCityBuildingActions(key);
+  if (!cfg) {
+    openPalaceRoom(key);
+    return;
+  }
+  openCityDrawerKey = key;
+  const drawer = document.getElementById('city-drawer');
+  const idleBar = document.getElementById('city-idle-bar');
+  const bannerTxt = document.getElementById('city-top-banner-txt');
+  const dTitle = document.getElementById('city-drawer-title');
+  const dSub = document.getElementById('city-drawer-sub');
+  const dGrid = document.getElementById('city-drawer-grid');
+
+  if (bannerTxt) bannerTxt.textContent = cfg.title;
+  if (dTitle) dTitle.textContent = cfg.title;
+  if (dSub) dSub.textContent = cfg.sub;
+  if (dGrid) {
+    dGrid.innerHTML = cfg.items.map(it => `
+      <button type="button" class="fmr-btn ${it.active ? 'active' : ''} ${it.span2 ? 'span2' : ''}" data-city-action="${it.action}">
+        <div>
+          <div class="fmr-txt">${it.name}</div>
+          <div class="fmr-sub">${escapeHtml(it.sub)}</div>
+        </div>
+        ${it.span2 ? `<span class="fmr-txt" style="font-size:12.5px; color:#e2cfa0;">DUELAR <span style="font-family:sans-serif;">▸</span></span>` : ''}
+      </button>
+    `).join('');
+  }
+  document.querySelectorAll('.city-pin').forEach(pin => {
+    const isSel = pin.dataset.cityBldg === key;
+    pin.classList.toggle('dimmed', !isSel);
+  });
+  if (idleBar) idleBar.style.display = 'none';
+  if (drawer) drawer.style.display = 'flex';
+}
+
+function closeCityDrawer() {
+  openCityDrawerKey = null;
+  const drawer = document.getElementById('city-drawer');
+  const idleBar = document.getElementById('city-idle-bar');
+  const bannerTxt = document.getElementById('city-top-banner-txt');
+  if (drawer) drawer.style.display = 'none';
+  if (idleBar) idleBar.style.display = 'flex';
+  if (bannerTxt) bannerTxt.textContent = 'CIDADE DO FARAÓ';
+  document.querySelectorAll('.city-pin').forEach(pin => pin.classList.remove('dimmed'));
+}
 
 function renderPalaceHub() {
   const arenaBadge = document.getElementById('hub-badge-arena');
   const shrineBadge = document.getElementById('hub-badge-shrine');
   const throneBadge = document.getElementById('hub-badge-throne');
-  const whisperEl = document.getElementById('hub-bottom-whisper');
 
   const bossNum = Math.min(CAMPAIGN_BOSSES.length, (Number(state.campaignUnlocked) || 0) + 1);
   if (arenaBadge) {
     arenaBadge.style.display = 'inline-block';
     arenaBadge.textContent = state.campaignClearedFinal
-      ? `👑 CAMPEÃO ${CAMPAIGN_BOSSES.length}/${CAMPAIGN_BOSSES.length}`
-      : `⚔️ CHEFE ${bossNum}/${CAMPAIGN_BOSSES.length}`;
+      ? `CAMPEÃO ${CAMPAIGN_BOSSES.length}/${CAMPAIGN_BOSSES.length}`
+      : `CHEFE ${bossNum}/${CAMPAIGN_BOSSES.length}`;
   }
 
   let totalFree = 0;
@@ -121,7 +277,7 @@ function renderPalaceHub() {
   if (shrineBadge) {
     if (totalFree > 0) {
       shrineBadge.style.display = 'inline-block';
-      shrineBadge.textContent = `🎁 ${totalFree} GRÁTIS`;
+      shrineBadge.textContent = `${totalFree} GRÁTIS`;
     } else {
       shrineBadge.style.display = 'none';
     }
@@ -136,24 +292,14 @@ function renderPalaceHub() {
   if (throneBadge) {
     if (throneReady > 0) {
       throneBadge.style.display = 'inline-block';
-      throneBadge.textContent = `🏆 ${throneReady} PRONTO${throneReady > 1 ? 'S' : ''}`;
+      throneBadge.textContent = `${throneReady} PRONTO${throneReady > 1 ? 'S' : ''}`;
     } else {
       throneBadge.style.display = 'none';
     }
   }
 
-  if (whisperEl) {
-    if (totalFree > 0) {
-      whisperEl.innerHTML = `<strong>${totalFree} booster${totalFree > 1 ? 's' : ''} grátis</strong> aguardando hoje no Santuário`;
-    } else if (throneReady > 0) {
-      whisperEl.innerHTML = `<strong>${throneReady} recompensa${throneReady > 1 ? 's' : ''}</strong> pronta${throneReady > 1 ? 's' : ''} na Sala do Trono`;
-    } else {
-      const nextBoss = CAMPAIGN_BOSSES[Math.min(CAMPAIGN_BOSSES.length - 1, Number(state.campaignUnlocked) || 0)];
-      whisperEl.innerHTML = nextBoss
-        ? `Próximo duelo: <strong>${escapeHtml(nextBoss.name)}</strong> na Arena de Duelos`
-        : 'Escolha uma das 4 salas do Palácio do Faraó';
-    }
-  }
+  selectCityBuilding(selectedCityBuilding || 'arena', false);
+  if (openCityDrawerKey) openCityDrawer(openCityDrawerKey);
 }
 
 function renderRoomSubnav(roomKey, activeSubKey) {
@@ -174,54 +320,68 @@ function renderRoomSubnav(roomKey, activeSubKey) {
 }
 
 function openPalaceRoom(roomKey, subKey = null) {
+  closeCityDrawer();
   activePalaceRoom = roomKey;
-  if (roomKey === 'arena') {
-    activeArenaTab = 'campaign';
+
+  if (roomKey === 'shrine') {
     renderRoomSubnav(null, null);
-    switchMainScreen('arena');
+    switchMainScreen('temple');
     return;
   }
-  if (roomKey === 'shrine') {
-    const sub = subKey || 'shrine:temple';
-    renderRoomSubnav('shrine', sub);
-    if (sub === 'shrine:fusion') {
-      activeShopTab = 'fusion';
-      switchMainScreen('shop');
+  if (roomKey === 'trophies') {
+    renderRoomSubnav(null, null);
+    switchMainScreen('trophies');
+    return;
+  }
+  if (roomKey === 'arena') {
+    const sub = subKey || 'arena:campaign';
+    renderRoomSubnav('arena', sub);
+    if (sub === 'arena:deck') {
+      switchMainScreen('deck');
     } else {
-      switchMainScreen('temple');
+      const tabMap = {
+        'arena:campaign': 'campaign',
+        'arena:ranked': 'ranked',
+        'arena:challenges': 'challenges',
+        'arena:pvp': 'pvp'
+      };
+      activeArenaTab = tabMap[sub] || 'campaign';
+      switchMainScreen('arena');
     }
     return;
   }
   if (roomKey === 'bazar') {
     const sub = subKey || 'bazar:shop';
-    renderRoomSubnav('bazar', sub);
+    const normSub = sub === 'bazar:trade' ? 'bazar:shop' : sub;
+    renderRoomSubnav('bazar', normSub);
     if (sub === 'bazar:quiz') {
       activeArenaTab = 'quiz';
       switchMainScreen('arena');
-    } else if (sub === 'bazar:deck') {
-      switchMainScreen('deck');
+    } else if (sub === 'bazar:fusion') {
+      activeShopTab = 'fusion';
+      switchMainScreen('shop');
+    } else if (sub === 'bazar:trade') {
+      activeShopTab = 'trade';
+      switchMainScreen('shop');
     } else {
       if (activeShopTab === 'fusion') activeShopTab = 'buy';
       switchMainScreen('shop');
     }
     return;
   }
-  if (roomKey === 'throne') {
-    const sub = subKey || 'throne:collection';
-    if (sub === 'throne:profile') {
+  if (roomKey === 'palace' || roomKey === 'throne') {
+    const sub = subKey || 'palace:collection';
+    if (sub === 'palace:profile' || sub === 'throne:profile') {
       if (typeof renderAuthModal === 'function') renderAuthModal();
       const authModal = document.getElementById('modal-auth');
       if (authModal) authModal.classList.add('open');
       return;
     }
-    renderRoomSubnav('throne', sub);
-    if (sub === 'throne:trophies') {
-      switchMainScreen('trophies');
-    } else {
-      switchMainScreen('collection');
-    }
+    renderRoomSubnav('palace', 'palace:collection');
+    switchMainScreen('collection');
     return;
   }
+
   activePalaceRoom = null;
   renderRoomSubnav(null, null);
   switchMainScreen('hub');
@@ -231,10 +391,13 @@ function switchMainScreen(screenKey) {
   let targetScreen = screenKey || 'hub';
   if (targetScreen === 'hub') {
     activePalaceRoom = null;
+    closeCityDrawer();
     renderRoomSubnav(null, null);
   }
   previousMainScreen = currentMainScreen;
   currentMainScreen = targetScreen;
+
+  document.body.classList.toggle('on-city-hub', targetScreen === 'hub');
 
   const backBtn = document.getElementById('btn-palace-back');
   const profPill = document.getElementById('hud-profile-trigger');

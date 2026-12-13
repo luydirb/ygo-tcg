@@ -64,7 +64,7 @@ html, body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* ==================== APP SHELL (PALÁCIO DO FARAÓ — OBSIDIANA & OURO + MOLDURA INTEIRA) ==================== */
+/* ==================== APP SHELL (CIDADE DO FARAÓ 16-BIT + BOTÕES FORBIDDEN MEMORIES) ==================== */
 #app-shell {
   width: 100%;
   max-width: 480px;
@@ -74,30 +74,12 @@ html, body {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  background-color: #060503;
-  background-image:
-    radial-gradient(ellipse 84% 58% at 50% 48%, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0.78) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.16) 48%, rgba(0, 0, 0, 0.72) 100%),
-    url('../assets/bg/palace-bg.jpg');
-  background-size: cover, cover, cover;
-  background-position: center, center, center 46%;
-  background-repeat: no-repeat;
-  border-left: 1px solid rgba(212, 163, 56, 0.32);
-  border-right: 1px solid rgba(212, 163, 56, 0.32);
+  background-color: #141210;
+  border-left: 2px solid #8a8154;
+  border-right: 2px solid #8a8154;
   box-shadow: 0 0 56px rgba(0, 0, 0, 0.96);
 }
 
-.palace-frame-overlay {
-  position: absolute;
-  inset: 3px;
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
-  object-fit: fill;
-  z-index: 45;
-  pointer-events: none;
-  filter: sepia(0.25) saturate(1.25) brightness(0.95) drop-shadow(0 0 8px rgba(234, 179, 8, 0.55));
-}
-body.in-duel .palace-frame-overlay,
 body.in-duel #room-subnav {
   display: none !important;
 }
@@ -105,14 +87,77 @@ body.in-duel #main-views {
   padding: 0 !important;
 }
 
-/* Frameless Floating HUD tucked cleanly below Ra's golden wings */
+/* EXACT FORBIDDEN MEMORIES SLATE-STONE BUTTON (copied from reference) */
+.fmr-btn {
+  position: relative;
+  background: linear-gradient(180deg, #343b37 0%, #272c29 52%, #2c322f 100%);
+  border: 1.5px solid #8d8456;
+  box-shadow: 0 0 0 1px #101211, 0 3px 6px rgba(0, 0, 0, 0.75);
+  padding: 5px 11px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+.fmr-btn:active { transform: scale(0.97); }
+.fmr-btn::before,
+.fmr-btn::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 1.5px;
+  background: #b8b5a4;
+  box-shadow: 0 1px 0 #151816;
+  pointer-events: none;
+}
+.fmr-btn::before { top: 3px; }
+.fmr-btn::after { bottom: 3px; }
+
+.fmr-txt {
+  font-family: 'YGO Matrix SmallCaps', 'Marcellus', Georgia, serif;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #f0eee6;
+  text-shadow: 1px 2px 0 #0a0c0b;
+  line-height: 1.08;
+  white-space: nowrap;
+}
+.fmr-sub {
+  font-family: 'YGO Matrix Book', Georgia, serif;
+  font-size: 11px;
+  color: #c7c4b6;
+  text-shadow: 1px 1px 0 #0a0c0b;
+  line-height: 1.1;
+}
+
+.fmr-btn.active {
+  background: linear-gradient(180deg, #323c36 0%, #242c27 52%, #2a332e 100%);
+  border: 3px solid #d94b27;
+  box-shadow: 0 0 0 1px #1a0b07, 0 3px 8px rgba(0, 0, 0, 0.85);
+}
+.fmr-btn.active::before,
+.fmr-btn.active::after {
+  background: #c8d1c4;
+}
+.fmr-btn.active .fmr-txt {
+  color: #84f590;
+  text-shadow: 1px 2px 0 #0b1f0e;
+}
+.fmr-btn.active .fmr-sub {
+  color: #d0ebd3;
+}
+
+/* Floating HUD over top sky / screens */
 #top-hud {
   position: relative;
   z-index: 60;
-  padding: clamp(58px, 8.4dvh, 78px) 12.2% 4px !important;
+  padding: 8px 10px 6px !important;
   height: auto !important;
   min-height: 0 !important;
-  background: transparent !important;
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0.92) 0%, rgba(10, 14, 24, 0.0) 100%) !important;
   border: none !important;
   box-shadow: none !important;
   display: flex;
@@ -121,40 +166,47 @@ body.in-duel #main-views {
   gap: 5px;
   flex-shrink: 0;
 }
+body.on-city-hub #top-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: transparent !important;
+}
+
+/* PROFILE box copied from reference bottom-right */
 .palace-user-pill {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  max-width: 122px;
-  padding: 2.5px 8px 2.5px 4px;
-  border-radius: 999px;
-  background: rgba(12, 9, 5, 0.86);
-  border: 1px solid rgba(229, 185, 76, 0.72);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+  max-width: 132px;
+  padding: 3px 9px 3px 4px;
+  border-radius: 0;
+  background: #0d162e;
+  border: 2px solid #b59848;
+  box-shadow: 0 0 0 1.5px #07090f, 0 2px 6px rgba(0, 0, 0, 0.85);
   cursor: pointer;
+}
+.palace-user-pill .ygo-logo-icon {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 0 !important;
+  border: 1px solid #b59848 !important;
+  object-fit: cover !important;
+  object-position: top center !important;
+  background: #1a2438;
 }
 .palace-back-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(28, 20, 9, 0.94), rgba(12, 9, 5, 0.96));
-  border: 1.5px solid #e5b94c;
-  color: #fef08a;
-  font-family: 'YGO Matrix SmallCaps', 'Cinzel', Georgia, serif;
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
-  cursor: pointer;
+  padding: 4px 10px !important;
   flex-shrink: 0;
 }
-.palace-back-pill:active { transform: scale(0.95); }
 
-/* Contextual Room Sub-Nav (Santuário / Bazar / Sala do Trono) */
+/* Contextual Room Sub-Nav */
 .room-subnav {
   position: relative;
   z-index: 30;
-  margin: 4px 12.2% 2px;
+  margin: 2px 10px 4px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -162,155 +214,186 @@ body.in-duel #main-views {
   flex-shrink: 0;
 }
 .room-subtab {
+  position: relative;
   padding: 6px 5px;
-  border-radius: 4px;
-  background: rgba(14, 11, 6, 0.86);
-  border: 1px solid rgba(212, 163, 56, 0.45);
-  color: #d6c091;
-  font-family: 'YGO Matrix SmallCaps', 'Cinzel', Georgia, serif;
-  font-size: 9.5px;
+  background: #2b312e;
+  border: 1.5px solid #8d8456;
+  box-shadow: 0 0 0 1px #101211;
+  color: #e4e1d4;
+  font-family: 'YGO Matrix SmallCaps', 'Marcellus', Georgia, serif;
+  font-size: 11px;
   font-weight: 900;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-align: center;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: all 0.12s ease;
 }
 .room-subtab.active {
-  background: linear-gradient(180deg, #d8a63c 0%, #8c5c12 100%);
-  border-color: #fef08a;
-  color: #ffffff;
-  text-shadow: 0 1px 2px #000;
-  box-shadow: 0 2px 10px rgba(212, 163, 56, 0.35);
+  background: #27322c;
+  border: 2.5px solid #d94b27;
+  color: #84f590;
+  text-shadow: 1px 1px 0 #0b1f0e;
 }
 
-/* Main Views padded cleanly INSIDE the golden Yu-Gi-Oh! frame */
 #main-views {
-  padding: 2px 12.2% clamp(74px, 10.6dvh, 96px) !important;
+  padding: 0 !important;
 }
 #bottom-nav {
   display: none !important;
 }
 
-/* ==================== PALÁCIO DO FARAÓ (4-ROOM HUB) ==================== */
+/* ==================== CIDADE DO FARAÓ 16-BIT HUB ==================== */
 #view-hub {
-  justify-content: space-between;
-  padding: 2px 2px 4px !important;
-  gap: 8px !important;
-}
-.hub-crest {
-  text-align: center;
-  padding: 4px 0 0;
-}
-.hub-title {
-  font-size: 16.5px;
-  font-weight: 900;
-  letter-spacing: 0.13em;
-  background: linear-gradient(180deg, #fff7c2 0%, #f5c542 55%, #b47b18 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.95));
-}
-.hub-sub {
-  font-size: 8.5px;
-  font-weight: 800;
-  color: #d6c091;
-  letter-spacing: 0.16em;
-  margin-top: 2px;
-  text-shadow: 0 1px 4px #000;
-}
-.hub-portals {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  margin: auto 0;
-}
-.hub-portal-btn {
   position: relative;
   width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  text-align: left;
-  background: linear-gradient(135deg, rgba(14, 11, 6, 0.88) 0%, rgba(30, 22, 10, 0.84) 100%);
-  border: 1.5px solid rgba(229, 185, 76, 0.8);
-  box-shadow: inset 0 0 14px rgba(212, 163, 56, 0.14), 0 6px 18px rgba(0, 0, 0, 0.85);
-  border-radius: 5px;
-  cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-}
-.hub-portal-btn:active {
-  transform: scale(0.98);
-  border-color: #fef08a;
-  box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
-}
-.hub-portal-ico {
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
-  border: 1.5px solid #e5b94c;
-  background: radial-gradient(circle at 35% 30%, #2c200e, #090704);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  height: 100%;
+  padding: 0 !important;
+  gap: 0 !important;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+  background: #101018;
 }
-.hub-portal-ico img {
+.city-map-bg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top;
+  object-position: center 48%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
 }
-.hub-portal-txt { flex: 1; min-width: 0; }
-.hub-portal-name {
-  font-size: 13px;
+.city-top-banner {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  padding: 7px 22px;
+  pointer-events: none;
+}
+.city-top-banner .fmr-txt {
+  font-size: 15.5px;
+  letter-spacing: 0.1em;
+}
+.city-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 18;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: opacity 0.16s ease, transform 0.12s ease;
+}
+.city-pin .fmr-btn { padding: 5px 11px; }
+.city-pin .fmr-txt { font-size: 12px; }
+.city-pin.dimmed { opacity: 0.68; }
+.city-badge {
+  padding: 1px 7px;
+  font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+  font-size: 10px;
   font-weight: 900;
-  color: #fef08a;
   letter-spacing: 0.05em;
-  text-shadow: 0 1px 4px #000;
+  color: #fff;
+  border: 1.5px solid #0e0e0e;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
 }
-.hub-portal-desc {
-  font-size: 9.5px;
-  font-weight: 700;
-  color: #e2d2b0;
-  margin-top: 2px;
-  line-height: 1.25;
+.city-badge.red { background: #a82b1e; border-color: #e69585; }
+.city-badge.green { background: #246e3b; border-color: #8fd4a4; }
+.city-badge.gold { background: #8c6018; border-color: #ebd07a; color: #fff6d1; }
+
+.city-idle-bar {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 25;
+  background: rgba(24, 28, 26, 0.94);
+  border: 1.5px solid #8d8456;
+  box-shadow: 0 0 0 1.5px #0c0e0d, 0 6px 18px rgba(0, 0, 0, 0.88);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
-.hub-portal-arrow {
-  font-size: 18px;
+
+.city-drawer {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 28;
+  background: rgba(22, 26, 24, 0.95);
+  border: 2px solid #8d8456;
+  box-shadow: 0 0 0 2px #0a0c0b, 0 -8px 26px rgba(0, 0, 0, 0.92);
+  padding: 9px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.city-d-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(184, 181, 164, 0.35);
+}
+.city-d-title {
+  font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+  font-size: 15.5px;
   font-weight: 900;
-  color: #e5b94c;
+  letter-spacing: 0.08em;
+  color: #f0eee6;
+  text-shadow: 1px 2px 0 #000;
+  line-height: 1.05;
+}
+.city-d-sub {
+  font-family: 'YGO Matrix Book', Georgia, serif;
+  font-size: 11.5px;
+  color: #c7c4b6;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.city-d-close {
+  padding: 2px 9px;
+  background: #8c261c;
+  border: 1.5px solid #d98c7c;
+  box-shadow: 0 0 0 1px #0d0e0d;
+  font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
   flex-shrink: 0;
 }
-.hub-portal-badge {
-  position: absolute;
-  top: -8px;
-  right: 10px;
-  padding: 1.5px 8px;
-  border-radius: 999px;
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  background: #15803d;
-  color: #dcfce7;
-  border: 1px solid #86efac;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+.city-d-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
 }
-.hub-portal-badge.red  { background: #991b1b; color: #fee2e2; border-color: #fca5a5; }
-.hub-portal-badge.gold { background: #78350f; color: #fef08a; border-color: #facc15; }
-.hub-whisper {
-  text-align: center;
-  font-size: 9.5px;
-  font-weight: 700;
-  color: #d6c091;
-  background: rgba(8, 6, 4, 0.82);
-  border: 1px solid rgba(212, 163, 56, 0.45);
-  border-radius: 999px;
-  padding: 5px 10px;
+.city-d-grid .fmr-btn {
+  padding: 8px 10px;
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
 }
-.hub-whisper strong { color: #fde047; }
+.city-d-grid .fmr-txt { font-size: 14px; }
+.city-d-grid .fmr-btn.span2 {
+  grid-column: span 2;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
 
 /* Dynamic Set Ambient Backdrop & Light Wash on Templo (Option C) */
 #view-temple {
@@ -575,10 +658,10 @@ body.in-duel #main-views {
 
 .hud-pill {
   height: 26px;
-  background: rgba(12, 9, 5, 0.88);
-  border-radius: 999px;
-  border: 1px solid rgba(229, 185, 76, 0.72);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 245, 200, 0.14);
+  background: #2b312e;
+  border-radius: 0;
+  border: 1.5px solid #8d8456;
+  box-shadow: 0 0 0 1px #101211, 0 2px 5px rgba(0, 0, 0, 0.8);
   padding: 0 7px 0 5px;
   display: inline-flex;
   align-items: center;
@@ -592,11 +675,11 @@ body.in-duel #main-views {
   width: 26px;
   height: 26px;
   padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(229, 185, 76, 0.75);
-  background: rgba(12, 9, 5, 0.88);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 245, 200, 0.16);
-  color: var(--gold-bright);
+  border-radius: 0;
+  border: 1.5px solid #8d8456;
+  background: #2b312e;
+  box-shadow: 0 0 0 1px #101211, 0 2px 5px rgba(0, 0, 0, 0.8);
+  color: #f0eee6;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -645,7 +728,7 @@ body.in-duel #main-views {
 #top-dropdown-menu {
   position: absolute;
   top: calc(100% + 4px);
-  right: 12%;
+  right: 10px;
   width: 220px;
   z-index: 250;
   display: none;

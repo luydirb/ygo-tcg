@@ -7,25 +7,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=112" />
+  <link rel="stylesheet" href="css/base.css?v=113" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=111" />
+  <link rel="stylesheet" href="css/arena.css?v=113" />
 </head>
-<body>
+<body class="on-city-hub">
   <div id="app-shell">
-    <!-- FULL-SCREEN YU-GI-OH! GOLDEN EGYPTIAN FRAME OVERLAY (hidden in duel) -->
-    <img class="palace-frame-overlay" src="assets/bg/palace-frame.png" alt="" aria-hidden="true" draggable="false" />
-
-    <!-- ==================== FLOATING INTEGRATED HUD (INSIDE GOLDEN FRAME, NO BLOCKY HEADER) ==================== -->
+    <!-- ==================== FLOATING INTEGRATED HUD (FORBIDDEN MEMORIES SLATE-STONE STYLE) ==================== -->
     <header id="top-hud">
-      <button type="button" id="btn-palace-back" class="palace-back-pill" title="Voltar ao Palácio do Faraó" style="display:none;">
-        <span style="font-family:'Exo 2',sans-serif; font-size:13px; line-height:1; margin-right:2px;">‹</span>PALÁCIO
+      <button type="button" id="btn-palace-back" class="fmr-btn palace-back-pill" title="Voltar à Cidade do Faraó" style="display:none;">
+        <span class="fmr-txt" style="font-size:12px;"><span style="font-family:'Exo 2',sans-serif; margin-right:3px;">‹</span>CIDADE</span>
       </button>
 
       <div id="hud-profile-trigger" data-menu-modal="modal-auth" title="Abrir Conta e Perfil" class="palace-user-pill">
-        <img id="hud-profile-avatar" src="assets/playmat/millennium-eye-center.png" alt="Perfil" class="ygo-logo-icon" draggable="false" />
-        <div id="hud-user-tag" class="font-ygo-brand" style="min-width:0; font-size:11px; font-weight:900; color:var(--gold-bright); letter-spacing:0.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+        <img id="hud-profile-avatar" src="assets/bosses/boss_4.png" alt="Perfil" class="ygo-logo-icon" draggable="false" />
+        <div id="hud-user-tag" class="font-ygo-brand" style="min-width:0; font-size:12px; font-weight:900; color:#f0cf65; letter-spacing:0.05em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
           Visitante
         </div>
       </div>
@@ -83,56 +80,59 @@
 
     <!-- ==================== MAIN SCREENS ==================== -->
     <main id="main-views">
-      <!-- 0. PALÁCIO DO FARAÓ (HUB INICIAL DE 4 SALAS ESTILO FORBIDDEN MEMORIES) -->
+      <!-- 0. CIDADE DO FARAÓ (HUB 16-BIT PIXEL ART COM 5 ESTRUTURAS + BOTÕES FORBIDDEN MEMORIES) -->
       <section id="view-hub" class="screen-view active">
-        <div class="hub-crest">
-          <div class="hub-title font-cinzel">PALÁCIO DO FARAÓ</div>
-          <div class="hub-sub">MEMÓRIAS PROIBIDAS</div>
+        <img class="city-map-bg" src="assets/bg/city-map-16bit.png" alt="Cidade do Faraó" draggable="false" />
+
+        <div id="city-top-banner" class="fmr-btn city-top-banner">
+          <div id="city-top-banner-txt" class="fmr-txt">CIDADE DO FARAÓ</div>
         </div>
 
-        <div class="hub-portals">
-          <button type="button" class="hub-portal-btn" data-open-room="arena">
-            <span id="hub-badge-arena" class="hub-portal-badge red" style="display:none;">⚔️ CHEFE 1/16</span>
-            <div class="hub-portal-ico"><img src="assets/bosses/boss_4.png" alt="Arena" draggable="false" /></div>
-            <div class="hub-portal-txt">
-              <div class="hub-portal-name font-cinzel">ARENA DE DUELOS</div>
-              <div class="hub-portal-desc">Campanha • Ranqueada • Desafios • PvP</div>
-            </div>
-            <span class="hub-portal-arrow">›</span>
-          </button>
+        <!-- 5 Interactive Landmarks on the 16-bit City Map -->
+        <button type="button" class="city-pin" data-city-bldg="palace" style="left: 25%; top: 26%;">
+          <span class="fmr-btn"><span class="fmr-txt">PALÁCIO</span></span>
+        </button>
 
-          <button type="button" class="hub-portal-btn" data-open-room="shrine">
-            <span id="hub-badge-shrine" class="hub-portal-badge" style="display:none;">🎁 6 GRÁTIS</span>
-            <div class="hub-portal-ico"><img src="assets/packs/FM1.jpg" alt="Santuário" draggable="false" /></div>
-            <div class="hub-portal-txt">
-              <div class="hub-portal-name font-cinzel">SANTUÁRIO</div>
-              <div class="hub-portal-desc">Boosters Vol. 1 &amp; 2 • Laboratório de Fusão</div>
-            </div>
-            <span class="hub-portal-arrow">›</span>
-          </button>
+        <button type="button" class="city-pin" data-city-bldg="shrine" style="left: 79%; top: 27%;">
+          <span id="hub-badge-shrine" class="city-badge green" style="display:none;">6 GRÁTIS</span>
+          <span class="fmr-btn"><span class="fmr-txt">SANTUÁRIO</span></span>
+        </button>
 
-          <button type="button" class="hub-portal-btn" data-open-room="bazar">
-            <div class="hub-portal-ico"><img src="assets/icons/deck.png" alt="Bazar" style="object-fit:contain; padding:5px;" draggable="false" /></div>
-            <div class="hub-portal-txt">
-              <div class="hub-portal-name font-cinzel">BAZAR DE CARTAS</div>
-              <div class="hub-portal-desc">Loja &amp; Troca • Quiz • Construtor de Decks</div>
-            </div>
-            <span class="hub-portal-arrow">›</span>
-          </button>
+        <button type="button" class="city-pin active" data-city-bldg="arena" style="left: 50%; top: 53%;">
+          <span id="hub-badge-arena" class="city-badge red" style="display:none;">CHEFE 1/16</span>
+          <span class="fmr-btn active"><span class="fmr-txt">ARENA DE DUELOS</span></span>
+        </button>
 
-          <button type="button" class="hub-portal-btn" data-open-room="throne">
-            <span id="hub-badge-throne" class="hub-portal-badge gold" style="display:none;">🏆 PRONTOS</span>
-            <div class="hub-portal-ico"><img src="assets/playmat/millennium-eye-center.png" alt="Sala do Trono" draggable="false" /></div>
-            <div class="hub-portal-txt">
-              <div class="hub-portal-name font-cinzel">SALA DO TRONO</div>
-              <div class="hub-portal-desc">Perfil • Coleção • Troféus &amp; Prestígio</div>
-            </div>
-            <span class="hub-portal-arrow">›</span>
+        <button type="button" class="city-pin" data-city-bldg="trophies" style="left: 22%; top: 78%;">
+          <span id="hub-badge-throne" class="city-badge gold" style="display:none;">PRONTOS</span>
+          <span class="fmr-btn"><span class="fmr-txt">TROFÉUS</span></span>
+        </button>
+
+        <button type="button" class="city-pin" data-city-bldg="bazar" style="left: 76%; top: 80%;">
+          <span class="fmr-btn"><span class="fmr-txt">BAZAR</span></span>
+        </button>
+
+        <!-- Bottom Idle Bar (focused landmark summary + ENTRAR) -->
+        <div id="city-idle-bar" class="city-idle-bar">
+          <div style="min-width:0;">
+            <div id="city-idle-title" class="city-d-title">ARENA DE DUELOS</div>
+            <div id="hub-bottom-whisper" class="city-d-sub">Campanha • Meus Decks • Ranqueada • PvP</div>
+          </div>
+          <button type="button" id="btn-city-enter" class="fmr-btn active" style="padding:7px 16px; flex-shrink:0;">
+            <span class="fmr-txt" style="font-size:13.5px;">ENTRAR</span>
           </button>
         </div>
 
-        <div id="hub-bottom-whisper" class="hub-whisper">
-          Escolha uma das 4 salas do Palácio do Faraó
+        <!-- Bottom RPG Contextual Drawer (Option 1 — 2x2 Grid with Forbidden Memories Slate Buttons) -->
+        <div id="city-drawer" class="city-drawer" style="display:none;">
+          <div class="city-d-head">
+            <div style="min-width:0;">
+              <div id="city-drawer-title" class="city-d-title">ARENA DE DUELOS</div>
+              <div id="city-drawer-sub" class="city-d-sub">Escolha uma opção</div>
+            </div>
+            <button type="button" id="btn-city-drawer-close" class="city-d-close" aria-label="Fechar">X</button>
+          </div>
+          <div id="city-drawer-grid" class="city-d-grid"></div>
         </div>
       </section>
 
@@ -1136,13 +1136,13 @@
   <script src="js/api.js?v=111"></script>
   <script src="js/cards-ui.js?v=111"></script>
   <script src="js/pack-opening.js?v=111"></script>
-  <script src="js/views.js?v=111"></script>
+  <script src="js/views.js?v=113"></script>
   <script src="js/duel-vfx.js?v=111"></script>
   <script src="js/card-effects.js?v=111"></script>
   <script src="js/monster-effects.js?v=111"></script>
   <script src="js/duel.js?v=111"></script>
   <script src="js/pvp.js?v=111"></script>
   <script src="js/trade.js?v=111"></script>
-  <script src="js/main.js?v=111"></script>
+  <script src="js/main.js?v=113"></script>
 </body>
 </html>
