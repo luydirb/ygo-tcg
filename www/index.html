@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=113" />
+  <link rel="stylesheet" href="css/base.css?v=114" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=113" />
@@ -409,8 +409,8 @@
 
       <!-- 4. ARENA (CAMPANHA + RANQUEADA + QUIZ) -->
       <section id="view-arena" class="screen-view" style="padding:8px; gap:6px;">
-        <!-- Mode Switcher -->
-        <div style="display:grid; grid-template-columns:repeat(5, 1fr) 26px; gap:4px; align-items:center; flex-shrink:0;">
+        <!-- Mode Switcher (hidden now that #room-subnav handles Arena/Bazar navigation cleanly) -->
+        <div style="display:none; grid-template-columns:repeat(5, 1fr) 26px; gap:4px; align-items:center; flex-shrink:0;">
           <button type="button" id="arena-tab-campaign" class="fm-btn-gold" style="padding:6px 2px; font-size:9px;">CAMPANHA</button>
           <button type="button" id="arena-tab-challenges" class="fm-btn" style="padding:6px 2px; font-size:9px;">DESAFIOS</button>
           <button type="button" id="arena-tab-ranked" class="fm-btn" style="padding:6px 2px; font-size:9px;">RANQUE</button>
@@ -1136,7 +1136,7 @@
   <script src="js/api.js?v=111"></script>
   <script src="js/cards-ui.js?v=111"></script>
   <script src="js/pack-opening.js?v=111"></script>
-  <script src="js/views.js?v=113"></script>
+  <script src="js/views.js?v=114"></script>
   <script src="js/duel-vfx.js?v=111"></script>
   <script src="js/card-effects.js?v=111"></script>
   <script src="js/monster-effects.js?v=111"></script>

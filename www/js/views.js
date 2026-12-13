@@ -49,7 +49,7 @@ function updateHUD() {
     btn.className = `${isAllFree ? 'fm-btn-gold' : 'fm-btn'} tabular`;
     if (isAllFree) {
       sub.textContent = 'GRÁTIS';
-      sub.style.color = '#14532d';
+      sub.style.color = '#d0ebd3';
     } else if (freeUsed > 0) {
       sub.textContent = `${goldCost.toLocaleString('pt-BR')} G (-${freeUsed} grátis)`;
       sub.style.color = '#86efac';
