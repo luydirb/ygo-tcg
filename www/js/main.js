@@ -142,6 +142,46 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const modernBldgBtn = e.target.closest('[data-modern-bldg]');
+  if (modernBldgBtn) {
+    openModernBuilding(modernBldgBtn.dataset.modernBldg);
+    return;
+  }
+
+  if (e.target.closest('#btn-modern-interior-back')) {
+    closeModernInterior();
+    return;
+  }
+
+  if (e.target.closest('#btn-missions-tab')) {
+    openMissionsDrawer();
+    return;
+  }
+
+  if (e.target.closest('#btn-missions-close') || e.target.id === 'missions-drawer-backdrop') {
+    closeMissionsDrawer();
+    return;
+  }
+
+  const claimMissionBtn = e.target.closest('[data-claim-mission]');
+  if (claimMissionBtn) {
+    const [period, mid] = claimMissionBtn.dataset.claimMission.split(':');
+    claimMissionReward(period, mid);
+    return;
+  }
+
+  if (e.target.closest('#btn-preduel-cancel')) {
+    closePreDuelDialogue();
+    return;
+  }
+
+  if (e.target.closest('#btn-preduel-start')) {
+    const b = pendingPreDuelBoss;
+    closePreDuelDialogue();
+    if (b) startDuel('campaign', b);
+    return;
+  }
+
   const cityBldgBtn = e.target.closest('[data-city-bldg]');
   if (cityBldgBtn) {
     const key = cityBldgBtn.dataset.cityBldg;
@@ -311,7 +351,7 @@ document.addEventListener('click', (e) => {
   const bossBtn = e.target.closest('.start-boss-btn');
   if (bossBtn) {
     const boss = CAMPAIGN_BOSSES[Number(bossBtn.dataset.bossId)];
-    if (boss) startDuel('campaign', boss);
+    if (boss) openPreDuelDialogue(boss);
     return;
   }
 
@@ -352,6 +392,7 @@ document.addEventListener('click', (e) => {
       state.coins += comboGain;
       state.stats.goldEarned += comboGain;
       state.stats.quizCorrect++;
+      if (typeof recordMissionProgress === 'function') recordMissionProgress('quizCorrect', 1);
       let msg = `✓ CORRETO! +${comboGain} G • +${dustGain} Pó (Combo x${state.quizStreak})`;
       if (state.quizStreak >= 10) {
         state.quizStreak = 0;

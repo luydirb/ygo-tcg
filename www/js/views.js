@@ -181,92 +181,416 @@ function getCityBuildingActions(key) {
   return null;
 }
 
-function selectCityBuilding(key, shouldOpen = false) {
-  if (!CITY_BUILDINGS_META[key]) return;
-  selectedCityBuilding = key;
-  const meta = CITY_BUILDINGS_META[key];
+// ==================== ERA MODERNA — HUB, 3 INTERIORES, DIÁLOGO FM & MISSÕES ====================
+let activeModernInterior = null; // null | 'shop' | 'club' | 'museum'
+let modernVisualsInitialized = false;
+let pendingPreDuelBoss = null;
+let preDuelTypeTimer = null;
 
-  document.querySelectorAll('.city-pin').forEach(pin => {
-    const isSel = pin.dataset.cityBldg === key;
-    pin.classList.toggle('active', isSel);
-    const btn = pin.querySelector('.fmr-btn');
-    if (btn) btn.classList.toggle('active', isSel);
-  });
+const MODERN_INTERIOR_META = {
+  shop:   { zx: '26%', zy: '55%', backLabel: 'LOJA' },
+  club:   { zx: '78%', zy: '56%', backLabel: 'CAFÉ' },
+  museum: { zx: '28%', zy: '27%', backLabel: 'MUSEU' }
+};
 
-  const idleTitle = document.getElementById('city-idle-title');
-  const idleSub = document.getElementById('hub-bottom-whisper');
-  if (idleTitle) idleTitle.textContent = meta.title;
-  if (idleSub) idleSub.textContent = meta.idleSub;
+const MILLENNIUM_RELICS = [
+  { id: 'puzzle',   name: 'Enigma do Milênio',  icon: '▲', bossId: 0,  bossName: 'Simon Muran' },
+  { id: 'eye',      name: 'Olho do Milênio',    icon: '◉', bossId: 3,  bossName: 'Mai Valentine' },
+  { id: 'key',      name: 'Chave do Milênio',   icon: '⚷', bossId: 5,  bossName: 'Shadi' },
+  { id: 'ring',     name: 'Anel do Milênio',    icon: '◎', bossId: 6,  bossName: 'Bakura' },
+  { id: 'necklace', name: 'Colar do Milênio',   icon: '◈', bossId: 7,  bossName: 'Isis' },
+  { id: 'rod',      name: 'Cetro do Milênio',   icon: '☥', bossId: 8,  bossName: 'Priest Seto' },
+  { id: 'scale',    name: 'Balança do Milênio', icon: '⚖', bossId: 14, bossName: 'Heishin' }
+];
 
-  if (shouldOpen) {
-    if (meta.direct) {
-      closeCityDrawer();
-      openPalaceRoom(key);
-    } else {
-      openCityDrawer(key);
-    }
-  }
+const BOSS_PREDUEL_QUOTES = {
+  0:  'Mostre-me se você realmente merece carregar um baralho neste torneio. Vamos começar com um duelo de verdade!',
+  1:  'Heh! Você acha mesmo que suas cartas aguentam a fúria dos meus Dinossauros? Vou esmagar seu campo!',
+  2:  'Kukuku... Meus insetos já armaram a teia ao seu redor. Quando perceber, não terá mais escapatória!',
+  3:  'Espero que não seja mais um duelista metido. Minhas Harpias não perdoam nenhum deslize!',
+  4:  'Escuta aqui, garoto: nesse estádio só vence quem joga pesado. Prepara-se pras minhas Máquinas!',
+  5:  'O destino das Relíquias do Milênio observa este duelo. Prove a força da sua mente e do seu coração.',
+  6:  'Hehehe... O Anel do Milênio escolheu você como meu próximo alvo. Vamos ver quanto tempo sobrevive!',
+  7:  'As águas já me revelaram o desfecho desta partida... Mas um verdadeiro duelista pode desafiar o destino.',
+  8:  'Somente o mais forte tem o direito de empunhar o Dragão Branco. Mostre-me todo o seu poder!',
+  9:  'A floresta sagrada responde ao meu chamado. Nenhum intruso jamais saiu vitorioso daqui!',
+  10: 'As ondas do oceano engolem os imprudentes. Sinta a pressão das profundezas!',
+  11: 'Os ventos da montanha vão varrer seus monstros do campo antes que consiga reagir!',
+  12: 'Sob o sol implacável do deserto, apenas os verdadeiros mestres permanecem de pé!',
+  13: 'As trevas consomem os fracos. Seu baralho não passará de cinzas diante da minha magia!',
+  14: 'Insolente! Ousa desafiar o Supremo Sacerdote? Vou tomar suas Relíquias à força agora mesmo!',
+  15: 'Finalmente chegou diante de mim... Que comece o duelo definitivo que decidirá o destino das Relíquias!'
+};
+
+const DAILY_MISSIONS_DEF = [
+  { id: 'd_win1',  title: 'Vencer 1 duelo hoje',     metric: 'duelsWon',    target: 1, reward: 150 },
+  { id: 'd_pack1', title: 'Abrir 1 booster hoje',    metric: 'packsOpened', target: 1, reward: 120 },
+  { id: 'd_win3',  title: 'Vencer 3 duelos hoje',    metric: 'duelsWon',    target: 3, reward: 300 },
+  { id: 'd_quiz2', title: 'Acertar 2 perguntas no Quiz', metric: 'quizCorrect', target: 2, reward: 180 }
+];
+
+const WEEKLY_MISSIONS_DEF = [
+  { id: 'w_win10',  title: 'Vencer 10 duelos na semana',   metric: 'duelsWon',    target: 10, reward: 800 },
+  { id: 'w_pack5',  title: 'Abrir 5 boosters na semana',   metric: 'packsOpened', target: 5,  reward: 600 },
+  { id: 'w_cards20',title: 'Puxar 20 cartas na semana',    metric: 'cardsPulled', target: 20, reward: 700 }
+];
+
+function applyModernGouacheTo(srcUrl, targetId, darkZones) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const W = img.width, H = img.height;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const id = ctx.getImageData(0, 0, W, H);
+      const d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i] / 255, g = d[i+1] / 255, b = d[i+2] / 255;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const warmth = Math.max(0, r - b);
+        const sm = Math.max(0, 1 - lum * 1.25) * (1 - Math.min(1, warmth * 1.8));
+        r -= sm * 0.04; g -= sm * 0.01; b += sm * 0.055;
+        const mm = Math.max(0, 1 - Math.abs(lum - 0.55) * 2.4) * (1 - Math.min(1, warmth * 2.0));
+        r -= mm * 0.035; b += mm * 0.0315;
+        r = (r - 0.5) * 1.12 + 0.51;
+        g = (g - 0.5) * 1.12 + 0.51;
+        b = (b - 0.5) * 1.12 + 0.51;
+        const l2 = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = l2 + (r - l2) * 1.18; g = l2 + (g - l2) * 1.18; b = l2 + (b - l2) * 1.18;
+        d[i] = Math.max(0, Math.min(255, Math.round(r * 255)));
+        d[i+1] = Math.max(0, Math.min(255, Math.round(g * 255)));
+        d[i+2] = Math.max(0, Math.min(255, Math.round(b * 255)));
+      }
+      if (darkZones && darkZones.length) {
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            let hit = false;
+            for (const z of darkZones) if (x >= z[0] && x <= z[2] && y >= z[1] && y <= z[3]) { hit = true; break; }
+            if (!hit) continue;
+            const i = (y * W + x) * 4;
+            const r = d[i], g = d[i+1], b = d[i+2];
+            if (r > 165 && g > 125 && (r - b) > 45 && (g - b) > 20) {
+              d[i] = Math.round(r * 0.26); d[i+1] = Math.round(g * 0.34); d[i+2] = Math.min(255, Math.round(b * 0.58 + 26));
+            }
+          }
+        }
+      }
+      const copy = new Uint8ClampedArray(d);
+      let seed = 1337;
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          const idx = (y * W + x) * 4;
+          seed = (seed * 16807) % 2147483647;
+          const grain = ((seed / 2147483647) - 0.5) * 14;
+          for (let ch = 0; ch < 3; ch++) {
+            const avg = (copy[idx-4+ch] + copy[idx+4+ch] + copy[idx-W*4+ch] + copy[idx+W*4+ch]) * 0.25;
+            const v = copy[idx+ch] + (copy[idx+ch] - avg) * 0.68 + grain;
+            d[idx+ch] = Math.max(0, Math.min(255, Math.round(v)));
+          }
+        }
+      }
+      ctx.putImageData(id, 0, 0);
+      target.setAttribute('href', c.toDataURL('image/jpeg', 0.92));
+    } catch (e) {}
+  };
+  img.src = srcUrl;
 }
 
-function openCityDrawer(key) {
-  const cfg = getCityBuildingActions(key);
-  if (!cfg) {
-    openPalaceRoom(key);
+function initModernHubVisuals() {
+  if (modernVisualsInitialized) return;
+  modernVisualsInitialized = true;
+
+  applyModernGouacheTo('assets/bg/era-moderna-v4-hd.jpg', 'modern-bg-img', [
+    [535, 195, 650, 260], [660, 255, 748, 330], [580, 385, 665, 465],
+    [472, 415, 535, 495], [0, 515, 128, 608], [632, 512, 756, 618], [0, 780, 72, 878]
+  ]);
+  applyModernGouacheTo('assets/bg/modern-shop-hd.jpg',   'mshop-bg');
+  applyModernGouacheTo('assets/bg/modern-cafe-hd.jpg',   'mcafe-bg');
+  applyModernGouacheTo('assets/bg/modern-museum-hd.jpg', 'mmuseum-bg');
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, a, p) => {
+    if (!p) return null;
+    const n = document.createElementNS(NS, tag);
+    for (const k in a) n.setAttribute(k, a[k]);
+    p.appendChild(n);
+    return n;
+  };
+  const bayLayer = document.getElementById('modern-bay-layer');
+  const starsLayer = document.getElementById('modern-stars-layer');
+  const fountainLayer = document.getElementById('modern-fountain-layer');
+  if (!bayLayer || !starsLayer || !fountainLayer) return;
+
+  const stars = Array.from({ length: 24 }, (_, i) => ({
+    n: mk('circle', { cx: (i * 89 + 20) % 720 + 16, cy: (i * 29 + 10) % 104 + 8, r: 1.0 + (i % 3) * 0.45, fill: '#fff8e0' }, starsLayer),
+    p: i * 1.1, s: 0.45 + (i % 4) * 0.15
+  }));
+  const bayRipples = Array.from({ length: 18 }, (_, i) => {
+    const m = i < 6;
+    const bx = m ? (368 + (i * 19) % 92) : ((i * 86) % 600);
+    return {
+      n: mk('rect', { x: bx, y: 198 + (i % 8) * 11, width: m ? (18 + (i % 4) * 10) : (22 + (i % 4) * 12), height: 1.6, rx: 1, fill: m ? '#e2f2ff' : '#9ed2ff' }, bayLayer),
+      bx, x: bx, s: m ? 0.03 : (0.06 + (i % 3) * 0.03), p: i * 1.0, m
+    };
+  });
+  const fDrops = Array.from({ length: 7 }, (_, i) => ({
+    n: mk('circle', { cx: 455 + (i - 3) * 4, cy: 542, r: 1.5, fill: '#d6f0ff', opacity: 0.5 }, fountainLayer),
+    ang: (i / 7) * Math.PI * 2, p: i * 0.9
+  }));
+
+  let t = 0;
+  function modernLoop() {
+    if (currentMainScreen === 'hub' && !activeModernInterior) {
+      t += 0.007;
+      for (const s of stars) s.n.setAttribute('opacity', (0.28 + 0.56 * Math.abs(Math.sin(t * s.s + s.p))).toFixed(2));
+      for (const r of bayRipples) {
+        if (r.m) {
+          r.n.setAttribute('x', (r.bx + Math.sin(t * 0.7 + r.p) * 5).toFixed(1));
+          r.n.setAttribute('opacity', (0.14 + 0.22 * Math.abs(Math.sin(t * 0.8 + r.p))).toFixed(2));
+        } else {
+          r.x = (r.x + r.s) % 620;
+          r.n.setAttribute('x', (r.x - 20).toFixed(1));
+          r.n.setAttribute('opacity', (0.07 + 0.13 * Math.abs(Math.sin(t * 0.7 + r.p))).toFixed(2));
+        }
+      }
+      for (const f of fDrops) {
+        const rad = 4 + 10 * Math.abs(Math.sin(t * 1.2 + f.p));
+        f.n.setAttribute('cx', (455 + Math.cos(f.ang + t * 0.4) * rad).toFixed(1));
+        f.n.setAttribute('cy', (542 + Math.sin(f.ang + t * 0.4) * rad * 0.65).toFixed(1));
+        f.n.setAttribute('opacity', (0.18 + 0.42 * Math.abs(Math.sin(t * 1.4 + f.p))).toFixed(2));
+      }
+    }
+    requestAnimationFrame(modernLoop);
+  }
+  requestAnimationFrame(modernLoop);
+}
+
+function openModernBuilding(key) {
+  if (key === 'stadium') {
+    activeModernInterior = null;
+    openPalaceRoom('arena', 'arena:campaign');
     return;
   }
-  openCityDrawerKey = key;
-  const drawer = document.getElementById('city-drawer');
-  const idleBar = document.getElementById('city-idle-bar');
-  const bannerTxt = document.getElementById('city-top-banner-txt');
-  const dTitle = document.getElementById('city-drawer-title');
-  const dSub = document.getElementById('city-drawer-sub');
-  const dGrid = document.getElementById('city-drawer-grid');
+  const meta = MODERN_INTERIOR_META[key];
+  if (!meta) return;
+  const outer = document.getElementById('modern-outer');
+  if (outer) {
+    outer.style.transformOrigin = `${meta.zx} ${meta.zy}`;
+    outer.style.transform = 'scale(2.35)';
+    outer.classList.add('zoomed-away');
+  }
+  ['shop', 'club', 'museum'].forEach(k => {
+    const sc = document.getElementById('mscene-' + k);
+    if (sc) sc.classList.toggle('open', k === key);
+  });
+  activeModernInterior = key;
+  const backBtn = document.getElementById('btn-modern-interior-back');
+  if (backBtn) backBtn.classList.add('show');
+}
 
-  if (bannerTxt) bannerTxt.textContent = cfg.title;
-  if (dTitle) dTitle.textContent = cfg.title;
-  if (dSub) dSub.textContent = cfg.sub;
-  if (dGrid) {
-    dGrid.innerHTML = cfg.items.map(it => `
-      <button type="button" class="fmr-btn ${it.active ? 'active' : ''} ${it.span2 ? 'span2' : ''}" data-city-action="${it.action}">
-        <div>
-          <div class="fmr-txt">${it.name}</div>
-          <div class="fmr-sub">${escapeHtml(it.sub)}</div>
-        </div>
-        ${it.span2 ? `<span class="fmr-txt" style="font-size:12.5px; color:#e2cfa0;">DUELAR <span style="font-family:sans-serif;">▸</span></span>` : ''}
-      </button>
+function closeModernInterior() {
+  ['shop', 'club', 'museum'].forEach(k => {
+    const sc = document.getElementById('mscene-' + k);
+    if (sc) sc.classList.remove('open');
+  });
+  const outer = document.getElementById('modern-outer');
+  if (outer) {
+    outer.classList.remove('zoomed-away');
+    outer.style.transform = 'scale(1)';
+  }
+  activeModernInterior = null;
+  const backBtn = document.getElementById('btn-modern-interior-back');
+  if (backBtn) backBtn.classList.remove('show');
+}
+
+function ensureMissionsFresh() {
+  if (!state.missions) {
+    state.missions = {
+      dailyDate: getTodayStr(),
+      daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0 },
+      dailyClaimed: {},
+      weeklyKey: getWeekKey(),
+      weekly: { duelsWon: 0, packsOpened: 0, cardsPulled: 0 },
+      weeklyClaimed: {}
+    };
+  }
+  const today = getTodayStr();
+  if (state.missions.dailyDate !== today) {
+    state.missions.dailyDate = today;
+    state.missions.daily = { duelsWon: 0, packsOpened: 0, quizCorrect: 0 };
+    state.missions.dailyClaimed = {};
+  }
+  const wk = getWeekKey();
+  if (state.missions.weeklyKey !== wk) {
+    state.missions.weeklyKey = wk;
+    state.missions.weekly = { duelsWon: 0, packsOpened: 0, cardsPulled: 0 };
+    state.missions.weeklyClaimed = {};
+  }
+}
+
+function recordMissionProgress(metric, amount = 1) {
+  ensureMissionsFresh();
+  if (metric in state.missions.daily) state.missions.daily[metric] = (state.missions.daily[metric] || 0) + amount;
+  if (metric in state.missions.weekly) state.missions.weekly[metric] = (state.missions.weekly[metric] || 0) + amount;
+  saveState();
+  updateMissionsBadgeDot();
+}
+
+function getOwnedRelicsList() {
+  return MILLENNIUM_RELICS.map(r => {
+    const unlocked = Boolean(state.campaignFirstClear && state.campaignFirstClear[r.bossId])
+      || (Number(state.campaignUnlocked) || 0) > r.bossId
+      || Boolean(state.campaignClearedFinal);
+    return { ...r, owned: unlocked };
+  });
+}
+
+function countClaimableMissions() {
+  ensureMissionsFresh();
+  let count = 0;
+  DAILY_MISSIONS_DEF.forEach(m => {
+    if ((state.missions.daily[m.metric] || 0) >= m.target && !state.missions.dailyClaimed[m.id]) count++;
+  });
+  WEEKLY_MISSIONS_DEF.forEach(m => {
+    if ((state.missions.weekly[m.metric] || 0) >= m.target && !state.missions.weeklyClaimed[m.id]) count++;
+  });
+  return count;
+}
+
+function updateMissionsBadgeDot() {
+  const dot = document.getElementById('missions-tab-dot');
+  if (dot) dot.classList.toggle('show', countClaimableMissions() > 0);
+}
+
+function renderMissionsDrawer() {
+  ensureMissionsFresh();
+  const relics = getOwnedRelicsList();
+  const ownedCnt = relics.filter(r => r.owned).length;
+  const rCntEl = document.getElementById('missions-relics-count');
+  if (rCntEl) rCntEl.textContent = `${ownedCnt}/7`;
+  const rGrid = document.getElementById('missions-relics-grid');
+  if (rGrid) {
+    rGrid.innerHTML = relics.map(r => `
+      <div class="relic-chip ${r.owned ? 'owned' : ''}" title="${r.owned ? 'Conquistada!' : 'Vença ' + r.bossName + ' no Torneio'}">
+        <span class="relic-orb">${r.icon}</span>
+        <span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.name.replace(' do Milênio', '')}</span>
+      </div>
     `).join('');
   }
-  document.querySelectorAll('.city-pin').forEach(pin => {
-    const isSel = pin.dataset.cityBldg === key;
-    pin.classList.toggle('dimmed', !isSel);
-  });
-  if (idleBar) idleBar.style.display = 'none';
-  if (drawer) drawer.style.display = 'flex';
+
+  const renderList = (defs, progressObj, claimedObj, period) => defs.map(m => {
+    const cur = Math.min(m.target, progressObj[m.metric] || 0);
+    const pct = Math.round((cur / m.target) * 100);
+    const claimed = Boolean(claimedObj[m.id]);
+    const ready = cur >= m.target && !claimed;
+    return `
+      <div class="mission-item ${ready ? 'ready' : ''} ${claimed ? 'claimed' : ''}">
+        <div class="mission-row-top">
+          <span>${m.title}</span>
+          <span style="color:#f0cf65; font-size:11px;">+${m.reward}G</span>
+        </div>
+        <div class="mission-prog-bar"><div class="mission-prog-fill" style="width:${pct}%;"></div></div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:10.5px; color:#b8b3a2;">${cur}/${m.target}</span>
+          ${ready
+            ? `<button type="button" class="fmr-btn active" data-claim-mission="${period}:${m.id}" style="padding:3px 10px;"><span class="fmr-txt" style="font-size:10.5px;">RESGATAR</span></button>`
+            : `<span style="font-size:10px; color:${claimed ? '#84f590' : '#8c8778'}; font-weight:700;">${claimed ? 'CONCLUÍDA' : 'EM ANDAMENTO'}</span>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const dEl = document.getElementById('missions-daily-list');
+  const wEl = document.getElementById('missions-weekly-list');
+  if (dEl) dEl.innerHTML = renderList(DAILY_MISSIONS_DEF, state.missions.daily, state.missions.dailyClaimed, 'daily');
+  if (wEl) wEl.innerHTML = renderList(WEEKLY_MISSIONS_DEF, state.missions.weekly, state.missions.weeklyClaimed, 'weekly');
+  updateMissionsBadgeDot();
 }
 
-function closeCityDrawer() {
-  openCityDrawerKey = null;
-  const drawer = document.getElementById('city-drawer');
-  const idleBar = document.getElementById('city-idle-bar');
-  const bannerTxt = document.getElementById('city-top-banner-txt');
-  if (drawer) drawer.style.display = 'none';
-  if (idleBar) idleBar.style.display = 'flex';
-  if (bannerTxt) bannerTxt.textContent = 'CIDADE DO FARAÓ';
-  document.querySelectorAll('.city-pin').forEach(pin => pin.classList.remove('dimmed'));
+function claimMissionReward(period, id) {
+  ensureMissionsFresh();
+  const defs = period === 'daily' ? DAILY_MISSIONS_DEF : WEEKLY_MISSIONS_DEF;
+  const prog = period === 'daily' ? state.missions.daily : state.missions.weekly;
+  const claimed = period === 'daily' ? state.missions.dailyClaimed : state.missions.weeklyClaimed;
+  const m = defs.find(x => x.id === id);
+  if (!m || claimed[id] || (prog[m.metric] || 0) < m.target) return;
+  claimed[id] = true;
+  state.coins = (state.coins || 0) + m.reward;
+  state.stats.goldEarned = (state.stats.goldEarned || 0) + m.reward;
+  saveState();
+  updateHUD();
+  renderMissionsDrawer();
+  showToast(`+${m.reward} Ouro resgatado da missão!`, 'success');
 }
+
+function openMissionsDrawer() {
+  renderMissionsDrawer();
+  const bd = document.getElementById('missions-drawer-backdrop');
+  if (bd) bd.classList.add('open');
+}
+function closeMissionsDrawer() {
+  const bd = document.getElementById('missions-drawer-backdrop');
+  if (bd) bd.classList.remove('open');
+}
+
+function openPreDuelDialogue(boss) {
+  if (!boss) return;
+  pendingPreDuelBoss = boss;
+  const modal = document.getElementById('modal-preduel');
+  if (!modal) { startDuel('campaign', boss); return; }
+
+  const relic = MILLENNIUM_RELICS.find(r => r.bossId === boss.id);
+  const stageChip = document.getElementById('preduel-stage-chip');
+  const dpChip = document.getElementById('preduel-dp-chip');
+  const img = document.getElementById('preduel-portrait');
+  const nameEl = document.getElementById('preduel-name');
+  const titleEl = document.getElementById('preduel-title');
+  const quoteEl = document.getElementById('preduel-quote');
+
+  if (stageChip) stageChip.textContent = relic ? `RELÍQUIA: ${relic.name.toUpperCase()}` : `TORNEIO • RODADA ${boss.id + 1}`;
+  if (dpChip) dpChip.textContent = `DP ~${(boss.maxDeckPower || 3600).toLocaleString('pt-BR')}`;
+  if (img) img.src = boss.portrait || 'assets/bosses/boss_0.png';
+  if (nameEl) nameEl.textContent = boss.name.toUpperCase();
+  if (titleEl) titleEl.textContent = boss.title || 'Duelista do Torneio';
+
+  const fullText = `"${BOSS_PREDUEL_QUOTES[boss.id] || 'Prepare o seu baralho — este duelo não será fácil!'}"`;
+  if (preDuelTypeTimer) clearInterval(preDuelTypeTimer);
+  if (quoteEl) {
+    quoteEl.textContent = '';
+    let idx = 0;
+    preDuelTypeTimer = setInterval(() => {
+      idx++;
+      quoteEl.textContent = fullText.slice(0, idx);
+      if (idx >= fullText.length) {
+        clearInterval(preDuelTypeTimer);
+        preDuelTypeTimer = null;
+      }
+    }, 18);
+  }
+  modal.classList.add('open');
+}
+
+function closePreDuelDialogue() {
+  if (preDuelTypeTimer) { clearInterval(preDuelTypeTimer); preDuelTypeTimer = null; }
+  pendingPreDuelBoss = null;
+  const modal = document.getElementById('modal-preduel');
+  if (modal) modal.classList.remove('open');
+}
+
+function selectCityBuilding(key, shouldOpen = false) {
+  if (shouldOpen) openModernBuilding(key);
+}
+function openCityDrawer() {}
+function closeCityDrawer() {}
 
 function renderPalaceHub() {
-  const arenaBadge = document.getElementById('hub-badge-arena');
-  const shrineBadge = document.getElementById('hub-badge-shrine');
-  const throneBadge = document.getElementById('hub-badge-throne');
-
-  const bossNum = Math.min(CAMPAIGN_BOSSES.length, (Number(state.campaignUnlocked) || 0) + 1);
-  if (arenaBadge) {
-    arenaBadge.style.display = 'inline-block';
-    arenaBadge.textContent = state.campaignClearedFinal
-      ? `CAMPEÃO ${CAMPAIGN_BOSSES.length}/${CAMPAIGN_BOSSES.length}`
-      : `CHEFE ${bossNum}/${CAMPAIGN_BOSSES.length}`;
-  }
+  initModernHubVisuals();
 
   let totalFree = 0;
   if (typeof getFreePacksForSet === 'function' && typeof SETS_META !== 'undefined') {
@@ -274,32 +598,48 @@ function renderPalaceHub() {
   } else {
     totalFree = Math.max(0, Number(state.freePacksLeft) || 0);
   }
-  if (shrineBadge) {
-    if (totalFree > 0) {
-      shrineBadge.style.display = 'inline-block';
-      shrineBadge.textContent = `${totalFree} GRÁTIS`;
-    } else {
-      shrineBadge.style.display = 'none';
-    }
+  const shopBg = document.getElementById('hub-svg-badge-shop');
+  const shopTxt = document.getElementById('hub-svg-badge-shop-txt');
+  const mShopBg = document.getElementById('mshop-badge-free');
+  const mShopTxt = document.getElementById('mshop-badge-free-txt');
+  if (totalFree > 0) {
+    const lbl = `${totalFree} GRÁTIS`;
+    if (shopBg) shopBg.style.display = 'inline';
+    if (shopTxt) shopTxt.textContent = lbl;
+    if (mShopBg) mShopBg.style.display = 'inline';
+    if (mShopTxt) mShopTxt.textContent = lbl;
+  } else {
+    if (shopBg) shopBg.style.display = 'none';
+    if (mShopBg) mShopBg.style.display = 'none';
   }
+
+  const ownedUnique = Object.keys(state.owned || {}).filter(k => (state.owned[k] || 0) > 0).length;
+  const totalCards = (typeof cardPool !== 'undefined' && cardPool.length) ? cardPool.length : 240;
+  const colTxt = document.getElementById('mmuseum-col-txt');
+  if (colTxt) colTxt.textContent = `COLEÇÃO ${ownedUnique}/${totalCards}`;
 
   const achievements = typeof getAchievementsEvaluation === 'function' ? getAchievementsEvaluation() : [];
   const claimableGoals = achievements.filter(a => a.completed && !a.claimed).length;
   const sealableDecks = typeof CHARACTER_DECKS !== 'undefined' && typeof isCharacterDeckReady === 'function'
     ? CHARACTER_DECKS.filter(d => isCharacterDeckReady(d)).length
     : 0;
-  const throneReady = claimableGoals + sealableDecks;
-  if (throneBadge) {
-    if (throneReady > 0) {
-      throneBadge.style.display = 'inline-block';
-      throneBadge.textContent = `${throneReady} PRONTO${throneReady > 1 ? 'S' : ''}`;
-    } else {
-      throneBadge.style.display = 'none';
-    }
+  const museumReady = claimableGoals + sealableDecks;
+  const musBg = document.getElementById('hub-svg-badge-museum');
+  const musTxt = document.getElementById('hub-svg-badge-museum-txt');
+  const mTroBg = document.getElementById('mmuseum-badge-trophies');
+  const mTroTxt = document.getElementById('mmuseum-badge-trophies-txt');
+  if (museumReady > 0) {
+    const lbl = `${museumReady} PRONTO${museumReady > 1 ? 'S' : ''}`;
+    if (musBg) musBg.style.display = 'inline';
+    if (musTxt) musTxt.textContent = lbl;
+    if (mTroBg) mTroBg.style.display = 'inline';
+    if (mTroTxt) mTroTxt.textContent = lbl;
+  } else {
+    if (musBg) musBg.style.display = 'none';
+    if (mTroBg) mTroBg.style.display = 'none';
   }
 
-  selectCityBuilding(selectedCityBuilding || 'arena', false);
-  if (openCityDrawerKey) openCityDrawer(openCityDrawerKey);
+  updateMissionsBadgeDot();
 }
 
 function renderRoomSubnav(roomKey, activeSubKey) {
@@ -358,13 +698,13 @@ function openPalaceRoom(roomKey, subKey = null) {
       activeArenaTab = 'quiz';
       switchMainScreen('arena');
     } else if (sub === 'bazar:fusion') {
-      activeShopTab = 'fusion';
+      activeShopSubtab = 'fusion';
       switchMainScreen('shop');
     } else if (sub === 'bazar:trade') {
-      activeShopTab = 'trade';
+      activeShopSubtab = 'trade';
       switchMainScreen('shop');
     } else {
-      if (activeShopTab === 'fusion') activeShopTab = 'buy';
+      activeShopSubtab = 'buy';
       switchMainScreen('shop');
     }
     return;
@@ -400,8 +740,13 @@ function switchMainScreen(screenKey) {
   document.body.classList.toggle('on-city-hub', targetScreen === 'hub');
 
   const backBtn = document.getElementById('btn-palace-back');
+  const backLbl = document.getElementById('palace-back-label');
   const profPill = document.getElementById('hud-profile-trigger');
   if (backBtn) backBtn.style.display = targetScreen === 'hub' ? 'none' : 'inline-flex';
+  if (backLbl) {
+    const meta = activeModernInterior && MODERN_INTERIOR_META[activeModernInterior];
+    backLbl.textContent = meta ? meta.backLabel : 'CIDADE';
+  }
   if (profPill) profPill.style.display = targetScreen === 'hub' ? 'flex' : 'none';
 
   document.querySelectorAll('.nav-tab, .hud-icon-btn[data-nav]').forEach(btn => {

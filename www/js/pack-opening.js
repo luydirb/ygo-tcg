@@ -225,6 +225,10 @@ function startBoosterOpening(isFree, packCount = 1) {
     state.stats.paidPacksOpened += paidQty;
   }
   state.stats.packsOpened += qty;
+  if (typeof recordMissionProgress === 'function') {
+    recordMissionProgress('packsOpened', qty);
+    recordMissionProgress('cardsPulled', qty * 5);
+  }
 
   if (!state.stats.packsBySet || typeof state.stats.packsBySet !== 'object') {
     state.stats.packsBySet = {};

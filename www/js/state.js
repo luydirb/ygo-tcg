@@ -28,6 +28,13 @@ function getTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function getWeekKey() {
+  const d = new Date();
+  const day = d.getDay() || 7;
+  d.setDate(d.getDate() - day + 1);
+  return `${d.getFullYear()}-W-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function createDefaultState() {
   return {
     coins: 1000,
@@ -65,6 +72,14 @@ function createDefaultState() {
     username: 'Visitante',
     avatar: 'assets/bosses/boss_4.png',
     loggedIn: false,
+    missions: {
+      dailyDate: getTodayStr(),
+      daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0 },
+      dailyClaimed: {},
+      weeklyKey: getWeekKey(),
+      weekly: { duelsWon: 0, packsOpened: 0, cardsPulled: 0 },
+      weeklyClaimed: {}
+    },
     rates: { holo: 3.5, foil: 1.5, gold: 0.3, luckyPack: 0.2 },
     stats: {
       packsOpened: 0,
@@ -149,6 +164,14 @@ function normalizeStateObject(parsed) {
     customDeck: normalizedDeckSlots[activeSlot].cards,
     useCustomDeck: Boolean(parsed.useCustomDeck),
     campaignClearedFinal: Boolean(parsed.campaignClearedFinal),
+    missions: {
+      dailyDate: (parsed.missions && parsed.missions.dailyDate) || getTodayStr(),
+      daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0, ...((parsed.missions && parsed.missions.daily) || {}) },
+      dailyClaimed: { ...((parsed.missions && parsed.missions.dailyClaimed) || {}) },
+      weeklyKey: (parsed.missions && parsed.missions.weeklyKey) || getWeekKey(),
+      weekly: { duelsWon: 0, packsOpened: 0, cardsPulled: 0, ...((parsed.missions && parsed.missions.weekly) || {}) },
+      weeklyClaimed: { ...((parsed.missions && parsed.missions.weeklyClaimed) || {}) }
+    },
     rates: { ...def.rates, ...(parsed.rates || {}) },
     stats: {
       ...def.stats,

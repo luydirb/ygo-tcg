@@ -2625,6 +2625,7 @@ function checkDuelEnd() {
     stopDuelTurnTimer();
     closeDuelPickerModal();
     state.stats.duelsWon++;
+    if (typeof recordMissionProgress === 'function') recordMissionProgress('duelsWon', 1);
     let reward = 200;
     let dropCard = null;
     let extraLine = duel.endReason ? `${duel.endReason}\n` : '';
@@ -2632,6 +2633,10 @@ function checkDuelEnd() {
     if (duel.mode === 'campaign' && duel.boss) {
       if (!state.campaignFirstClear) state.campaignFirstClear = {};
       const isFirstClear = !state.campaignFirstClear[duel.boss.id];
+      if (isFirstClear && typeof MILLENNIUM_RELICS !== 'undefined') {
+        const earnedRelic = MILLENNIUM_RELICS.find(r => r.bossId === duel.boss.id);
+        if (earnedRelic) extraLine += `✨ RELÍQUIA DO MILÊNIO: ${earnedRelic.name.toUpperCase()}!\n`;
+      }
       if (isFirstClear) {
         reward = duel.boss.reward;
         state.campaignFirstClear[duel.boss.id] = true;

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=115" />
+  <link rel="stylesheet" href="css/base.css?v=116" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=113" />
@@ -16,8 +16,8 @@
   <div id="app-shell">
     <!-- ==================== FLOATING INTEGRATED HUD (FORBIDDEN MEMORIES SLATE-STONE STYLE) ==================== -->
     <header id="top-hud">
-      <button type="button" id="btn-palace-back" class="fmr-btn palace-back-pill" title="Voltar à Cidade do Faraó" style="display:none;">
-        <span class="fmr-txt" style="font-size:12px;"><span style="font-family:'Exo 2',sans-serif; margin-right:3px;">‹</span>CIDADE</span>
+      <button type="button" id="btn-palace-back" class="fmr-btn palace-back-pill" title="Voltar" style="display:none;">
+        <span class="fmr-txt" style="font-size:12px;"><span style="font-family:'Exo 2',sans-serif; margin-right:3px;">‹</span><span id="palace-back-label">CIDADE</span></span>
       </button>
 
       <div id="hud-profile-trigger" data-menu-modal="modal-auth" title="Abrir Conta e Perfil" class="palace-user-pill">
@@ -80,55 +80,201 @@
 
     <!-- ==================== MAIN SCREENS ==================== -->
     <main id="main-views">
-      <!-- 0. CIDADE DO FARAÓ (HUB 16-BIT PIXEL ART COM 5 ESTRUTURAS + BOTÕES FORBIDDEN MEMORIES) -->
+      <!-- 0. ERA MODERNA — CIDADE DOS DUELISTAS + 3 INTERIORES ILUSTRADOS COM ZOOM -->
       <section id="view-hub" class="screen-view active">
-        <img class="city-map-bg" src="assets/bg/city-map-16bit.png" alt="Cidade do Faraó" draggable="false" />
+        <div id="modern-outer">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <clipPath id="modern-bay-clip">
+                <polygon points="0,192 595,192 595,214 480,214 475,244 404,244 404,262 590,262 590,286 556,310 398,324 352,292 312,262 292,226 126,226 100,262 0,262"/>
+              </clipPath>
+              <filter id="modern-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.9"/>
+              </filter>
+              <filter id="modern-tap-glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="14"/>
+              </filter>
+              <radialGradient id="modern-g-relic">
+                <stop offset="0%" stop-color="#fff4b0" stop-opacity="0.72"/>
+                <stop offset="48%" stop-color="#f5b832" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#f5b832" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="modern-g-lamp">
+                <stop offset="0%" stop-color="#ffe188" stop-opacity="0.52"/>
+                <stop offset="45%" stop-color="#ff9b30" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#ff8014" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
 
-        <!-- 5 Interactive Landmarks on the 16-bit City Map -->
-        <button type="button" class="city-pin" data-city-bldg="palace" style="left: 25%; top: 26%;">
-          <span class="fmr-btn"><span class="fmr-txt">PALÁCIO</span></span>
-        </button>
+            <image id="modern-bg-img" href="assets/bg/era-moderna-v4-hd.jpg" x="0" y="0" width="756" height="1344"/>
+            <g id="modern-bay-layer" clip-path="url(#modern-bay-clip)"></g>
+            <g id="modern-stars-layer"></g>
 
-        <button type="button" class="city-pin" data-city-bldg="shrine" style="left: 79%; top: 27%;">
-          <span id="hub-badge-shrine" class="city-badge green" style="display:none;">6 GRÁTIS</span>
-          <span class="fmr-btn"><span class="fmr-txt">MONUMENTO</span></span>
-        </button>
+            <!-- Calm twilight lamp halos & golden Millennium Puzzle glow -->
+            <g style="pointer-events:none; mix-blend-mode:screen;">
+              <circle cx="290" cy="408" r="56" fill="url(#modern-g-relic)" class="modern-svg-glow"/>
+              <circle cx="454" cy="542" r="24" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:0.8s"/>
+              <circle cx="80"  cy="452" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:1.4s"/>
+              <circle cx="318" cy="512" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:2.1s"/>
+              <circle cx="464" cy="596" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:0.4s"/>
+              <circle cx="422" cy="754" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:1.9s"/>
+              <circle cx="136" cy="842" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:2.6s"/>
+              <circle cx="638" cy="866" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:1.1s"/>
+              <circle cx="60"  cy="982" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:0.6s"/>
+            </g>
+            <g id="modern-fountain-layer" style="pointer-events:none;"></g>
 
-        <button type="button" class="city-pin active" data-city-bldg="arena" style="left: 50%; top: 53%;">
-          <span id="hub-badge-arena" class="city-badge red" style="display:none;">CHEFE 1/16</span>
-          <span class="fmr-btn active"><span class="fmr-txt">ARENA DE DUELOS</span></span>
-        </button>
+            <!-- 4 Clickable City Landmarks (1-tap direct entry with soft golden glow) -->
+            <polygon class="modern-hit" data-modern-bldg="museum"
+              points="0,276 130,224 362,248 370,384 446,426 266,512 0,468"/>
+            <polygon class="modern-hit" data-modern-bldg="shop"
+              points="196,670 256,698 256,772 194,812 136,776 136,698"/>
+            <polygon class="modern-hit" data-modern-bldg="club"
+              points="604,626 716,682 712,772 628,856 446,784 446,720 502,672"/>
+            <polygon class="modern-hit" data-modern-bldg="stadium"
+              points="262,824 494,824 672,944 672,1176 502,1268 254,1268 84,1176 84,944"/>
 
-        <button type="button" class="city-pin" data-city-bldg="trophies" style="left: 22%; top: 78%;">
-          <span id="hub-badge-throne" class="city-badge gold" style="display:none;">PRONTOS</span>
-          <span class="fmr-btn"><span class="fmr-txt">TROFÉUS</span></span>
-        </button>
+            <!-- Clean Slate-Stone Labels & Live Dynamic Badges -->
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="88" y="458" width="218" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="197" y="473" class="modern-tag-txt" font-size="14.5">MUSEU DO MILÊNIO</text>
+              <g id="hub-svg-badge-museum" style="display:none;">
+                <rect x="135" y="218" width="124" height="24" fill="#8c6018" stroke="#ebd07a" stroke-width="2"/>
+                <text id="hub-svg-badge-museum-txt" x="197" y="230" class="modern-badge-txt" font-size="12.5" fill="#fff6d1">PRONTOS</text>
+              </g>
 
-        <button type="button" class="city-pin" data-city-bldg="bazar" style="left: 76%; top: 80%;">
-          <span class="fmr-btn"><span class="fmr-txt">LOJA DE CARTAS</span></span>
-        </button>
+              <rect x="108" y="800" width="176" height="28" rx="2" class="modern-tag-bg"/>
+              <text x="196" y="814" class="modern-tag-txt" font-size="14">LOJA DE CARTAS</text>
+              <g id="hub-svg-badge-shop" style="display:none;">
+                <rect x="140" y="646" width="112" height="22" fill="#246e3b" stroke="#8fd4a4" stroke-width="2"/>
+                <text id="hub-svg-badge-shop-txt" x="196" y="657" class="modern-badge-txt" font-size="12.5">6 GRÁTIS</text>
+              </g>
 
-        <!-- Bottom Idle Bar (focused landmark summary + ENTRAR) -->
-        <div id="city-idle-bar" class="city-idle-bar">
-          <div style="min-width:0;">
-            <div id="city-idle-title" class="city-d-title">ARENA DE DUELOS</div>
-            <div id="hub-bottom-whisper" class="city-d-sub">Campanha • Meus Decks • Ranqueada • PvP</div>
-          </div>
-          <button type="button" id="btn-city-enter" class="fmr-btn active" style="padding:7px 16px; flex-shrink:0;">
-            <span class="fmr-txt" style="font-size:13.5px;">ENTRAR</span>
-          </button>
+              <rect x="476" y="818" width="224" height="28" rx="2" class="modern-tag-bg"/>
+              <text x="588" y="832" class="modern-tag-txt" font-size="13.5">CAFÉ DOS DUELISTAS</text>
+
+              <rect x="250" y="1238" width="256" height="34" rx="2" class="modern-tag-bg"/>
+              <text x="378" y="1255" class="modern-tag-txt" font-size="16">ESTÁDIO DO TORNEIO</text>
+            </g>
+          </svg>
         </div>
 
-        <!-- Bottom RPG Contextual Drawer (Option 1 — 2x2 Grid with Forbidden Memories Slate Buttons) -->
-        <div id="city-drawer" class="city-drawer" style="display:none;">
-          <div class="city-d-head">
-            <div style="min-width:0;">
-              <div id="city-drawer-title" class="city-d-title">ARENA DE DUELOS</div>
-              <div id="city-drawer-sub" class="city-d-sub">Escolha uma opção</div>
+        <!-- INTERIOR 1: LOJA DE CARTAS -->
+        <div id="mscene-shop" class="modern-zoom-scene">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <image id="mshop-bg" href="assets/bg/modern-shop-hd.jpg" x="0" y="0" width="756" height="1344"/>
+            <polygon class="modern-hit" data-city-action="shrine:temple"
+              points="36,568 320,420 426,488 426,642 104,812 36,752"/>
+            <polygon class="modern-hit" data-city-action="bazar:shop"
+              points="476,308 686,336 694,768 572,728 476,612"/>
+            <polygon class="modern-hit" data-city-action="bazar:fusion"
+              points="18,890 256,826 356,904 338,1084 128,1164 18,1060"/>
+            <polygon class="modern-hit" data-city-action="bazar:trade"
+              points="464,904 656,842 752,928 738,1148 564,1176 462,1022"/>
+
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="132" y="756" width="164" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="214" y="771" class="modern-tag-txt" font-size="15">BOOSTERS</text>
+              <g id="mshop-badge-free" style="display:none;">
+                <rect x="158" y="458" width="112" height="24" fill="#246e3b" stroke="#8fd4a4" stroke-width="2"/>
+                <text id="mshop-badge-free-txt" x="214" y="470" class="modern-badge-txt" font-size="13">6 GRÁTIS</text>
+              </g>
+
+              <rect x="498" y="742" width="198" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="597" y="757" class="modern-tag-txt" font-size="14.5">COMPRA &amp; VENDA</text>
+
+              <rect x="114" y="1144" width="152" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="190" y="1159" class="modern-tag-txt" font-size="15">FUSÃO</text>
+
+              <rect x="524" y="1144" width="170" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="609" y="1159" class="modern-tag-txt" font-size="14.5">TROCA CÓDIGO</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- INTERIOR 2: CAFÉ DOS DUELISTAS -->
+        <div id="mscene-club" class="modern-zoom-scene">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <image id="mcafe-bg" href="assets/bg/modern-cafe-hd.jpg" x="0" y="0" width="756" height="1344"/>
+            <polygon class="modern-hit" data-city-action="arena:challenges"
+              points="0,554 218,504 352,588 342,764 96,796 0,718"/>
+            <polygon class="modern-hit" data-city-action="arena:pvp"
+              points="364,536 574,436 746,522 710,656 544,686 356,584"/>
+            <polygon class="modern-hit" data-city-action="arena:deck"
+              points="0,926 206,894 330,984 316,1204 86,1246 0,1152"/>
+            <polygon class="modern-hit" data-city-action="bazar:quiz"
+              points="410,836 752,852 752,1222 478,1208 408,1034"/>
+
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="64" y="768" width="186" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="157" y="783" class="modern-tag-txt" font-size="14.5">TREINAMENTO</text>
+
+              <rect x="468" y="622" width="176" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="556" y="637" class="modern-tag-txt" font-size="15">ARENA PVP</text>
+
+              <rect x="64" y="1214" width="178" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="153" y="1229" class="modern-tag-txt" font-size="15">MEUS DECKS</text>
+
+              <rect x="488" y="1214" width="188" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="582" y="1229" class="modern-tag-txt" font-size="14.5">QUIZ DO FARAÓ</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- INTERIOR 3: MUSEU DO MILÊNIO -->
+        <div id="mscene-museum" class="modern-zoom-scene">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <image id="mmuseum-bg" href="assets/bg/modern-museum-hd.jpg" x="0" y="0" width="756" height="1344"/>
+            <ellipse class="modern-hit" data-city-action="palace:profile" cx="378" cy="524" rx="188" ry="148"/>
+            <polygon class="modern-hit" data-city-action="palace:collection"
+              points="0,774 180,680 426,956 340,1184 12,1268 0,1040"/>
+            <polygon class="modern-hit" data-city-action="trophies:main"
+              points="428,722 574,698 756,826 756,1054 662,1076 426,928"/>
+
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="260" y="636" width="236" height="32" rx="2" class="modern-tag-bg"/>
+              <text x="378" y="652" class="modern-tag-txt" font-size="15">PERFIL &amp; RELÍQUIAS</text>
+
+              <rect x="78" y="1148" width="204" height="32" rx="2" class="modern-tag-bg"/>
+              <text id="mmuseum-col-txt" x="180" y="1164" class="modern-tag-txt" font-size="15">COLEÇÃO</text>
+
+              <rect x="470" y="1044" width="232" height="32" rx="2" class="modern-tag-bg"/>
+              <text x="586" y="1060" class="modern-tag-txt" font-size="14.5">TROFÉUS &amp; PRESTÍGIO</text>
+              <g id="mmuseum-badge-trophies" style="display:none;">
+                <rect x="524" y="698" width="124" height="24" fill="#8c6018" stroke="#ebd07a" stroke-width="2"/>
+                <text id="mmuseum-badge-trophies-txt" x="586" y="710" class="modern-badge-txt" font-size="13" fill="#fff6d1">PRONTOS</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Interior Back Button (‹ CIDADE) -->
+        <button type="button" id="btn-modern-interior-back" class="fmr-btn modern-interior-back">
+          <span class="fmr-txt" style="font-size:12px;"><span style="font-family:'Exo 2',sans-serif; margin-right:3px;">‹</span>CIDADE</span>
+        </button>
+
+        <!-- Discreet Side Edge Tab: MISSÕES & RELÍQUIAS -->
+        <button type="button" id="btn-missions-tab" class="missions-edge-tab" title="Missões & Relíquias do Milênio">
+          <span id="missions-tab-dot" class="missions-tab-dot"></span>
+          <span>MISSÕES</span>
+        </button>
+
+        <!-- Slide-Out Side Missions & Relics Drawer -->
+        <div id="missions-drawer-backdrop" class="missions-drawer-backdrop">
+          <div class="missions-drawer">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #8d8456; padding-bottom:8px;">
+              <div class="fmr-txt" style="font-size:15px; color:#84f590;">MISSÕES &amp; RELÍQUIAS</div>
+              <button type="button" id="btn-missions-close" class="city-d-close">X</button>
             </div>
-            <button type="button" id="btn-city-drawer-close" class="city-d-close" aria-label="Fechar">X</button>
+            <div class="missions-sec-title">RELÍQUIAS DO MILÊNIO (<span id="missions-relics-count">0/7</span>)</div>
+            <div id="missions-relics-grid" class="relics-mini-grid"></div>
+
+            <div class="missions-sec-title">MISSÕES DIÁRIAS</div>
+            <div id="missions-daily-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+            <div class="missions-sec-title">MISSÕES SEMANAIS</div>
+            <div id="missions-weekly-list" style="display:flex; flex-direction:column; gap:6px;"></div>
           </div>
-          <div id="city-drawer-grid" class="city-d-grid"></div>
         </div>
       </section>
 
@@ -1105,6 +1251,34 @@
     </div>
   </div>
 
+  <!-- ==================== FORBIDDEN MEMORIES PRE-DUEL DIALOGUE MODAL ==================== -->
+  <div id="modal-preduel" class="fm-modal-backdrop" style="z-index:975;">
+    <div class="preduel-box">
+      <div class="preduel-stage">
+        <div class="preduel-meta-strip">
+          <span id="preduel-stage-chip" class="preduel-chip">ESTÁDIO DO TORNEIO</span>
+          <span id="preduel-dp-chip" class="preduel-chip">DP ~3.600</span>
+        </div>
+        <img id="preduel-portrait" class="preduel-portrait" src="" alt="Oponente" draggable="false" />
+      </div>
+      <div class="preduel-dialog-panel">
+        <div class="preduel-speaker">
+          <span id="preduel-name" class="preduel-name">SIMON MURAN</span>
+          <span id="preduel-title" class="preduel-title">Guardião do Palácio</span>
+        </div>
+        <div id="preduel-quote" class="preduel-quote"></div>
+        <div class="preduel-actions">
+          <button type="button" id="btn-preduel-cancel" class="fmr-btn" style="padding:9px 10px;">
+            <span class="fmr-txt" style="font-size:12.5px;">RECUAR</span>
+          </button>
+          <button type="button" id="btn-preduel-start" class="fmr-btn active" style="padding:9px 12px;">
+            <span class="fmr-txt" style="font-size:13.5px;">DUELAR</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== STYLED DIALOG / DUEL RESULT MODAL ==================== -->
   <div id="modal-dialog" class="fm-modal-backdrop" style="z-index:980;">
     <div class="fm-window" style="width:100%; max-width:350px; padding:14px; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;">
@@ -1126,19 +1300,19 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/data.js?v=111"></script>
-  <script src="js/state.js?v=111"></script>
+  <script src="js/state.js?v=116"></script>
   <script src="js/telemetry.js?v=111"></script>
   <script src="js/supabase-client.js?v=115"></script>
   <script src="js/api.js?v=111"></script>
   <script src="js/cards-ui.js?v=111"></script>
   <script src="js/pack-opening.js?v=111"></script>
-  <script src="js/views.js?v=115"></script>
+  <script src="js/views.js?v=116"></script>
   <script src="js/duel-vfx.js?v=111"></script>
   <script src="js/card-effects.js?v=111"></script>
   <script src="js/monster-effects.js?v=111"></script>
-  <script src="js/duel.js?v=111"></script>
+  <script src="js/duel.js?v=116"></script>
   <script src="js/pvp.js?v=111"></script>
   <script src="js/trade.js?v=111"></script>
-  <script src="js/main.js?v=113"></script>
+  <script src="js/main.js?v=116"></script>
 </body>
 </html>
