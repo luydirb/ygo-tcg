@@ -599,19 +599,9 @@ function renderPalaceHub() {
     totalFree = Math.max(0, Number(state.freePacksLeft) || 0);
   }
   const shopBg = document.getElementById('hub-svg-badge-shop');
-  const shopTxt = document.getElementById('hub-svg-badge-shop-txt');
   const mShopBg = document.getElementById('mshop-badge-free');
-  const mShopTxt = document.getElementById('mshop-badge-free-txt');
-  if (totalFree > 0) {
-    const lbl = `${totalFree} GRÁTIS`;
-    if (shopBg) shopBg.style.display = 'inline';
-    if (shopTxt) shopTxt.textContent = lbl;
-    if (mShopBg) mShopBg.style.display = 'inline';
-    if (mShopTxt) mShopTxt.textContent = lbl;
-  } else {
-    if (shopBg) shopBg.style.display = 'none';
-    if (mShopBg) mShopBg.style.display = 'none';
-  }
+  if (shopBg) shopBg.style.display = totalFree > 0 ? 'inline' : 'none';
+  if (mShopBg) mShopBg.style.display = totalFree > 0 ? 'inline' : 'none';
 
   const ownedUnique = Object.keys(state.owned || {}).filter(k => (state.owned[k] || 0) > 0).length;
   const totalCards = (typeof cardPool !== 'undefined' && cardPool.length) ? cardPool.length : 240;
@@ -625,19 +615,9 @@ function renderPalaceHub() {
     : 0;
   const museumReady = claimableGoals + sealableDecks;
   const musBg = document.getElementById('hub-svg-badge-museum');
-  const musTxt = document.getElementById('hub-svg-badge-museum-txt');
   const mTroBg = document.getElementById('mmuseum-badge-trophies');
-  const mTroTxt = document.getElementById('mmuseum-badge-trophies-txt');
-  if (museumReady > 0) {
-    const lbl = `${museumReady} PRONTO${museumReady > 1 ? 'S' : ''}`;
-    if (musBg) musBg.style.display = 'inline';
-    if (musTxt) musTxt.textContent = lbl;
-    if (mTroBg) mTroBg.style.display = 'inline';
-    if (mTroTxt) mTroTxt.textContent = lbl;
-  } else {
-    if (musBg) musBg.style.display = 'none';
-    if (mTroBg) mTroBg.style.display = 'none';
-  }
+  if (musBg) musBg.style.display = museumReady > 0 ? 'inline' : 'none';
+  if (mTroBg) mTroBg.style.display = museumReady > 0 ? 'inline' : 'none';
 
   updateMissionsBadgeDot();
 }
