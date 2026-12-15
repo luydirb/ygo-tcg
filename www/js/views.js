@@ -194,13 +194,13 @@ const MODERN_INTERIOR_META = {
 };
 
 const MILLENNIUM_RELICS = [
-  { id: 'puzzle',   name: 'Enigma do Milênio',  icon: '▲', bossId: 0,  bossName: 'Simon Muran' },
-  { id: 'eye',      name: 'Olho do Milênio',    icon: '◉', bossId: 3,  bossName: 'Mai Valentine' },
-  { id: 'key',      name: 'Chave do Milênio',   icon: '⚷', bossId: 5,  bossName: 'Shadi' },
-  { id: 'ring',     name: 'Anel do Milênio',    icon: '◎', bossId: 6,  bossName: 'Bakura' },
-  { id: 'necklace', name: 'Colar do Milênio',   icon: '◈', bossId: 7,  bossName: 'Isis' },
-  { id: 'rod',      name: 'Cetro do Milênio',   icon: '☥', bossId: 8,  bossName: 'Priest Seto' },
-  { id: 'scale',    name: 'Balança do Milênio', icon: '⚖', bossId: 14, bossName: 'Heishin' }
+  { id: 'puzzle',   name: 'Enigma do Milênio',  img: 'assets/icons/relic_puzzle.png',   bossId: 0,  bossName: 'Simon Muran' },
+  { id: 'eye',      name: 'Olho do Milênio',    img: 'assets/icons/relic_eye.png',      bossId: 3,  bossName: 'Mai Valentine' },
+  { id: 'key',      name: 'Chave do Milênio',   img: 'assets/icons/relic_key.png',      bossId: 5,  bossName: 'Shadi' },
+  { id: 'ring',     name: 'Anel do Milênio',    img: 'assets/icons/relic_ring.png',     bossId: 6,  bossName: 'Bakura' },
+  { id: 'necklace', name: 'Colar do Milênio',   img: 'assets/icons/relic_necklace.png', bossId: 7,  bossName: 'Isis' },
+  { id: 'rod',      name: 'Cetro do Milênio',   img: 'assets/icons/relic_rod.png',      bossId: 8,  bossName: 'Priest Seto' },
+  { id: 'scale',    name: 'Balança do Milênio', img: 'assets/icons/relic_scale.png',    bossId: 14, bossName: 'Heishin' }
 ];
 
 const BOSS_PREDUEL_QUOTES = {
@@ -477,7 +477,7 @@ function renderMissionsDrawer() {
   if (rGrid) {
     rGrid.innerHTML = relics.map(r => `
       <div class="relic-chip ${r.owned ? 'owned' : ''}" title="${r.owned ? 'Conquistada!' : 'Vença ' + r.bossName + ' no Torneio'}">
-        <span class="relic-orb">${r.icon}</span>
+        <span class="relic-orb"><img src="${r.img}" alt="${r.name}" draggable="false"/></span>
         <span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.name.replace(' do Milênio', '')}</span>
       </div>
     `).join('');
