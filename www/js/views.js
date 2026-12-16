@@ -306,10 +306,7 @@ function initModernHubVisuals() {
   if (modernVisualsInitialized) return;
   modernVisualsInitialized = true;
 
-  applyModernGouacheTo('assets/bg/modern-shop-hd.jpg?v=2',   'mshop-bg');
-  applyModernGouacheTo('assets/bg/modern-cafe-hd.jpg?v=2',   'mcafe-bg');
-  applyModernGouacheTo('assets/bg/modern-museum-hd.jpg',     'mmuseum-bg');
-  applyModernGouacheTo('assets/bg/modern-arena-hd.jpg?v=1',  'marena-bg');
+  // Option B (Pintura Guache) is now pre-baked directly into all map & interior assets for instant mobile load.
 
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, a, p) => {
