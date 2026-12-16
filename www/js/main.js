@@ -1457,6 +1457,25 @@ if (btnFusionHelp) {
   });
 }
 
+// Tela Inicial (Toque para Iniciar -> Login/Cadastro se deslogado, ou Cidade se já logado)
+const titleSplashEl = document.getElementById('title-splash-overlay');
+if (titleSplashEl) {
+  let splashDismissed = false;
+  titleSplashEl.addEventListener('click', () => {
+    if (splashDismissed) return;
+    splashDismissed = true;
+    titleSplashEl.classList.add('leaving');
+    setTimeout(() => {
+      titleSplashEl.classList.add('gone');
+      if (!state.loggedIn) {
+        if (typeof renderAuthModal === 'function') renderAuthModal();
+        const authModal = document.getElementById('modal-auth');
+        if (authModal) authModal.classList.add('open');
+      }
+    }, 260);
+  });
+}
+
   const duelMenuBtn = document.getElementById('btn-duel-menu');
   const duelMenuPop = document.getElementById('duel-menu-popover');
   if (duelMenuBtn && duelMenuPop) {

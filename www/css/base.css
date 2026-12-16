@@ -2488,3 +2488,64 @@ body.in-museum-md .screen-help-btn {
 }
 .md-dot.win { background: #4ade80; border-color: #bbf7d0; box-shadow: 0 0 8px rgba(74,222,128,0.7); }
 .md-dot.loss { background: #f87171; border-color: #fecaca; box-shadow: 0 0 8px rgba(248,113,113,0.7); }
+
+/* ==================== TELA INICIAL (YU-GI-OH! TCG POCKET) ==================== */
+#title-splash-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 950;
+  background: #ffffff url('../assets/bg/title-art-bg.jpg?v=1') top center / cover no-repeat;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 20px 18px 26px;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+#title-splash-overlay.leaving {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+#title-splash-overlay.gone {
+  display: none !important;
+}
+.title-splash-cta {
+  position: absolute;
+  top: 51.5%;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  padding: 6px 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #161d2e;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.85), 0 0 12px rgba(212,163,56,0.35);
+  animation: titleTapPulse 2.2s ease-in-out infinite;
+}
+@keyframes titleTapPulse {
+  0%, 100% { opacity: 0.72; transform: translateY(-50%) scale(0.99); }
+  50%      { opacity: 1; transform: translateY(-50%) scale(1.03); }
+}
+.title-splash-logo {
+  width: min(86%, 340px);
+  display: flex;
+  justify-content: center;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.22));
+  animation: titleLogoFloat 4.2s ease-in-out infinite;
+}
+@keyframes titleLogoFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+.title-splash-logo img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
