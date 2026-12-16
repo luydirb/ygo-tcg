@@ -56,6 +56,10 @@ function createDefaultState() {
     golds: {},
     deckCompletions: {},
     claimedAchievements: {},
+    claimedTrophies: {},
+    duelistXp: 0,
+    favoriteCards: [],
+    pinnedTrophies: [],
     decks: [
       { name: 'Deck 1', cards: [] },
       { name: 'Deck 2', cards: [] },
@@ -101,7 +105,14 @@ function createDefaultState() {
       pvpWon: 0,
       quizCorrect: 0,
       pulledByAttr: { FIRE: 0, DARK: 0, LIGHT: 0, EARTH: 0, WATER: 0, WIND: 0 },
-      pulledByType: { SPELL: 0, TRAP: 0 }
+      pulledByType: { SPELL: 0, TRAP: 0 },
+      pulledByRace: {},
+      usedByRace: {},
+      duelsByMode: {
+        tournament: { played: 0, won: 0 },
+        pvp:        { played: 0, won: 0 },
+        training:   { played: 0, won: 0 }
+      }
     }
   };
 }
@@ -159,6 +170,10 @@ function normalizeStateObject(parsed) {
     golds: { ...(parsed.golds || {}) },
     deckCompletions: normalizedDecks,
     claimedAchievements: { ...(parsed.claimedAchievements || {}) },
+    claimedTrophies: { ...(parsed.claimedTrophies || {}) },
+    duelistXp: Number.isFinite(Number(parsed.duelistXp)) ? Math.max(0, Math.floor(Number(parsed.duelistXp))) : 0,
+    favoriteCards: Array.isArray(parsed.favoriteCards) ? parsed.favoriteCards.map(Number).filter(Boolean).slice(0, 3) : [],
+    pinnedTrophies: Array.isArray(parsed.pinnedTrophies) ? parsed.pinnedTrophies.map(String).filter(Boolean).slice(0, 3) : [],
     decks: normalizedDeckSlots,
     activeDeckSlot: activeSlot,
     customDeck: normalizedDeckSlots[activeSlot].cards,
@@ -178,9 +193,60 @@ function normalizeStateObject(parsed) {
       ...(parsed.stats || {}),
       packsBySet: { ...((parsed.stats && parsed.stats.packsBySet) || {}) },
       pulledByAttr: { ...def.stats.pulledByAttr, ...((parsed.stats && parsed.stats.pulledByAttr) || {}) },
-      pulledByType: { ...def.stats.pulledByType, ...((parsed.stats && parsed.stats.pulledByType) || {}) }
+      pulledByType: { ...def.stats.pulledByType, ...((parsed.stats && parsed.stats.pulledByType) || {}) },
+      pulledByRace: { ...((parsed.stats && parsed.stats.pulledByRace) || {}) },
+      usedByRace: { ...((parsed.stats && parsed.stats.usedByRace) || {}) },
+      duelsByMode: {
+        tournament: { played: 0, won: 0, ...((parsed.stats && parsed.stats.duelsByMode && parsed.stats.duelsByMode.tournament) || {}) },
+        pvp:        { played: 0, won: 0, ...((parsed.stats && parsed.stats.duelsByMode && parsed.stats.duelsByMode.pvp) || {}) },
+        training:   { played: 0, won: 0, ...((parsed.stats && parsed.stats.duelsByMode && parsed.stats.duelsByMode.training) || {}) }
+      }
     }
   };
+}
+
+function getDuelistLevelInfo(totalXp) {
+  let xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+  let level = 1;
+  let need = 200;
+  while (xp >= need && level < 99) {
+    xp -= need;
+    level++;
+    need = 200 + (level - 1) * 150;
+  }
+  return { level, currentXp: xp, nextXp: need, pct: Math.min(100, Math.round((xp / need) * 100)) };
+}
+
+function addDuelistXp(amount) {
+  const n = Math.max(0, Math.floor(Number(amount) || 0));
+  if (!n) return;
+  state.duelistXp = (Number(state.duelistXp) || 0) + n;
+}
+
+function recordDuelModeStat(modeKey, won) {
+  if (!state.stats.duelsByMode) {
+    state.stats.duelsByMode = { tournament: { played: 0, won: 0 }, pvp: { played: 0, won: 0 }, training: { played: 0, won: 0 } };
+  }
+  const bucket = state.stats.duelsByMode[modeKey] || state.stats.duelsByMode.tournament;
+  bucket.played = (bucket.played || 0) + 1;
+  if (won) bucket.won = (bucket.won || 0) + 1;
+}
+
+function recordCardPulledRace(card) {
+  if (!card) return;
+  if (!state.stats.pulledByRace) state.stats.pulledByRace = {};
+  const race = String(card.race || '').trim();
+  if (race) state.stats.pulledByRace[race] = (state.stats.pulledByRace[race] || 0) + 1;
+}
+
+function recordCardUsedInDuel(card) {
+  if (!card) return;
+  if (!state.stats.usedByRace) state.stats.usedByRace = {};
+  const race = String(card.race || '').trim();
+  if (race) state.stats.usedByRace[race] = (state.stats.usedByRace[race] || 0) + 1;
+  const tp = String(card.type || '').toUpperCase();
+  if (tp.includes('SPELL')) state.stats.usedByRace._SPELL = (state.stats.usedByRace._SPELL || 0) + 1;
+  if (tp.includes('TRAP'))  state.stats.usedByRace._TRAP  = (state.stats.usedByRace._TRAP  || 0) + 1;
 }
 
 let state = loadState();
@@ -191,7 +257,9 @@ let openCollectionSets = {};
 let collectionSubFilters = {};
 let activeShopSubtab = 'buy';
 let activeArenaTab = 'campaign';
-let activeTrophiesSubtab = 'decks';
+let activeTournamentDifficulty = 'normal';
+let activeTrophiesSubtab = 'trophies';
+let activeTrophyFilter = 'all';
 
 function loadState() {
   try {

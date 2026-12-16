@@ -176,9 +176,13 @@ document.addEventListener('click', (e) => {
   }
 
   if (e.target.closest('#btn-preduel-start')) {
-    const b = pendingPreDuelBoss;
-    closePreDuelDialogue();
-    if (b) startDuel('campaign', b);
+    if (typeof advancePreDuelDialogue === 'function') {
+      advancePreDuelDialogue();
+    } else {
+      const b = pendingPreDuelBoss;
+      closePreDuelDialogue();
+      if (b) startDuel('campaign', b);
+    }
     return;
   }
 
@@ -723,9 +727,77 @@ document.addEventListener('click', (e) => {
   }
 });
 
-document.getElementById('trophies-tab-decks').addEventListener('click', () => { activeTrophiesSubtab = 'decks'; renderTrophies(); });
-document.getElementById('trophies-tab-prestige').addEventListener('click', () => { activeTrophiesSubtab = 'prestige'; renderTrophies(); });
-document.getElementById('trophies-tab-goals').addEventListener('click', () => { activeTrophiesSubtab = 'goals'; renderTrophies(); });
+const tabTrophiesBtn = document.getElementById('trophies-tab-trophies');
+if (tabTrophiesBtn) tabTrophiesBtn.addEventListener('click', () => { activeTrophiesSubtab = 'trophies'; renderTrophies(); });
+const tabDecksBtn = document.getElementById('trophies-tab-decks');
+if (tabDecksBtn) tabDecksBtn.addEventListener('click', () => { activeTrophiesSubtab = 'decks'; renderTrophies(); });
+
+// Filtros, Resgate e Fixar no Perfil (Troféus)
+const trophiesViewEl = document.getElementById('view-trophies');
+if (trophiesViewEl) {
+  trophiesViewEl.addEventListener('click', (e) => {
+    const fBtn = e.target.closest('[data-trophy-filter]');
+    if (fBtn) {
+      activeTrophyFilter = fBtn.dataset.trophyFilter || 'all';
+      renderTrophies();
+      return;
+    }
+    const claimBtn = e.target.closest('[data-claim-trophy]');
+    if (claimBtn && typeof claimTrophyTier === 'function') {
+      claimTrophyTier(claimBtn.dataset.claimTrophy);
+      return;
+    }
+    const pinBtn = e.target.closest('[data-pin-trophy]');
+    if (pinBtn && typeof togglePinTrophy === 'function') {
+      togglePinTrophy(pinBtn.dataset.pinTrophy);
+      return;
+    }
+  });
+}
+
+// Ações na Tela de Perfil (Cartas Favoritas, Troféus, Conta)
+const profileViewEl = document.getElementById('view-profile');
+if (profileViewEl) {
+  profileViewEl.addEventListener('click', (e) => {
+    const favSlot = e.target.closest('[data-edit-fav-slot]');
+    if (favSlot && typeof openFavoriteCardPicker === 'function') {
+      openFavoriteCardPicker(Number(favSlot.dataset.editFavSlot));
+      return;
+    }
+    if (e.target.closest('[data-open-trophies]')) {
+      openPalaceRoom('trophies', 'trophies:main');
+      return;
+    }
+    if (e.target.closest('#btn-prof-open-auth')) {
+      if (typeof renderAuthModal === 'function') renderAuthModal();
+      const authModal = document.getElementById('modal-auth');
+      if (authModal) authModal.classList.add('open');
+      return;
+    }
+  });
+}
+
+// Modal Seletor de Cartas Favoritas
+const favModalEl = document.getElementById('modal-fav-picker');
+if (favModalEl) {
+  const closeFav = document.getElementById('btn-close-fav-picker');
+  if (closeFav) closeFav.addEventListener('click', () => favModalEl.classList.remove('open'));
+  favModalEl.addEventListener('click', (e) => {
+    if (e.target === favModalEl) favModalEl.classList.remove('open');
+    const pick = e.target.closest('[data-pick-fav-id]');
+    if (pick && typeof selectFavoriteCard === 'function') {
+      selectFavoriteCard(pick.dataset.pickFavId);
+    }
+  });
+  const favSearch = document.getElementById('fav-picker-search');
+  if (favSearch) {
+    favSearch.addEventListener('input', () => {
+      if (typeof renderFavoriteCardPickerGrid === 'function') {
+        renderFavoriteCardPickerGrid(favSearch.value);
+      }
+    });
+  }
+}
 
 // Phase 1 Slidable Tear Strip (pointerdown / pointermove / pointerup -> auto tear at 75%)
 function initTearStripGesture() {
@@ -1215,46 +1287,171 @@ document.getElementById('btn-debug-reset-progress').addEventListener('click', ()
   });
 });
 
-document.getElementById('btn-auth-login').addEventListener('click', () => {
-  const email = (document.getElementById('auth-email-input').value || '').trim();
-  const pass = document.getElementById('auth-password-input').value || '';
-  if (!email || !pass) {
-    setAuthFeedback('Preencha e-mail e senha para entrar.', true);
-    return;
-  }
-  supabaseSignIn(email, pass);
+// Abas Entrar / Criar Conta no modal de Auth
+const authTabLogin = document.getElementById('auth-tab-login');
+const authTabReg = document.getElementById('auth-tab-register');
+const authPaneLogin = document.getElementById('auth-pane-login');
+const authPaneReg = document.getElementById('auth-pane-register');
+if (authTabLogin && authTabReg && authPaneLogin && authPaneReg) {
+  authTabLogin.addEventListener('click', () => {
+    authTabLogin.classList.add('active');
+    authTabReg.classList.remove('active');
+    authPaneLogin.style.display = 'flex';
+    authPaneReg.style.display = 'none';
+    setAuthFeedback('', false);
+  });
+  authTabReg.addEventListener('click', () => {
+    authTabReg.classList.add('active');
+    authTabLogin.classList.remove('active');
+    authPaneReg.style.display = 'flex';
+    authPaneLogin.style.display = 'none';
+    setAuthFeedback('', false);
+  });
+}
+
+document.querySelectorAll('[data-toggle-pass]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = document.getElementById(btn.dataset.togglePass);
+    if (target) target.type = target.type === 'password' ? 'text' : 'password';
+  });
 });
 
-document.getElementById('btn-auth-signup').addEventListener('click', () => {
-  const email = (document.getElementById('auth-email-input').value || '').trim();
-  const pass = document.getElementById('auth-password-input').value || '';
-  const uname = (document.getElementById('auth-username-input').value || '').trim();
-  if (!email || !pass) {
-    setAuthFeedback('Preencha e-mail e senha (mín. 6 caracteres) para criar conta.', true);
-    return;
-  }
-  supabaseSignUp(email, pass, uname);
-});
+const btnAuthLogin = document.getElementById('btn-auth-login');
+if (btnAuthLogin) {
+  btnAuthLogin.addEventListener('click', () => {
+    const loginVal = (document.getElementById('auth-login-user').value || '').trim();
+    const passVal = document.getElementById('auth-login-pass').value || '';
+    supabaseSignIn(loginVal, passVal);
+  });
+}
 
-document.getElementById('btn-profile-save').addEventListener('click', async () => {
-  const uname = (document.getElementById('profile-username-input').value || '').trim().slice(0, 18);
-  if (!uname) return;
-  state.username = uname;
-  saveState();
-  updateHUD();
-  await syncProfileToCloud();
-  setAuthFeedback('Perfil atualizado na nuvem!', false);
-});
+const btnAuthSignup = document.getElementById('btn-auth-signup');
+if (btnAuthSignup) {
+  btnAuthSignup.addEventListener('click', () => {
+    const nameVal = (document.getElementById('auth-reg-name').value || '').trim();
+    const loginVal = (document.getElementById('auth-reg-login').value || '').trim();
+    const birthVal = (document.getElementById('auth-reg-birth').value || '').trim();
+    const emailVal = (document.getElementById('auth-reg-email').value || '').trim();
+    const passVal = document.getElementById('auth-reg-pass').value || '';
+    supabaseSignUp(nameVal, loginVal, emailVal, birthVal, passVal);
+  });
+}
 
-document.getElementById('btn-profile-sync').addEventListener('click', async () => {
-  setAuthFeedback('Sincronizando com a nuvem...', false);
-  const ok = await syncSaveToCloudNow();
-  setAuthFeedback(ok ? 'Progresso sincronizado com sucesso!' : 'Falha ao sincronizar.', !ok);
-});
+const btnProfileSave = document.getElementById('btn-profile-save');
+if (btnProfileSave) {
+  btnProfileSave.addEventListener('click', async () => {
+    const uname = (document.getElementById('profile-username-input').value || '').trim().slice(0, 18);
+    if (!uname) return;
+    state.username = uname;
+    saveState();
+    updateHUD();
+    await syncProfileToCloud();
+    setAuthFeedback('Perfil atualizado automaticamente!', false);
+  });
+}
 
-document.getElementById('btn-auth-logoff').addEventListener('click', () => {
-  supabaseSignOut();
-});
+const btnAuthLogoff = document.getElementById('btn-auth-logoff');
+if (btnAuthLogoff) {
+  btnAuthLogoff.addEventListener('click', () => {
+    supabaseSignOut();
+  });
+}
+
+// Clique nos 5 slots visuais da Fusão para remover carta selecionada
+const fusionVisualSlots = document.getElementById('fusion-visual-slots');
+if (fusionVisualSlots) {
+  fusionVisualSlots.addEventListener('click', (e) => {
+    const slot = e.target.closest('[data-remove-fusion-id]');
+    if (!slot) return;
+    const cid = Number(slot.dataset.removeFusionId);
+    if (cid && fusionSelection[cid] > 0) {
+      fusionSelection[cid]--;
+      if (fusionSelection[cid] <= 0) delete fusionSelection[cid];
+      renderFusionLab();
+    }
+  });
+}
+
+// Botão ? de custos em Pó na tela de Troca
+const btnTradeCostsHelp = document.getElementById('btn-trade-costs-help');
+if (btnTradeCostsHelp) {
+  btnTradeCostsHelp.addEventListener('click', () => {
+    const modal = document.getElementById('modal-trade-costs');
+    if (modal) modal.classList.add('open');
+  });
+}
+
+// Seletor das 3 dificuldades do Torneio Mundial
+const tourDiffBar = document.getElementById('tour-diff-bar');
+if (tourDiffBar) {
+  tourDiffBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tour-diff]');
+    if (!btn) return;
+    activeTournamentDifficulty = btn.dataset.tourDiff || 'normal';
+    renderArenaHub();
+  });
+}
+
+// Botões ? de ajuda da Arena (Torneio, Ranqueada e PvP Privado) + atalho Trocar Deck
+const btnTourHelp = document.getElementById('btn-tour-help');
+if (btnTourHelp) {
+  btnTourHelp.addEventListener('click', () => {
+    if (typeof showFmDialog === 'function') {
+      showFmDialog(
+        '🏆 TORNEIO DO MILÊNIO',
+        'Enfrente os 11 duelistas oficiais em sequência (8.000 LP).\n\n• 3 Dificuldades: Normal (1x), Difícil (1.5x) e Lendário (2x) — os mesmos personagens com decks temáticos cada vez mais complexos (cartas FM1–FM6, sem Ritual/Fusão).\n• Chefes com ícone de Relíquia concedem uma Relíquia do Milênio na 1ª vitória!',
+        { titleColor: '#f3c85c' }
+      );
+    }
+  });
+}
+
+const btnRankedHelp = document.getElementById('btn-ranked-help');
+if (btnRankedHelp) {
+  btnRankedHelp.addEventListener('click', () => {
+    if (typeof showFmDialog === 'function') {
+      showFmDialog(
+        '⚔️ REGRAS DA RANQUEADA',
+        '• 8.000 LP · Deck de 15–30 cartas\n• 1 Invocação-Normal/turno (★1–4 livre · ★5–6: 1 Tributo · ★7+: 2 Tributos)\n• Limite de 6 cartas na Fase Final\n\nPromoção: 5 vitórias seguidas sobem de liga.\nQueda: 3 derrotas seguidas descem 1 liga.',
+        { titleColor: '#f3c85c' }
+      );
+    }
+  });
+}
+
+const btnPvpHelp = document.getElementById('btn-pvp-help');
+if (btnPvpHelp) {
+  btnPvpHelp.addEventListener('click', () => {
+    if (typeof showFmDialog === 'function') {
+      showFmDialog(
+        '⚔️ DUELO PRIVADO 1v1',
+        '• 8.000 LP · Regras oficiais com seu Deck ativo\n• Sem custo de Energia ⚡\n• Vitória rende +250 G e ✨ +50 Pó de Fusão!',
+        { titleColor: '#f3c85c' }
+      );
+    }
+  });
+}
+
+const btnRankedQuickDeck = document.getElementById('btn-ranked-quick-deck');
+if (btnRankedQuickDeck) {
+  btnRankedQuickDeck.addEventListener('click', () => {
+    openPalaceRoom('arena', 'arena:deck');
+  });
+}
+
+// Botão ? de ajuda na Fusão (como ganhar Pó de Fusão)
+const btnFusionHelp = document.getElementById('btn-fusion-help');
+if (btnFusionHelp) {
+  btnFusionHelp.addEventListener('click', () => {
+    if (typeof showFmDialog === 'function') {
+      showFmDialog(
+        '⚗️ LABORATÓRIO DE FUSÃO',
+        'Combine 5 cartas da mesma raridade + Pó de Fusão para criar 1 carta de raridade superior.\n\n✨ Como ganhar Pó de Fusão:\n• Vencendo duelos na Arena PvP / Ranqueada\n• Acertando perguntas no Quiz do Faraó (Café)',
+        { titleColor: '#f3c85c' }
+      );
+    }
+  });
+}
 
   const duelMenuBtn = document.getElementById('btn-duel-menu');
   const duelMenuPop = document.getElementById('duel-menu-popover');

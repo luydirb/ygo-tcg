@@ -208,6 +208,8 @@ function finishPvpDuel(didWin, reasonText) {
   if (didWin) {
     state.stats.duelsWon = (state.stats.duelsWon || 0) + 1;
     state.stats.pvpWon = (state.stats.pvpWon || 0) + 1;
+    if (typeof recordDuelModeStat === 'function') recordDuelModeStat('pvp', true);
+    if (typeof addDuelistXp === 'function') addDuelistXp(35);
     state.coins += 250;
     state.stats.goldEarned += 250;
     state.fusionDust = (Number(state.fusionDust) || 0) + 50;
@@ -217,6 +219,8 @@ function finishPvpDuel(didWin, reasonText) {
     showFmDialog('🏆 VITÓRIA NO PvP!', `${reasonText ? reasonText + '\n' : ''}Você derrotou ${pvp.oppName}!\n\nRecompensa: +250 G • ✨ +50 Pó de Fusão`, { titleColor: '#4ade80' });
   } else {
     state.stats.duelsLost = (state.stats.duelsLost || 0) + 1;
+    if (typeof recordDuelModeStat === 'function') recordDuelModeStat('pvp', false);
+    if (typeof addDuelistXp === 'function') addDuelistXp(12);
     saveState();
     updateHUD();
     renderArenaHub();

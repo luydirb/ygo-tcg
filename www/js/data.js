@@ -1223,229 +1223,154 @@ const PRESTIGE_MILESTONES = [
   { id: 'special_fg',        icon: '👑', label: 'Relíquias do Milênio',    unit: 'Holo / Foil / Gold únicos',    tiers: [2, 5, 10, 16] }
 ];
 
+const TROPHY_TIER_META = [
+  { key: 'locked',   label: 'Bloqueado', xp: 0,   gold: 0 },
+  { key: 'bronze',   label: 'Bronze',    xp: 50,  gold: 150 },
+  { key: 'silver',   label: 'Prata',     xp: 120, gold: 300 },
+  { key: 'gold',     label: 'Ouro',      xp: 250, gold: 500 },
+  { key: 'platinum', label: 'Platina',   xp: 500, gold: 1000 }
+];
+
+const TROPHY_DEFINITIONS = [
+  // Duelos
+  { id: 'duels_played',   cat: 'Duelos',   icon: 'assets/icons/arena.png',                         name: 'Veterano da Arena',     descTpl: 'Dispute {n} duelos em qualquer modo',       tiers: [10, 50, 100, 300] },
+  { id: 'duels_won',      cat: 'Duelos',   icon: 'assets/icons/trophy.png',                        name: 'Cem Vitórias',          descTpl: 'Vença {n} duelos no total',                 tiers: [10, 50, 100, 250] },
+  { id: 'pvp_won',        cat: 'Duelos',   icon: 'assets/icons/deck.png',                          name: 'Gladiador PvP',         descTpl: 'Vença {n} duelos na Arena PvP',             tiers: [5, 25, 50, 100] },
+  { id: 'tournament_won', cat: 'Duelos',   icon: 'assets/icons/trophy.png',                        name: 'Campeão do Torneio',    descTpl: 'Vença {n} duelos no Torneio',               tiers: [5, 20, 50, 100] },
+  // Boosters & Economia
+  { id: 'packs_opened',   cat: 'Boosters', icon: 'assets/icons/pack.png',                          name: 'Caçador de Boosters',   descTpl: 'Abra {n} boosters na Loja de Cartas',       tiers: [15, 50, 100, 300] },
+  { id: 'special_cards',  cat: 'Boosters', icon: 'assets/icons/star.png',                          name: 'Brilho do Milênio',     descTpl: 'Tire {n} cartas especiais (Holo/Foil/Gold)',tiers: [5, 20, 50, 100] },
+  { id: 'fusions_done',   cat: 'Boosters', icon: 'assets/icons/shop.png',                          name: 'Alquimista das Cartas', descTpl: 'Realize {n} fusões na Loja de Cartas',      tiers: [5, 20, 50, 100] },
+  // Cartas Tiradas por Tipo
+  { id: 'pull_fiend',       cat: 'Tiradas', icon: 'assets/icons/types-nobg/type_fiend.png',       name: 'Invocador Abissal',     descTpl: 'Tire {n} cartas do tipo Demônio',           tiers: [15, 50, 100, 250] },
+  { id: 'pull_spellcaster', cat: 'Tiradas', icon: 'assets/icons/types-nobg/type_spellcaster.png', name: 'Arcanista das Cartas',  descTpl: 'Tire {n} cartas do tipo Mago',              tiers: [15, 50, 100, 250] },
+  { id: 'pull_warrior',     cat: 'Tiradas', icon: 'assets/icons/types-nobg/type_warrior.png',     name: 'Forjador de Lâminas',   descTpl: 'Tire {n} cartas do tipo Guerreiro',         tiers: [15, 50, 100, 250] },
+  { id: 'pull_dragon',      cat: 'Tiradas', icon: 'assets/icons/types-nobg/type_dragon.png',      name: 'Guardião dos Dragões',  descTpl: 'Tire {n} cartas do tipo Dragão',            tiers: [10, 30, 75, 150] },
+  { id: 'pull_spelltrap',   cat: 'Tiradas', icon: 'assets/icons/star.png',                        name: 'Grimório Arcano',       descTpl: 'Tire {n} cartas de Magia ou Armadilha',     tiers: [20, 60, 120, 300] },
+  // Cartas Usadas em Duelo
+  { id: 'use_spellcaster',  cat: 'Em Duelo', icon: 'assets/icons/types-nobg/type_spellcaster.png', name: 'Mestre dos Magos',     descTpl: 'Use {n} cartas do tipo Mago em duelos',     tiers: [10, 25, 50, 150] },
+  { id: 'use_dragon',       cat: 'Em Duelo', icon: 'assets/icons/types-nobg/type_dragon.png',      name: 'Senhor dos Dragões',   descTpl: 'Use {n} cartas do tipo Dragão em duelos',   tiers: [10, 25, 50, 150] },
+  { id: 'use_fiend',        cat: 'Em Duelo', icon: 'assets/icons/types-nobg/type_fiend.png',       name: 'Pacto das Sombras',    descTpl: 'Use {n} cartas do tipo Demônio em duelos',  tiers: [10, 25, 50, 150] },
+  { id: 'use_warrior',      cat: 'Em Duelo', icon: 'assets/icons/types-nobg/type_warrior.png',     name: 'Comandante de Guerra', descTpl: 'Use {n} cartas do tipo Guerreiro em duelos',tiers: [10, 25, 50, 150] },
+  // Coleção
+  { id: 'unique_cards',     cat: 'Coleção', icon: 'assets/icons/collection.png',                   name: 'Curador do Museu',     descTpl: 'Descubra {n} cartas únicas na Coleção',     tiers: [50, 150, 300, 500] }
+];
+
+const TOURNAMENT_DIFFICULTIES = {
+  normal: { key: 'normal', title: 'I · NORMAL',   sub: 'Deck Básico · 1x',   lp: 8000, rewardMult: 1,   dpMul: 1.0,  maxAtk: 1750, highCount: 4, spellCount: 4, allowPowerSpells: false },
+  hard:   { key: 'hard',   title: 'II · DIFÍCIL', sub: 'Deck Avançado · 1.5x', lp: 8000, rewardMult: 1.5, dpMul: 1.35, maxAtk: 2450, highCount: 7, spellCount: 6, allowPowerSpells: true },
+  legend: { key: 'legend', title: 'III · LENDÁRIO', sub: 'Deck Máximo · 2x', lp: 8000, rewardMult: 2,   dpMul: 1.7,  maxAtk: 9999, highCount: 9, spellCount: 7, allowPowerSpells: true }
+};
+
 const CAMPAIGN_BOSSES = [
   {
-    "id": 0,
-    "name": "Simon Muran",
-    "title": "Guardião do Palácio",
-    "reward": 160,
-    "lp": 5500,
-    "maxDeckPower": 3600,
-    "portrait": "assets/bosses/boss_0.png",
-    "aceIds": [
-      97612389,
-      29616941,
-      86318356
+    id: 0, round: 'Fase 1 · Eliminatórias', name: 'Joey Wheeler', title: 'Duelista da Cidade',
+    themeLabel: '⚔️ Guerreiros & Dragão Negro', races: ['Warrior', 'Beast-Warrior', 'Dragon'],
+    reward: 170, lp: 8000, maxDeckPower: 3800, portrait: 'assets/bosses/tour_joey.png',
+    aceIds: [74677422, 6368038, 29616941],
+    lines: [
+      'E aí! Nada melhor do que abrir o Torneio Mundial enfrentando um amigo de verdade.',
+      'Não vou pegar leve — segura a força dos meus Guerreiros!'
     ]
   },
   {
-    "id": 1,
-    "name": "Rex Raptor",
-    "title": "Guerreiro Selvagem",
-    "reward": 200,
-    "lp": 6000,
-    "maxDeckPower": 3900,
-    "portrait": "assets/bosses/boss_1.png",
-    "aceIds": [
-      30113682,
-      97612389,
-      86318356
+    id: 1, round: 'Fase 1 · Eliminatórias', name: 'Rex Raptor', title: 'Rei dos Dinossauros',
+    themeLabel: '🦕 Dinossauros', races: ['Dinosaur', 'Reptile'],
+    reward: 200, lp: 8000, maxDeckPower: 4000, portrait: 'assets/bosses/tour_rex.png',
+    aceIds: [30113682, 4179849, 86318356],
+    lines: [
+      'Hahaha! Achou mesmo que ia passar das eliminatórias sem enfrentar meus Dinossauros?',
+      'Prepara o seu deck — vou esmagar seus monstros em dois turnos!'
     ]
   },
   {
-    "id": 2,
-    "name": "Weevil Underwood",
-    "title": "Mestre da Floresta",
-    "reward": 230,
-    "lp": 6500,
-    "maxDeckPower": 4200,
-    "portrait": "assets/bosses/boss_weevil.png",
-    "aceIds": [
-      4179849,
-      10538007,
-      50913601
+    id: 2, round: 'Fase 1 · Eliminatórias', name: 'Weevil Underwood', title: 'Campeão dos Insetos',
+    themeLabel: '🐛 Insetos', races: ['Insect'],
+    reward: 220, lp: 8000, maxDeckPower: 4200, portrait: 'assets/bosses/tour_weevil.png',
+    aceIds: [10538007, 4179849, 50913601],
+    lines: [
+      'Hehehe... Meu enxame de Insetos já cercou o campo inteiro antes mesmo de você comprar a primeira carta.',
+      'Vamos ver quanto tempo você aguenta antes de cair na minha armadilha!'
     ]
   },
   {
-    "id": 3,
-    "name": "Mai Valentine",
-    "title": "Guardiã dos Ventos",
-    "reward": 270,
-    "lp": 7000,
-    "maxDeckPower": 4500,
-    "portrait": "assets/bosses/boss_2.png",
-    "aceIds": [
-      27054370,
-      69140098,
-      50913601
+    id: 3, round: 'Fase 1 · Eliminatórias', name: 'Mai Valentine', title: 'Dama das Harpias',
+    themeLabel: '🪶 Bestas Aladas & Harpias', races: ['Winged Beast'],
+    reward: 250, lp: 8000, maxDeckPower: 4400, portrait: 'assets/bosses/tour_mai.png',
+    aceIds: [27054370, 69140098, 50913601],
+    lines: [
+      'Espero que você saiba jogar de verdade — minhas Harpias não têm paciência com amadores.',
+      'Mostre o que tem, duelista!'
     ]
   },
   {
-    "id": 4,
-    "name": "Bandit Keith",
-    "title": "Caçador de Almas",
-    "reward": 310,
-    "lp": 7200,
-    "maxDeckPower": 4800,
-    "portrait": "assets/bosses/boss_keith.png",
-    "aceIds": [
-      48649353,
-      28563545,
-      59197169
+    id: 4, round: 'Fase 2 · Quartas de Final', name: 'Bandit Keith', title: 'Campeão Intercontinental',
+    themeLabel: '⚙️ Máquinas', races: ['Machine'],
+    reward: 290, lp: 8000, maxDeckPower: 4700, portrait: 'assets/bosses/tour_keith.png',
+    aceIds: [48649353, 28563545, 59197169],
+    lines: [
+      'Acha que sorte vence aço puro? Minhas Máquinas foram feitas pra destruir qualquer estratégia.',
+      'Pode vir — o prêmio desse torneio já tem dono!'
     ]
   },
   {
-    "id": 5,
-    "name": "Shadi",
-    "title": "Guardião das Relíquias",
-    "reward": 350,
-    "lp": 7500,
-    "maxDeckPower": 5100,
-    "portrait": "assets/bosses/boss_3.png",
-    "aceIds": [
-      46986414,
-      68171737,
-      59197169
+    id: 5, round: 'Fase 2 · Quartas de Final', name: 'Shadi', title: 'Guardião das Relíquias',
+    themeLabel: '🔮 Magos & Guardiões', races: ['Spellcaster', 'Rock'],
+    reward: 320, lp: 8000, maxDeckPower: 5000, portrait: 'assets/bosses/tour_shadi.png',
+    aceIds: [46986414, 68171737, 59197169],
+    lines: [
+      'As Relíquias do Milênio testam apenas aqueles de coração firme e mente serena.',
+      'Mostre-me a verdade do seu baralho neste duelo!'
     ]
   },
   {
-    "id": 6,
-    "name": "Bakura",
-    "title": "Portador do Anel",
-    "reward": 390,
-    "lp": 7800,
-    "maxDeckPower": 5400,
-    "portrait": "assets/bosses/boss_bakura.png",
-    "aceIds": [
-      46986414,
-      48649353,
-      59197169
+    id: 6, round: 'Fase 2 · Quartas de Final', name: 'Yami Bakura', title: 'Portador do Anel',
+    themeLabel: '😈 Demônios & Zumbis', races: ['Fiend', 'Zombie'],
+    reward: 360, lp: 8000, maxDeckPower: 5300, portrait: 'assets/bosses/tour_bakura.png',
+    aceIds: [70781052, 48649353, 59197169],
+    lines: [
+      'Que fascinante... Sinto o poder das Relíquias pulsando perto de você.',
+      'Se perder aqui, sua alma e suas cartas pertencem às Sombras!'
     ]
   },
   {
-    "id": 7,
-    "name": "Isis",
-    "title": "Sacerdotisa da Água",
-    "reward": 440,
-    "lp": 8000,
-    "maxDeckPower": 5700,
-    "portrait": "assets/bosses/boss_isis.png",
-    "aceIds": [
-      46986414,
-      6740720,
-      22702055
+    id: 7, round: 'Fase 3 · Semifinal & Final', name: 'Isis', title: 'Guardiã do Destino',
+    themeLabel: '🌊 Água & Fadas', races: ['Aqua', 'Fairy', 'Fish'],
+    reward: 410, lp: 8000, maxDeckPower: 5700, portrait: 'assets/bosses/tour_isis.png',
+    aceIds: [6740720, 22702055, 46986414],
+    lines: [
+      'O Colar do Milênio já me revelou o fluxo desta partida... Mas um verdadeiro duelista pode desafiar o destino.',
+      'Aceite o meu desafio!'
     ]
   },
   {
-    "id": 8,
-    "name": "Priest Seto",
-    "title": "Sacerdote Real",
-    "reward": 500,
-    "lp": 8000,
-    "maxDeckPower": 6100,
-    "portrait": "assets/bosses/boss_4.png",
-    "aceIds": [
-      46986414,
-      6740720,
-      50913601
+    id: 8, round: 'Fase 3 · Semifinal & Final', name: 'Maximillion Pegasus', title: 'Criador do Duelo de Monstros',
+    themeLabel: '✨ Ilusões, Fadas & Magos', races: ['Spellcaster', 'Fairy', 'Fiend'],
+    reward: 470, lp: 8000, maxDeckPower: 6100, portrait: 'assets/bosses/tour_pegasus.png',
+    aceIds: [46986414, 70781052, 59197169],
+    lines: [
+      'Ah, meu caro duelista... O Olho do Milênio já enxergou cada segredo escondido na sua mão.',
+      'Vamos tornar este espetáculo inesquecível!'
     ]
   },
   {
-    "id": 9,
-    "name": "High Mage Anubisius",
-    "title": "Mago da Floresta",
-    "reward": 560,
-    "lp": 8500,
-    "maxDeckPower": 6500,
-    "portrait": "assets/bosses/boss_5.png",
-    "aceIds": [
-      6368038,
-      30113682,
-      86318356
+    id: 9, round: 'Fase 3 · Semifinal & Final', name: 'Seto Kaiba', title: 'Presidente da KaibaCorp',
+    themeLabel: '🐉 Dragões (Olhos Azuis)', races: ['Dragon'],
+    reward: 560, lp: 8000, maxDeckPower: 6600, portrait: 'assets/bosses/tour_kaiba.png',
+    aceIds: [89631139, 39111158, 50913601],
+    lines: [
+      'Chegou até aqui? Impressionante... mas contra a fúria dos meus Dragões, coragem não basta.',
+      'Duelo! Mostre se é digno de encarar o Dragão Branco de Olhos Azuis!'
     ]
   },
   {
-    "id": 10,
-    "name": "High Mage Secmeton",
-    "title": "Mago do Oceano",
-    "reward": 620,
-    "lp": 8500,
-    "maxDeckPower": 6900,
-    "portrait": "assets/bosses/boss_secmeton.png",
-    "aceIds": [
-      46986414,
-      6740720,
-      22702055
-    ]
-  },
-  {
-    "id": 11,
-    "name": "High Mage Atenza",
-    "title": "Mago da Tempestade",
-    "reward": 700,
-    "lp": 9000,
-    "maxDeckPower": 7300,
-    "portrait": "assets/bosses/boss_6.png",
-    "aceIds": [
-      46986414,
-      6368038,
-      59197169
-    ]
-  },
-  {
-    "id": 12,
-    "name": "High Mage Martis",
-    "title": "Mago do Deserto",
-    "reward": 780,
-    "lp": 9000,
-    "maxDeckPower": 7700,
-    "portrait": "assets/bosses/boss_martis.png",
-    "aceIds": [
-      39111158,
-      6740720,
-      50913601
-    ]
-  },
-  {
-    "id": 13,
-    "name": "High Mage Kepura",
-    "title": "Grão-Mago das Trevas",
-    "reward": 900,
-    "lp": 9500,
-    "maxDeckPower": 8200,
-    "portrait": "assets/bosses/boss_7.png",
-    "aceIds": [
-      89631139,
-      46986414,
-      59197169
-    ]
-  },
-  {
-    "id": 14,
-    "name": "Heishin",
-    "title": "Supremo Sacerdote Sombrio",
-    "reward": 1250,
-    "lp": 10000,
-    "maxDeckPower": 8800,
-    "portrait": "assets/bosses/boss_8.png",
-    "aceIds": [
-      89631139,
-      39111158,
-      50913601
-    ]
-  },
-  {
-    "id": 15,
-    "name": "DarkNite",
-    "title": "Imperador das Trevas",
-    "reward": 2000,
-    "lp": 12000,
-    "maxDeckPower": 9600,
-    "portrait": "assets/bosses/boss_9.png",
-    "aceIds": [
-      89631139,
-      39111158,
-      50913601
+    id: 10, round: 'Fase 3 · Semifinal & Final', name: 'Yami Yugi', title: 'Rei dos Jogos',
+    themeLabel: '👑 Magos & Guerreiros do Faraó', races: ['Spellcaster', 'Warrior', 'Fiend'],
+    reward: 750, lp: 8000, maxDeckPower: 7400, portrait: 'assets/bosses/tour_yugi.png',
+    aceIds: [46986414, 70781052, 89631139],
+    lines: [
+      'A grande final do Torneio Mundial! Sinto a confiança que você deposita no coração das cartas.',
+      'É hora do duelo! Vamos decidir quem é o verdadeiro Campeão!'
     ]
   }
 ];

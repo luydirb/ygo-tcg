@@ -457,15 +457,80 @@ function getTurnMaxStars(turnNum) {
 }
 
 function buildAIDuelDeck(bossObj, challengeObj = null) {
-  // Campanha Forbidden Memories: usa o deck fixo autêntico de 30 cartas do chefe!
-  if (bossObj && !challengeObj && typeof CAMPAIGN_BOSS_DECKS !== 'undefined' && Array.isArray(CAMPAIGN_BOSS_DECKS[bossObj.id])) {
-    const fixedCards = CAMPAIGN_BOSS_DECKS[bossObj.id]
-      .map(id => cardPool.find(c => c.id === id))
-      .filter(Boolean)
-      .map(c => ({ ...c }));
-    if (fixedCards.length >= 20) {
-      return fixedCards.sort(() => Math.random() - 0.5);
+  // Torneio Mundial: monta deck temático exclusivo da raça do personagem usando FM1-FM6 (SEM Ritual e SEM Fusão!), escalado pela dificuldade selecionada
+  if (bossObj && !challengeObj && Array.isArray(bossObj.races) && bossObj.races.length) {
+    const diffKey = (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
+      ? activeTournamentDifficulty
+      : 'normal';
+    const diff = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[diffKey])
+      ? TOURNAMENT_DIFFICULTIES[diffKey]
+      : { maxAtk: 1750, highCount: 4, spellCount: 4, allowPowerSpells: false };
+
+    const raceSet = new Set(bossObj.races.map(r => String(r).toLowerCase()));
+    const isAllowedCard = (c) => {
+      const tp = String(c.type || '').toLowerCase();
+      if (tp.includes('ritual') || tp.includes('fusion')) return false;
+      return true;
+    };
+
+    const allValidMons = cardPool.filter(c => isAllowedCard(c) && String(c.type || '').includes('Monster'));
+    const themeMons = allValidMons.filter(c => raceSet.has(String(c.race || '').toLowerCase()));
+    const poolMons = themeMons.length >= 6 ? themeMons : allValidMons;
+
+    const stageAtkBoost = Math.min(400, (Number(bossObj.id) || 0) * 35);
+    const atkLimit = diff.maxAtk >= 9000 ? 9999 : (diff.maxAtk + stageAtkBoost);
+
+    let lowMons = poolMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) <= atkLimit);
+    let highMons = poolMons.filter(c => (Number(c.level) || 4) >= 5 && (Number(c.atk) || 0) <= atkLimit);
+
+    if (lowMons.length < 4) lowMons = poolMons.filter(c => (Number(c.level) || 4) <= 4);
+    if (lowMons.length < 4) lowMons = allValidMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) <= atkLimit);
+    if (highMons.length < 2) highMons = poolMons.filter(c => (Number(c.level) || 4) >= 5);
+
+    if (diffKey !== 'normal') {
+      lowMons = [...lowMons].sort((a, b) => (Number(b.atk) || 0) - (Number(a.atk) || 0)).slice(0, Math.max(10, Math.ceil(lowMons.length * 0.65)));
+      highMons = [...highMons].sort((a, b) => (Number(b.atk) || 0) - (Number(a.atk) || 0)).slice(0, Math.max(6, Math.ceil(highMons.length * 0.6)));
     }
+
+    const spellsTraps = cardPool.filter(c => {
+      if (!isAllowedCard(c)) return false;
+      const t = String(c.type || '');
+      if (!t.includes('Spell') && !t.includes('Trap')) return false;
+      if (!diff.allowPowerSpells && (hasCardName(c, 'Raigeki') || hasCardName(c, 'Dark Hole') || hasCardName(c, 'Mirror Force'))) {
+        return false;
+      }
+      return true;
+    });
+
+    const pickMany = (arr, n) => {
+      if (!arr || !arr.length) return [];
+      const copy = [...arr].sort(() => Math.random() - 0.5);
+      const out = [];
+      for (let i = 0; i < n; i++) out.push({ ...copy[i % copy.length] });
+      return out;
+    };
+
+    const aces = (bossObj.aceIds || [])
+      .map(id => cardPool.find(c => c.id === id && isAllowedCard(c)))
+      .filter(Boolean)
+      .slice(0, diffKey === 'legend' ? 3 : diffKey === 'hard' ? 2 : 1)
+      .map(c => ({ ...c }));
+
+    const highCount = Math.min(10, diff.highCount || 4);
+    const spellCount = Math.min(8, diff.spellCount || 4);
+    const lowCount = Math.max(10, 30 - highCount - spellCount - aces.length);
+
+    const deck = [
+      ...pickMany(lowMons, lowCount),
+      ...pickMany(highMons.length ? highMons : lowMons, highCount),
+      ...pickMany(spellsTraps, spellCount),
+      ...aces
+    ];
+    while (deck.length < 30) {
+      const fb = lowMons.length ? lowMons : allValidMons;
+      deck.push({ ...fb[Math.floor(Math.random() * fb.length)] });
+    }
+    return deck.slice(0, 30).sort(() => Math.random() - 0.5);
   }
 
   const bossAtkCaps = [1250, 1450, 1600, 1750, 1900, 2050, 2200, 2350, 2500, 2600, 2700, 2800, 2900, 3000, 3200, 9999];
@@ -601,7 +666,7 @@ function startDuel(mode, targetObj = null) {
   const aiDeck = buildAIDuelDeck(bossObj, challengeObj);
   const oppStartLP = challengeObj
     ? (challengeObj.lp || 7000)
-    : (bossObj && bossObj.lp) ? bossObj.lp : 8000;
+    : 8000;
   const initStars = getTurnMaxStars(1);
 
   duel = {
@@ -1634,6 +1699,7 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   duel.normalSummonUsed = true;
   duel.pendingTribute = null;
   duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: duel.turn === 1, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
+  if (typeof recordCardUsedInDuel === 'function') recordCardUsedInDuel(card);
   duel.plrHand.splice(handIdx, 1);
   duel.selectedHandIdx = null;
   if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
@@ -2625,6 +2691,11 @@ function checkDuelEnd() {
     stopDuelTurnTimer();
     closeDuelPickerModal();
     state.stats.duelsWon++;
+    if (typeof recordDuelModeStat === 'function') {
+      const mk = duel.mode === 'challenges' ? 'training' : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
+      recordDuelModeStat(mk, true);
+    }
+    if (typeof addDuelistXp === 'function') addDuelistXp(25);
     if (typeof recordMissionProgress === 'function') recordMissionProgress('duelsWon', 1);
     let reward = 200;
     let dropCard = null;
@@ -2637,12 +2708,16 @@ function checkDuelEnd() {
         const earnedRelic = MILLENNIUM_RELICS.find(r => r.bossId === duel.boss.id);
         if (earnedRelic) extraLine += `✨ RELÍQUIA DO MILÊNIO: ${earnedRelic.name.toUpperCase()}!\n`;
       }
+      const diffCfg = (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
+        ? TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
+        : { rewardMult: 1 };
+      const mult = diffCfg.rewardMult || 1;
       if (isFirstClear) {
-        reward = duel.boss.reward;
+        reward = Math.round(duel.boss.reward * mult);
         state.campaignFirstClear[duel.boss.id] = true;
-        extraLine += '★ Bônus de 1ª Vitória no Chefe!\n';
+        extraLine += '★ Bônus de 1ª Vitória no Torneio!\n';
       } else {
-        reward = Math.min(400, Math.round(duel.boss.reward * 0.25) + 120);
+        reward = Math.round(Math.min(400, Math.round(duel.boss.reward * 0.35) + 120) * mult);
         extraLine += 'Revanche concluída!\n';
       }
 
@@ -2721,6 +2796,11 @@ function checkDuelEnd() {
     stopDuelTurnTimer();
     closeDuelPickerModal();
     state.stats.duelsLost++;
+    if (typeof recordDuelModeStat === 'function') {
+      const mk = duel.mode === 'challenges' ? 'training' : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
+      recordDuelModeStat(mk, false);
+    }
+    if (typeof addDuelistXp === 'function') addDuelistXp(10);
     let extraLine = duel.endReason ? `${duel.endReason}\n` : 'Seus Pontos de Vida chegaram a 0.\n';
     if (duel.mode === 'ranked') {
       state.rankedLossStreak++;

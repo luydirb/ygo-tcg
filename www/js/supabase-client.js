@@ -40,25 +40,26 @@ function setAuthFeedback(msg, isError = false) {
 function renderAuthModal() {
   const loggedOutBox = document.getElementById('auth-logged-out-box');
   const loggedInBox = document.getElementById('auth-logged-in-box');
-  const statusEl = document.getElementById('auth-status-desc');
+  const titleEl = document.getElementById('auth-modal-title');
   if (!loggedOutBox || !loggedInBox) return;
 
   const client = getSupabaseClient();
   if (!client) {
-    statusEl.textContent = 'Modo offline: conecte-se à internet para login e nuvem.';
     loggedOutBox.style.display = 'flex';
     loggedInBox.style.display = 'none';
+    if (titleEl) titleEl.textContent = 'ACESSO DO DUELISTA';
+    setAuthFeedback('Modo offline: conecte-se à internet para login.', true);
     return;
   }
 
   if (sbUser) {
     loggedOutBox.style.display = 'none';
     loggedInBox.style.display = 'flex';
-    statusEl.textContent = `Conectado: ${sbUser.email || state.username}`;
+    if (titleEl) titleEl.textContent = 'CONTA DO DUELISTA';
     const nameInput = document.getElementById('profile-username-input');
     if (nameInput) nameInput.value = state.username || 'Duelista';
     const syncEl = document.getElementById('profile-sync-status');
-    if (syncEl) syncEl.textContent = sbLastSyncText;
+    if (syncEl) syncEl.textContent = sbLastSyncText || '☁️ Sincronização automática ativa';
     const pvpStatEl = document.getElementById('profile-pvp-wins');
     if (pvpStatEl) pvpStatEl.textContent = `${state.stats.pvpWon || 0} vitórias PvP`;
 
@@ -68,7 +69,7 @@ function renderAuthModal() {
       grid.innerHTML = PROFILE_AVATARS.map(av => {
         const active = av === curAvatar;
         return `
-          <button type="button" class="profile-avatar-pick" data-avatar-url="${av}" style="padding:2px; cursor:pointer; background:#090f20; border:2px solid ${active ? '#fde047' : 'rgba(186,152,72,0.38)'}; box-shadow:${active ? '0 0 8px rgba(253,224,71,0.75)' : 'none'};">
+          <button type="button" class="profile-avatar-pick" data-avatar-url="${av}" style="padding:2px; cursor:pointer; background:#090f20; border:2px solid ${active ? '#f3c85c' : 'rgba(104,162,255,0.35)'}; box-shadow:${active ? '0 0 8px rgba(243,200,92,0.75)' : 'none'};">
             <img src="${av}" alt="" style="width:100%; aspect-ratio:1/1; object-fit:cover; object-position:top center; display:block;" draggable="false" />
           </button>
         `;
@@ -77,23 +78,28 @@ function renderAuthModal() {
   } else {
     loggedOutBox.style.display = 'flex';
     loggedInBox.style.display = 'none';
-    statusEl.textContent = 'Entre ou crie uma conta para salvar na nuvem e personalizar seu perfil.';
+    if (titleEl) titleEl.textContent = 'ACESSO DO DUELISTA';
   }
 }
 
-async function syncProfileToCloud() {
+async function syncProfileToCloud(extraFields = null) {
   const client = getSupabaseClient();
   if (!client || !sbUser) return;
+  const basePayload = {
+    id: sbUser.id,
+    username: state.username || 'Duelista',
+    avatar: state.avatar || PROFILE_AVATARS[0],
+    ranked_tier: RANKED_TIERS[state.rankedTierIdx] || 'MADEIRA',
+    duels_won: Number(state.stats.duelsWon) || 0,
+    pvp_won: Number(state.stats.pvpWon) || 0,
+    updated_at: new Date().toISOString()
+  };
   try {
-    await client.from('profiles').upsert({
-      id: sbUser.id,
-      username: state.username || 'Duelista',
-      avatar: state.avatar || PROFILE_AVATARS[0],
-      ranked_tier: RANKED_TIERS[state.rankedTierIdx] || 'MADEIRA',
-      duels_won: Number(state.stats.duelsWon) || 0,
-      pvp_won: Number(state.stats.pvpWon) || 0,
-      updated_at: new Date().toISOString()
-    });
+    if (extraFields && typeof extraFields === 'object') {
+      const { error } = await client.from('profiles').upsert({ ...basePayload, ...extraFields });
+      if (!error) return;
+    }
+    await client.from('profiles').upsert(basePayload);
   } catch (e) {}
 }
 
@@ -128,7 +134,24 @@ function scheduleCloudSave() {
   clearTimeout(sbCloudTimer);
   sbCloudTimer = setTimeout(() => {
     syncSaveToCloudNow();
-  }, 1800);
+  }, 1500);
+}
+
+// Auto-flush para a nuvem ao minimizar ou fechar a aba/app
+if (typeof window !== 'undefined' && !window._ygoAutoSyncBound) {
+  window._ygoAutoSyncBound = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && sbUser) {
+      clearTimeout(sbCloudTimer);
+      syncSaveToCloudNow();
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (sbUser) {
+      clearTimeout(sbCloudTimer);
+      syncSaveToCloudNow();
+    }
+  });
 }
 
 async function hydrateUserFromCloud(user, fallbackUsername = '') {
@@ -178,28 +201,63 @@ async function hydrateUserFromCloud(user, fallbackUsername = '') {
   }
 }
 
-async function supabaseSignIn(email, password) {
+async function supabaseSignIn(loginOrEmail, password) {
   const client = getSupabaseClient();
   if (!client) {
     setAuthFeedback('Sem conexão com Supabase.', true);
     return;
   }
+  const rawInput = String(loginOrEmail || '').trim();
+  if (!rawInput || !password) {
+    setAuthFeedback('Preencha login e senha para entrar.', true);
+    return;
+  }
   setAuthFeedback('Entrando...', false);
-  const { data, error } = await client.auth.signInWithPassword({ email, password });
+
+  let emailToUse = rawInput;
+  if (!rawInput.includes('@')) {
+    const cleanLogin = rawInput.toLowerCase();
+    try {
+      const { data: byLogin } = await client.from('profiles').select('email').eq('login', cleanLogin).maybeSingle();
+      if (byLogin && byLogin.email) {
+        emailToUse = byLogin.email;
+      } else {
+        const { data: byUser } = await client.from('profiles').select('email').ilike('username', rawInput).maybeSingle();
+        if (byUser && byUser.email) emailToUse = byUser.email;
+      }
+    } catch (e) {}
+    if (!emailToUse.includes('@')) {
+      setAuthFeedback('Login não encontrado. Verifique o usuário ou entre com seu e-mail.', true);
+      return;
+    }
+  }
+
+  const { data, error } = await client.auth.signInWithPassword({ email: emailToUse, password });
   if (error) {
     setAuthFeedback(`Erro: ${error.message}`, true);
     return;
   }
   if (data && data.user) {
     await hydrateUserFromCloud(data.user);
-    setAuthFeedback('Login realizado com sucesso!', false);
+    setAuthFeedback('', false);
+    const authModal = document.getElementById('modal-auth');
+    if (authModal) authModal.classList.remove('open');
   }
 }
 
-async function supabaseSignUp(email, password, username) {
+async function supabaseSignUp(name, login, email, birthDate, password) {
   const client = getSupabaseClient();
   if (!client) {
     setAuthFeedback('Sem conexão com Supabase.', true);
+    return;
+  }
+  const cleanName = String(name || '').trim().slice(0, 18);
+  const cleanLogin = String(login || '').trim().toLowerCase().replace(/\s+/g, '');
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanBirth = String(birthDate || '').trim();
+
+  if (!cleanName || !cleanLogin || !cleanEmail || !cleanBirth || !password) {
+    setAuthFeedback('Preencha nome, login, nascimento, e-mail e senha.', true);
     return;
   }
   if (password.length < 6) {
@@ -207,11 +265,16 @@ async function supabaseSignUp(email, password, username) {
     return;
   }
   setAuthFeedback('Criando conta...', false);
-  const cleanName = (username || email.split('@')[0] || 'Duelista').trim().slice(0, 18);
   const { data, error } = await client.auth.signUp({
-    email,
+    email: cleanEmail,
     password,
-    options: { data: { username: cleanName } }
+    options: {
+      data: {
+        username: cleanName,
+        login: cleanLogin,
+        birth_date: cleanBirth
+      }
+    }
   });
   if (error) {
     setAuthFeedback(`Erro: ${error.message}`, true);
@@ -219,9 +282,12 @@ async function supabaseSignUp(email, password, username) {
   }
   if (data && data.user && data.session) {
     await hydrateUserFromCloud(data.user, cleanName);
-    setAuthFeedback('Conta criada e progresso salvo na nuvem!', false);
+    await syncProfileToCloud({ login: cleanLogin, email: cleanEmail, birth_date: cleanBirth });
+    setAuthFeedback('', false);
+    const authModal = document.getElementById('modal-auth');
+    if (authModal) authModal.classList.remove('open');
   } else {
-    setAuthFeedback('Conta criada! Verifique seu e-mail (ou desative Confirm Email no Supabase) e faça login.', false);
+    setAuthFeedback('Conta criada! Confirme seu e-mail e faça login.', false);
   }
 }
 

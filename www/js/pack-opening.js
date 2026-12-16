@@ -240,6 +240,9 @@ function startBoosterOpening(isFree, packCount = 1) {
   for (let p = 0; p < qty; p++) {
     const singlePulls = rollBoosterCards(setMeta.code);
     if (currentPackIsLucky) currentPackLuckyCount++;
+    if (typeof recordCardPulledRace === 'function') {
+      singlePulls.forEach(item => recordCardPulledRace(item && item.card ? item.card : item));
+    }
     allPulls.push(...singlePulls);
   }
   currentPackIsLucky = currentPackLuckyCount > 0;

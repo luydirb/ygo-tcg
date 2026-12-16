@@ -3,22 +3,37 @@
 function updateHUD() {
   updateEnergyDisplays();
   document.getElementById('hud-coins').textContent = state.coins.toLocaleString('pt-BR');
-  document.getElementById('hud-user-tag').textContent = state.username || 'Visitante';
+
+  const trigger = document.getElementById('hud-profile-trigger');
+  const loginBtnView = document.getElementById('hud-login-btn-view');
+  const loggedView = document.getElementById('hud-logged-view');
+  const isLogged = Boolean(state.loggedIn);
+
+  if (trigger) {
+    trigger.classList.toggle('is-logged-in', isLogged);
+    trigger.classList.toggle('is-logged-out', !isLogged);
+  }
+  if (loginBtnView) loginBtnView.style.display = isLogged ? 'none' : 'inline-flex';
+  if (loggedView) loggedView.style.display = isLogged ? 'flex' : 'none';
+
+  const userTag = document.getElementById('hud-user-tag');
+  if (userTag) userTag.textContent = state.username || 'Duelista';
+
+  const lvl = typeof getDuelistLevelInfo === 'function' ? getDuelistLevelInfo(state.duelistXp) : { level: 1, pct: 0 };
+  const lvlBadge = document.getElementById('hud-lvl-badge');
+  const xpFill = document.getElementById('hud-xp-fill');
+  const xpPct = document.getElementById('hud-xp-pct');
+  if (lvlBadge) lvlBadge.textContent = `NV. ${lvl.level}`;
+  if (xpFill) xpFill.style.width = `${lvl.pct}%`;
+  if (xpPct) xpPct.textContent = `${lvl.pct}%`;
+
   const hudAvatar = document.getElementById('hud-profile-avatar');
   if (hudAvatar) {
-    if (state.loggedIn && state.avatar) {
-      hudAvatar.src = state.avatar;
-      hudAvatar.style.objectFit = 'cover';
-      hudAvatar.style.objectPosition = 'top center';
-      hudAvatar.style.border = '1.5px solid #d8bc74';
-      hudAvatar.style.background = '#090f20';
-    } else {
-      hudAvatar.src = 'assets/bosses/boss_4.png';
-      hudAvatar.style.objectFit = 'cover';
-      hudAvatar.style.objectPosition = 'top center';
-      hudAvatar.style.border = '1px solid #b59848';
-      hudAvatar.style.background = '#1a2438';
-    }
+    hudAvatar.src = (isLogged && state.avatar) ? state.avatar : 'assets/bosses/boss_4.png';
+    hudAvatar.style.objectFit = 'cover';
+    hudAvatar.style.objectPosition = 'top center';
+    hudAvatar.style.border = '1px solid #f3c85c';
+    hudAvatar.style.background = '#090f20';
   }
 
   const curSetCode = (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
@@ -86,20 +101,29 @@ let openCityDrawerKey = null;
 
 const PALACE_ROOM_SUBTABS = {
   arena: [
-    { key: 'arena:campaign',   label: 'CAMPANHA' },
-    { key: 'arena:deck',       label: 'MEUS DECKS' },
-    { key: 'arena:ranked',     label: 'RANQUEADA' },
-    { key: 'arena:challenges', label: 'DESAFIOS' },
-    { key: 'arena:pvp',        label: 'PVP' }
+    { key: 'arena:campaign', label: 'TORNEIO' },
+    { key: 'arena:ranked',   label: 'RANQUEADA' },
+    { key: 'arena:deck',     label: 'MEUS DECKS' }
   ],
   bazar: [
-    { key: 'bazar:shop',   label: 'LOJA & TROCA' },
-    { key: 'bazar:fusion', label: 'FUSÃO' },
-    { key: 'bazar:quiz',   label: 'QUIZ' }
+    { key: 'shrine:temple',    label: 'BOOSTERS' },
+    { key: 'bazar:shop',       label: 'LOJA' },
+    { key: 'bazar:fusion',     label: 'FUSÃO' },
+    { key: 'bazar:collection', label: 'COLEÇÃO' }
+  ],
+  cafe_duels: [
+    { key: 'cafe:training',    label: 'TREINAMENTO' },
+    { key: 'cafe:pvp',         label: 'DUELO PRIVADO' }
+  ],
+  cafe_lounge: [
+    { key: 'cafe:trade',       label: 'TROCA' },
+    { key: 'cafe:deck',        label: 'MEUS DECKS' },
+    { key: 'cafe:collection',  label: 'COLEÇÃO' }
   ],
   palace: [
+    { key: 'palace:profile',    label: 'PERFIL' },
     { key: 'palace:collection', label: 'COLEÇÃO' },
-    { key: 'palace:profile',    label: 'PERFIL' }
+    { key: 'trophies:main',     label: 'TROFÉUS' }
   ]
 };
 
@@ -195,13 +219,13 @@ const MODERN_INTERIOR_META = {
 };
 
 const MILLENNIUM_RELICS = [
-  { id: 'puzzle',   name: 'Enigma do Milênio',  img: 'assets/icons/relic_puzzle.png',   bossId: 0,  bossName: 'Simon Muran' },
-  { id: 'eye',      name: 'Olho do Milênio',    img: 'assets/icons/relic_eye.png',      bossId: 3,  bossName: 'Mai Valentine' },
-  { id: 'key',      name: 'Chave do Milênio',   img: 'assets/icons/relic_key.png',      bossId: 5,  bossName: 'Shadi' },
-  { id: 'ring',     name: 'Anel do Milênio',    img: 'assets/icons/relic_ring.png',     bossId: 6,  bossName: 'Bakura' },
-  { id: 'necklace', name: 'Colar do Milênio',   img: 'assets/icons/relic_necklace.png', bossId: 7,  bossName: 'Isis' },
-  { id: 'rod',      name: 'Cetro do Milênio',   img: 'assets/icons/relic_rod.png',      bossId: 8,  bossName: 'Priest Seto' },
-  { id: 'scale',    name: 'Balança do Milênio', img: 'assets/icons/relic_scale.png',    bossId: 14, bossName: 'Heishin' }
+  { id: 'puzzle',   name: 'Enigma do Milênio',  img: 'assets/icons/relic_puzzle.png',   icon: 'assets/icons/relic_puzzle.png',   bossId: 0,  bossName: 'Joey Wheeler' },
+  { id: 'eye',      name: 'Olho do Milênio',    img: 'assets/icons/relic_eye.png',      icon: 'assets/icons/relic_eye.png',      bossId: 2,  bossName: 'Weevil Underwood' },
+  { id: 'key',      name: 'Chave do Milênio',   img: 'assets/icons/relic_key.png',      icon: 'assets/icons/relic_key.png',      bossId: 4,  bossName: 'Bandit Keith' },
+  { id: 'ring',     name: 'Anel do Milênio',    img: 'assets/icons/relic_ring.png',     icon: 'assets/icons/relic_ring.png',     bossId: 6,  bossName: 'Yami Bakura' },
+  { id: 'necklace', name: 'Colar do Milênio',   img: 'assets/icons/relic_necklace.png', icon: 'assets/icons/relic_necklace.png', bossId: 7,  bossName: 'Isis' },
+  { id: 'rod',      name: 'Cetro do Milênio',   img: 'assets/icons/relic_rod.png',      icon: 'assets/icons/relic_rod.png',      bossId: 9,  bossName: 'Seto Kaiba' },
+  { id: 'scale',    name: 'Balança do Milênio', img: 'assets/icons/relic_scale.png',    icon: 'assets/icons/relic_scale.png',    bossId: 10, bossName: 'Yami Yugi' }
 ];
 
 const BOSS_PREDUEL_QUOTES = {
@@ -864,41 +888,65 @@ function closeMissionsDrawer() {
   if (bd) bd.classList.remove('open');
 }
 
+let pendingPreDuelLines = [];
+let pendingPreDuelLineIdx = 0;
+
+function typePreDuelQuote(text) {
+  const quoteEl = document.getElementById('preduel-quote');
+  if (preDuelTypeTimer) clearInterval(preDuelTypeTimer);
+  if (!quoteEl) return;
+  const fullText = `"${text}"`;
+  quoteEl.textContent = '';
+  let idx = 0;
+  preDuelTypeTimer = setInterval(() => {
+    idx++;
+    quoteEl.textContent = fullText.slice(0, idx);
+    if (idx >= fullText.length) {
+      clearInterval(preDuelTypeTimer);
+      preDuelTypeTimer = null;
+    }
+  }, 18);
+}
+
 function openPreDuelDialogue(boss) {
   if (!boss) return;
   pendingPreDuelBoss = boss;
   const modal = document.getElementById('modal-preduel');
   if (!modal) { startDuel('campaign', boss); return; }
 
-  const relic = MILLENNIUM_RELICS.find(r => r.bossId === boss.id);
   const stageChip = document.getElementById('preduel-stage-chip');
-  const dpChip = document.getElementById('preduel-dp-chip');
   const img = document.getElementById('preduel-portrait');
   const nameEl = document.getElementById('preduel-name');
-  const titleEl = document.getElementById('preduel-title');
-  const quoteEl = document.getElementById('preduel-quote');
+  const startBtn = document.getElementById('btn-preduel-start');
 
-  if (stageChip) stageChip.textContent = relic ? `RELÍQUIA: ${relic.name.toUpperCase()}` : `TORNEIO • RODADA ${boss.id + 1}`;
-  if (dpChip) dpChip.textContent = `DP ~${(boss.maxDeckPower || 3600).toLocaleString('pt-BR')}`;
-  if (img) img.src = boss.portrait || 'assets/bosses/boss_0.png';
+  if (stageChip) stageChip.textContent = (boss.round || `TORNEIO · RODADA ${boss.id + 1}`).toUpperCase();
+  if (img) img.src = boss.portrait || 'assets/bosses/tour_rex.png';
   if (nameEl) nameEl.textContent = boss.name.toUpperCase();
-  if (titleEl) titleEl.textContent = boss.title || 'Duelista do Torneio';
 
-  const fullText = `"${BOSS_PREDUEL_QUOTES[boss.id] || 'Prepare o seu baralho — este duelo não será fácil!'}"`;
-  if (preDuelTypeTimer) clearInterval(preDuelTypeTimer);
-  if (quoteEl) {
-    quoteEl.textContent = '';
-    let idx = 0;
-    preDuelTypeTimer = setInterval(() => {
-      idx++;
-      quoteEl.textContent = fullText.slice(0, idx);
-      if (idx >= fullText.length) {
-        clearInterval(preDuelTypeTimer);
-        preDuelTypeTimer = null;
-      }
-    }, 18);
-  }
+  pendingPreDuelLines = (Array.isArray(boss.lines) && boss.lines.length)
+    ? boss.lines
+    : [BOSS_PREDUEL_QUOTES[boss.id] || 'Prepare o seu baralho — este duelo não será fácil!'];
+  pendingPreDuelLineIdx = 0;
+  if (startBtn) startBtn.textContent = pendingPreDuelLines.length > 1 ? 'CONTINUAR ›' : '⚔️ INICIAR DUELO!';
+
+  typePreDuelQuote(pendingPreDuelLines[0]);
   modal.classList.add('open');
+}
+
+function advancePreDuelDialogue() {
+  if (!pendingPreDuelBoss) return;
+  if (pendingPreDuelLineIdx < pendingPreDuelLines.length - 1) {
+    pendingPreDuelLineIdx++;
+    typePreDuelQuote(pendingPreDuelLines[pendingPreDuelLineIdx]);
+    const startBtn = document.getElementById('btn-preduel-start');
+    if (startBtn && pendingPreDuelLineIdx >= pendingPreDuelLines.length - 1) {
+      startBtn.textContent = '⚔️ INICIAR DUELO!';
+    }
+    return;
+  }
+  const b = pendingPreDuelBoss;
+  closePreDuelDialogue();
+  if (b) startDuel('campaign', b);
 }
 
 function closePreDuelDialogue() {
@@ -933,8 +981,8 @@ function renderPalaceHub() {
   const colTxt = document.getElementById('mmuseum-col-txt');
   if (colTxt) colTxt.textContent = `COLEÇÃO ${ownedUnique}/${totalCards}`;
 
-  const achievements = typeof getAchievementsEvaluation === 'function' ? getAchievementsEvaluation() : [];
-  const claimableGoals = achievements.filter(a => a.completed && !a.claimed).length;
+  const evalTrophies = typeof evaluateTrophies === 'function' ? evaluateTrophies() : [];
+  const claimableGoals = evalTrophies.filter(t => t.canClaim).length;
   const sealableDecks = typeof CHARACTER_DECKS !== 'undefined' && typeof isCharacterDeckReady === 'function'
     ? CHARACTER_DECKS.filter(d => isCharacterDeckReady(d)).length
     : 0;
@@ -969,12 +1017,12 @@ function openPalaceRoom(roomKey, subKey = null) {
   activePalaceRoom = roomKey;
 
   if (roomKey === 'shrine') {
-    renderRoomSubnav(null, null);
+    renderRoomSubnav('bazar', 'shrine:temple');
     switchMainScreen('temple');
     return;
   }
   if (roomKey === 'trophies') {
-    renderRoomSubnav(null, null);
+    renderRoomSubnav('palace', 'trophies:main');
     switchMainScreen('trophies');
     return;
   }
@@ -995,20 +1043,48 @@ function openPalaceRoom(roomKey, subKey = null) {
     }
     return;
   }
-  if (roomKey === 'bazar') {
-    const sub = subKey || 'bazar:shop';
-    const normSub = sub === 'bazar:trade' ? 'bazar:shop' : sub;
-    renderRoomSubnav('bazar', normSub);
-    if (sub === 'bazar:quiz') {
-      activeArenaTab = 'quiz';
+  if (roomKey === 'cafe') {
+    const sub = subKey || 'cafe:training';
+    if (sub === 'cafe:training') {
+      renderRoomSubnav('cafe_duels', 'cafe:training');
+      activeArenaTab = 'challenges';
       switchMainScreen('arena');
-    } else if (sub === 'bazar:fusion') {
-      activeShopSubtab = 'fusion';
-      switchMainScreen('shop');
-    } else if (sub === 'bazar:trade') {
+    } else if (sub === 'cafe:pvp') {
+      renderRoomSubnav('cafe_duels', 'cafe:pvp');
+      activeArenaTab = 'pvp';
+      switchMainScreen('arena');
+    } else if (sub === 'cafe:deck') {
+      renderRoomSubnav('cafe_lounge', 'cafe:deck');
+      switchMainScreen('deck');
+    } else if (sub === 'cafe:collection') {
+      renderRoomSubnav('cafe_lounge', 'cafe:collection');
+      switchMainScreen('collection');
+    } else {
+      renderRoomSubnav('cafe_lounge', 'cafe:trade');
       activeShopSubtab = 'trade';
       switchMainScreen('shop');
+    }
+    return;
+  }
+  if (roomKey === 'bazar') {
+    const sub = subKey || 'bazar:shop';
+    if (sub === 'bazar:quiz') {
+      renderRoomSubnav(null, null);
+      activeArenaTab = 'quiz';
+      switchMainScreen('arena');
+    } else if (sub === 'bazar:collection') {
+      renderRoomSubnav('bazar', 'bazar:collection');
+      switchMainScreen('collection');
+    } else if (sub === 'bazar:trade') {
+      renderRoomSubnav('cafe_lounge', 'cafe:trade');
+      activeShopSubtab = 'trade';
+      switchMainScreen('shop');
+    } else if (sub === 'bazar:fusion') {
+      renderRoomSubnav('bazar', 'bazar:fusion');
+      activeShopSubtab = 'fusion';
+      switchMainScreen('shop');
     } else {
+      renderRoomSubnav('bazar', 'bazar:shop');
       activeShopSubtab = 'buy';
       switchMainScreen('shop');
     }
@@ -1017,9 +1093,8 @@ function openPalaceRoom(roomKey, subKey = null) {
   if (roomKey === 'palace' || roomKey === 'throne') {
     const sub = subKey || 'palace:collection';
     if (sub === 'palace:profile' || sub === 'throne:profile') {
-      if (typeof renderAuthModal === 'function') renderAuthModal();
-      const authModal = document.getElementById('modal-auth');
-      if (authModal) authModal.classList.add('open');
+      renderRoomSubnav('palace', 'palace:profile');
+      switchMainScreen('profile');
       return;
     }
     renderRoomSubnav('palace', 'palace:collection');
@@ -1043,6 +1118,7 @@ function switchMainScreen(screenKey) {
   currentMainScreen = targetScreen;
 
   document.body.classList.toggle('on-city-hub', targetScreen === 'hub');
+  document.body.classList.toggle('in-museum-md', targetScreen === 'profile' || targetScreen === 'collection' || targetScreen === 'trophies');
 
   const backBtn = document.getElementById('btn-palace-back');
   const backLbl = document.getElementById('palace-back-label');
@@ -1062,6 +1138,7 @@ function switchMainScreen(screenKey) {
   });
 
   if (targetScreen === 'hub') renderPalaceHub();
+  if (targetScreen === 'profile') renderProfileScreen();
   if (targetScreen === 'temple') renderTemple();
   if (targetScreen === 'collection') renderCollection();
   if (targetScreen === 'shop') renderShop();
@@ -1306,6 +1383,24 @@ function renderFusionLab() {
   if (dustBalEl) dustBalEl.textContent = dustBalance.toLocaleString('pt-BR');
 
   document.getElementById('fusion-counter-label').textContent = `Selecionadas: ${selectedTotal} / 5`;
+
+  // Render 5 visual sacrifice slots -> target rarity
+  const slotsWrap = document.getElementById('fusion-visual-slots');
+  const targetLbl = document.getElementById('fusion-target-rarity-lbl');
+  if (targetLbl) targetLbl.textContent = targetRarity.replace(/\s+Rara/i, '');
+  if (slotsWrap) {
+    const flatIds = [];
+    Object.keys(fusionSelection).forEach(idStr => {
+      const cid = Number(idStr);
+      const cnt = fusionSelection[cid] || 0;
+      for (let i = 0; i < cnt && flatIds.length < 5; i++) flatIds.push(cid);
+    });
+    slotsWrap.innerHTML = [0, 1, 2, 3, 4].map(idx => {
+      const cid = flatIds[idx];
+      if (!cid) return `<div class="md-f-slot">+</div>`;
+      return `<div class="md-f-slot filled" data-remove-fusion-id="${cid}" title="Toque para remover"><img src="${getCardArtUrl(cid)}" alt="" /></div>`;
+    }).join('');
+  }
   const execBtn = document.getElementById('btn-fusion-execute');
   execBtn.disabled = selectedTotal !== 5 || !hasEnoughDust;
   if (!hasEnoughDust) {
@@ -1470,6 +1565,10 @@ function executeFusion() {
 }
 
 function renderShop() {
+  const buySellBar = document.getElementById('shop-buy-sell-bar');
+  if (buySellBar) {
+    buySellBar.style.display = (activeShopSubtab === 'buy' || activeShopSubtab === 'sell') ? 'flex' : 'none';
+  }
   document.getElementById('shop-subtab-buy').className = activeShopSubtab === 'buy' ? 'fm-btn-gold' : 'fm-btn';
   document.getElementById('shop-subtab-sell').className = activeShopSubtab === 'sell' ? 'fm-btn-gold' : 'fm-btn';
   document.getElementById('shop-subtab-fusion').className = activeShopSubtab === 'fusion' ? 'fm-btn-gold' : 'fm-btn';
@@ -2274,40 +2373,60 @@ function renderArenaHub() {
   document.getElementById('arena-tab-quiz').className = activeArenaTab === 'quiz' ? 'fm-btn-gold' : 'fm-btn';
 
   if (activeArenaTab === 'campaign') {
-    document.getElementById('campaign-boss-list').innerHTML = CAMPAIGN_BOSSES.map(b => {
-      const unlocked = b.id <= state.campaignUnlocked;
-      const cleared = Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]) || b.id < state.campaignUnlocked || (b.id === CAMPAIGN_BOSSES.length - 1 && state.campaignClearedFinal);
-      const rematchGold = Math.min(400, Math.round(b.reward * 0.25) + 120);
-      const rewardLabel = cleared
-        ? `Revanche: +${rematchGold} G • 40% Drop`
-        : `1ª Vitória: +${b.reward} G + Carta`;
-      const powerTag = cleared
-        ? `<span style="color:#4ade80;">Deck Livre ✓</span>`
-        : `<span style="color:#7dd3fc;">Máx. ${(b.maxDeckPower || 5000).toLocaleString('pt-BR')} DP</span>`;
-      const portraitHtml = b.portrait
-        ? `<img src="${b.portrait}" alt="${escapeHtml(b.name)}" draggable="false" style="width:48px; height:48px; object-fit:cover; object-position:top center; flex-shrink:0; background:radial-gradient(circle at 50% 35%, #233769, #080d1c); border-top:2px solid #d8bc74; border-left:2px solid #ba9848; border-right:2px solid #4e3914; border-bottom:2px solid #36250a; box-shadow:0 0 0 1px #05070e; ${unlocked ? '' : 'filter:grayscale(0.9) brightness(0.6);'}" />`
-        : '';
-      return `
-        <div class="fm-window${unlocked ? '-lapis' : ''}" style="padding:7px 9px; display:flex; align-items:center; justify-content:space-between; gap:8px; opacity:${unlocked ? '1' : '0.58'};">
-          <div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;">
-            ${portraitHtml}
-            <div style="min-width:0;">
-              <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#4ade80' : 'var(--gold-bright)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                ${b.id + 1}. ${escapeHtml(b.name)} ${cleared ? '✓' : ''}
+    const diffCfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
+      ? TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
+      : { rewardMult: 1, dpMul: 1 };
+
+    document.querySelectorAll('#tour-diff-bar [data-tour-diff]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tourDiff === activeTournamentDifficulty);
+    });
+
+    // Agrupa os participantes oficiais por fase do Torneio
+    const rounds = [];
+    const byRound = {};
+    CAMPAIGN_BOSSES.forEach(b => {
+      const rName = b.round || 'Torneio Mundial';
+      if (!byRound[rName]) {
+        byRound[rName] = [];
+        rounds.push(rName);
+      }
+      byRound[rName].push(b);
+    });
+
+    document.getElementById('campaign-boss-list').innerHTML = rounds.map(rName => {
+      const cardsHtml = byRound[rName].map(b => {
+        const unlocked = b.id <= state.campaignUnlocked;
+        const cleared = Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]) || b.id < state.campaignUnlocked || (b.id === CAMPAIGN_BOSSES.length - 1 && state.campaignClearedFinal);
+        const isNext = unlocked && !cleared;
+        const goldVal = Math.round((cleared ? Math.min(400, Math.round(b.reward * 0.35) + 120) : b.reward) * (diffCfg.rewardMult || 1));
+        const relic = MILLENNIUM_RELICS.find(r => r.bossId === b.id);
+        const relicShort = relic ? String(relic.name).replace(/\s+do\s+Milênio/i, '') : '';
+        const cardCls = !unlocked ? 'locked' : (isNext ? 'next' : '');
+        const btnHtml = !unlocked
+          ? `<span style="font-size:12px; color:#8ea8d4; font-weight:800; padding:0 6px;">🔒</span>`
+          : `<button type="button" class="${isNext ? 'fm-btn-gold' : 'fm-btn'} start-boss-btn" data-boss-id="${b.id}" style="padding:7px 10px; font-size:10px; flex-shrink:0;">${isNext ? 'DESAFIAR' : 'REVANCHE'}</button>`;
+
+        return `
+          <div class="md-duelist-card ${cardCls}">
+            <div class="md-d-av">
+              <img src="${b.portrait || 'assets/bosses/tour_rex.png'}" alt="${escapeHtml(b.name)}" draggable="false" />
+            </div>
+            <div style="flex:1; min-width:0;">
+              <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#86efac' : '#f4f7ff'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${escapeHtml(b.name)} ${cleared ? '✓' : ''}
               </div>
-              <div class="tabular" style="font-size:10px; color:var(--text-muted);">
-                ${escapeHtml(b.title)} • LP ${b.lp.toLocaleString('pt-BR')} • ${powerTag}
+              <div style="font-size:10px; color:#5cb8ff; font-weight:700; margin-top:1px;">
+                ${escapeHtml(b.themeLabel || b.title || '')}
               </div>
-              <div class="tabular" style="font-size:9.5px; color:var(--text-muted);">
-                ${rewardLabel}
+              <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
+                <span class="md-dtag tabular">🪙 +${goldVal} G</span>
+                ${relic ? `<span class="md-dtag relic"><img src="${relic.img || relic.icon}" alt="" /> ${escapeHtml(relicShort)}${cleared ? ' ✓' : ''}</span>` : ''}
               </div>
             </div>
-          </div>
-          <button type="button" class="${unlocked ? 'fm-btn-gold' : 'fm-btn'} start-boss-btn" data-boss-id="${b.id}" style="padding:6px 10px; font-size:10px;" ${unlocked ? '' : 'disabled'}>
-            ${unlocked ? 'DUELAR' : 'BLOQUEADO'}
-          </button>
-        </div>
-      `;
+            ${btnHtml}
+          </div>`;
+      }).join('');
+      return `<div class="md-round-hdr">${escapeHtml(rName)}</div>${cardsHtml}`;
     }).join('');
   } else if (activeArenaTab === 'challenges') {
     renderArenaChallenges();
@@ -2315,6 +2434,28 @@ function renderArenaHub() {
     document.getElementById('ranked-tier-name').textContent = RANKED_TIERS[state.rankedTierIdx] || 'MADEIRA';
     document.getElementById('ranked-win-streak').textContent = `${state.rankedWinStreak} / 5`;
     document.getElementById('ranked-loss-streak').textContent = `${state.rankedLossStreak} / 3`;
+
+    const winDots = document.getElementById('ranked-win-dots');
+    if (winDots) {
+      winDots.innerHTML = [0,1,2,3,4].map(i => `<span class="md-dot ${i < (state.rankedWinStreak || 0) ? 'win' : ''}"></span>`).join('');
+    }
+    const lossDots = document.getElementById('ranked-loss-dots');
+    if (lossDots) {
+      lossDots.innerHTML = [0,1,2].map(i => `<span class="md-dot ${i < (state.rankedLossStreak || 0) ? 'loss' : ''}"></span>`).join('');
+    }
+    const deckNmEl = document.getElementById('ranked-active-deck-name');
+    const deckSubEl = document.getElementById('ranked-active-deck-sub');
+    if (deckNmEl && deckSubEl) {
+      if (state.useCustomDeck && Array.isArray(state.customDeck) && state.customDeck.length >= 15) {
+        const slot = (state.decks && state.decks[state.activeDeckSlot]) ? state.decks[state.activeDeckSlot] : null;
+        const dp = typeof getDeckPower === 'function' ? getDeckPower(state.customDeck) : 0;
+        deckNmEl.textContent = (slot && slot.name) ? slot.name : `Deck ${(state.activeDeckSlot || 0) + 1}`;
+        deckSubEl.textContent = `${state.customDeck.length} cartas · ${dp.toLocaleString('pt-BR')} DP`;
+      } else {
+        deckNmEl.textContent = 'Auto-Deck Automático';
+        deckSubEl.textContent = 'Usa suas melhores cartas da coleção';
+      }
+    }
   } else if (activeArenaTab === 'quiz') {
     loadNextQuizQuestion();
   }
@@ -2582,11 +2723,398 @@ function getAchievementsEvaluation() {
   });
 }
 
+const MD_TROPHY_MEDAL_PALETTE = {
+  locked:   { label: 'Bloqueado', stars: 0, textColor: '#8ea0bc', rim1: '#4d586e', rim2: '#232a38', rim3: '#3b4457', inner1: '#232b3d', inner2: '#111622', glow: '#4f6082', star: '#59657c' },
+  bronze:   { label: 'Bronze',    stars: 1, textColor: '#f4b77d', rim1: '#f0ab6c', rim2: '#7a3f15', rim3: '#c87734', inner1: '#6e3718', inner2: '#241007', glow: '#e89652', star: '#f4b77d' },
+  silver:   { label: 'Prata',     stars: 2, textColor: '#e2ecf8', rim1: '#ffffff', rim2: '#6e83a0', rim3: '#cad9ec', inner1: '#355078', inner2: '#101b30', glow: '#9ec8ff', star: '#e2ecf8' },
+  gold:     { label: 'Ouro',      stars: 3, textColor: '#ffe285', rim1: '#fff2b2', rim2: '#9a630d', rim3: '#f3c44b', inner1: '#704d10', inner2: '#1f1404', glow: '#ffd966', star: '#ffe285' },
+  platinum: { label: 'Platina',   stars: 4, textColor: '#b8f5ff', rim1: '#ffffff', rim2: '#3f86d6', rim3: '#8eeeff', inner1: '#1d5388', inner2: '#081a36', glow: '#7ef2ff', star: '#9ff2ff' }
+};
+
+let _mdMedalUid = 0;
+function buildRelicTrophyMedalSVG(iconSrc, tierKey = 'locked', sizeClass = 'md-medal-md') {
+  const t = MD_TROPHY_MEDAL_PALETTE[tierKey] || MD_TROPHY_MEDAL_PALETTE.locked;
+  const uid = 'rm' + (++_mdMedalUid);
+  const starPositions = { 1: [32], 2: [26, 38], 3: [21, 32, 43], 4: [17, 27, 37, 47] }[t.stars] || [];
+  const starsSvg = starPositions.map(cx =>
+    `<polygon points="${cx},61 ${cx+1.5},64.2 ${cx+5},64.6 ${cx+2.3},66.9 ${cx+3},70.2 ${cx},68.4 ${cx-3},70.2 ${cx-2.3},66.9 ${cx-5},64.6 ${cx-1.5},64.2" fill="${t.star}" stroke="#080c18" stroke-width="0.65"/>`
+  ).join('');
+  return `
+    <div class="md-medal-wrap tier-${tierKey}">
+      <svg class="md-medal-svg ${sizeClass}" viewBox="0 0 64 72">
+        <defs>
+          <linearGradient id="${uid}_rim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${t.rim1}"/>
+            <stop offset="48%" stop-color="${t.rim3}"/>
+            <stop offset="100%" stop-color="${t.rim2}"/>
+          </linearGradient>
+          <linearGradient id="${uid}_facet" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${t.rim1}" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="${t.rim2}" stop-opacity="0.1"/>
+          </linearGradient>
+          <radialGradient id="${uid}_in" cx="50%" cy="34%" r="65%">
+            <stop offset="0%" stop-color="${t.glow}" stop-opacity="0.42"/>
+            <stop offset="45%" stop-color="${t.inner1}"/>
+            <stop offset="100%" stop-color="${t.inner2}"/>
+          </radialGradient>
+          <filter id="${uid}_sh" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="1.4" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.72"/>
+          </filter>
+          <clipPath id="${uid}_clip">
+            <polygon points="10.5,14.5 53.5,14.5 32,54.5"/>
+          </clipPath>
+        </defs>
+        <circle cx="32" cy="6.2" r="4.3" fill="none" stroke="url(#${uid}_rim)" stroke-width="2.4"/>
+        <rect x="28.5" y="8.8" width="7" height="3.2" rx="1" fill="url(#${uid}_rim)" stroke="#090e1c" stroke-width="0.7"/>
+        <polygon points="4.5,11 59.5,11 61,13.5 34.5,60 29.5,60 3,13.5" fill="url(#${uid}_rim)" stroke="#090e1c" stroke-width="1.35" stroke-linejoin="round"/>
+        <polygon points="5,11.5 32,11.5 32,59 4,13.5" fill="url(#${uid}_facet)"/>
+        <polygon points="10.5,14.5 53.5,14.5 32,54.5" fill="url(#${uid}_in)" stroke="${t.rim1}" stroke-width="1" stroke-opacity="0.8" stroke-linejoin="round"/>
+        <g clip-path="url(#${uid}_clip)" opacity="0.22">
+          <line x1="32" y1="29" x2="10" y2="14" stroke="${t.rim1}" stroke-width="1"/>
+          <line x1="32" y1="29" x2="22" y2="14" stroke="${t.rim1}" stroke-width="0.8"/>
+          <line x1="32" y1="29" x2="42" y2="14" stroke="${t.rim1}" stroke-width="0.8"/>
+          <line x1="32" y1="29" x2="54" y2="14" stroke="${t.rim1}" stroke-width="1"/>
+          <line x1="32" y1="29" x2="32" y2="55" stroke="${t.rim1}" stroke-width="1"/>
+          <circle cx="32" cy="28" r="11" fill="none" stroke="${t.rim1}" stroke-width="0.7"/>
+        </g>
+        <line x1="13" y1="16.8" x2="51" y2="16.8" stroke="${t.rim1}" stroke-width="0.65" stroke-opacity="0.5"/>
+        <image href="${iconSrc}" x="18.5" y="17" width="27" height="27" preserveAspectRatio="xMidYMid meet" filter="url(#${uid}_sh)" clip-path="url(#${uid}_clip)"/>
+        <polygon points="10.5,14.5 34,14.5 22,36" fill="#ffffff" opacity="0.08"/>
+        ${starsSvg}
+      </svg>
+    </div>`;
+}
+
+function getTrophyCurrentValue(id) {
+  const s = state.stats || {};
+  const dm = s.duelsByMode || {};
+  const pr = s.pulledByRace || {};
+  const ur = s.usedByRace || {};
+  const pt = s.pulledByType || {};
+  switch (id) {
+    case 'duels_played':    return (s.duelsWon || 0) + (s.duelsLost || 0);
+    case 'duels_won':       return s.duelsWon || 0;
+    case 'pvp_won':         return s.pvpWon || (dm.pvp && dm.pvp.won) || 0;
+    case 'tournament_won':  return (dm.tournament && dm.tournament.won) || Object.keys(state.campaignFirstClear || {}).filter(k => state.campaignFirstClear[k]).length;
+    case 'packs_opened':    return s.packsOpened || 0;
+    case 'special_cards':   return (s.holosPulled || 0) + (s.foilsPulled || 0) + (s.goldsPulled || 0);
+    case 'fusions_done':    return s.fusionsPerformed || 0;
+    case 'pull_fiend':      return pr.Fiend || 0;
+    case 'pull_spellcaster':return pr.Spellcaster || 0;
+    case 'pull_warrior':    return pr.Warrior || 0;
+    case 'pull_dragon':     return pr.Dragon || 0;
+    case 'pull_spelltrap':  return (pt.SPELL || 0) + (pt.TRAP || 0);
+    case 'use_spellcaster': return ur.Spellcaster || 0;
+    case 'use_dragon':      return ur.Dragon || 0;
+    case 'use_fiend':       return ur.Fiend || 0;
+    case 'use_warrior':     return ur.Warrior || 0;
+    case 'unique_cards':    return Object.keys(state.owned || {}).filter(k => state.owned[k] > 0).length;
+    default: return 0;
+  }
+}
+
+function evaluateTrophies() {
+  const defs = (typeof TROPHY_DEFINITIONS !== 'undefined') ? TROPHY_DEFINITIONS : [];
+  const claimedMap = state.claimedTrophies || {};
+  const pinnedArr = Array.isArray(state.pinnedTrophies) ? state.pinnedTrophies : [];
+  return defs.map(def => {
+    const val = getTrophyCurrentValue(def.id);
+    const claimedTier = Math.max(0, Math.min(4, Number(claimedMap[def.id]) || 0));
+    const reachedTier = def.tiers.filter(th => val >= th).length;
+    const canClaim = reachedTier > claimedTier;
+    const nextTierIdx = Math.min(4, claimedTier + 1);
+    const nextTarget = def.tiers[Math.min(3, claimedTier)];
+    const displayTierIdx = canClaim ? (claimedTier + 1) : claimedTier;
+    const displayTierMeta = TROPHY_TIER_META[displayTierIdx] || TROPHY_TIER_META[0];
+    const nextTierMeta = TROPHY_TIER_META[nextTierIdx] || TROPHY_TIER_META[4];
+    const isMax = claimedTier >= 4;
+    const isPinned = pinnedArr.includes(def.id) && claimedTier > 0;
+    return {
+      ...def,
+      val,
+      claimedTier,
+      reachedTier,
+      canClaim,
+      isMax,
+      isPinned,
+      nextTarget,
+      displayTierKey: displayTierMeta.key,
+      displayTierLabel: displayTierMeta.label,
+      nextTierLabel: nextTierMeta.label,
+      claimRewardXp: nextTierMeta.xp,
+      claimRewardGold: nextTierMeta.gold,
+      desc: def.descTpl.replace('{n}', nextTarget)
+    };
+  });
+}
+
+function claimTrophyTier(trophyId) {
+  const list = evaluateTrophies();
+  const item = list.find(t => t.id === trophyId);
+  if (!item || !item.canClaim) return;
+  if (!state.claimedTrophies) state.claimedTrophies = {};
+  const newTier = item.claimedTier + 1;
+  state.claimedTrophies[trophyId] = newTier;
+  const meta = TROPHY_TIER_META[newTier] || TROPHY_TIER_META[1];
+  state.coins = (state.coins || 0) + meta.gold;
+  state.stats.goldEarned = (state.stats.goldEarned || 0) + meta.gold;
+  if (typeof addDuelistXp === 'function') addDuelistXp(meta.xp);
+  if (!Array.isArray(state.pinnedTrophies)) state.pinnedTrophies = [];
+  if (state.pinnedTrophies.length < 3 && !state.pinnedTrophies.includes(trophyId)) {
+    state.pinnedTrophies.push(trophyId);
+  }
+  saveState();
+  updateHUD();
+  renderTrophies();
+  if (document.getElementById('view-profile') && document.getElementById('view-profile').classList.contains('active')) {
+    renderProfileScreen();
+  }
+  if (typeof showFmDialog === 'function') {
+    showFmDialog(`🏆 TROFÉU ${meta.label.toUpperCase()}!`, `${item.name} desbloqueado!\n\n+${meta.xp} XP de Duelista • +${meta.gold} G`, { titleColor: '#fde047' });
+  }
+}
+
+function togglePinTrophy(trophyId) {
+  const item = evaluateTrophies().find(t => t.id === trophyId);
+  if (!item || item.claimedTier <= 0) return;
+  if (!Array.isArray(state.pinnedTrophies)) state.pinnedTrophies = [];
+  const idx = state.pinnedTrophies.indexOf(trophyId);
+  if (idx !== -1) {
+    state.pinnedTrophies.splice(idx, 1);
+  } else {
+    if (state.pinnedTrophies.length >= 3) state.pinnedTrophies.shift();
+    state.pinnedTrophies.push(trophyId);
+  }
+  saveState();
+  renderTrophies();
+  if (document.getElementById('view-profile') && document.getElementById('view-profile').classList.contains('active')) {
+    renderProfileScreen();
+  }
+}
+
+let _favPickerSlot = 0;
+function openFavoriteCardPicker(slotIdx) {
+  _favPickerSlot = Math.max(0, Math.min(2, Number(slotIdx) || 0));
+  const modal = document.getElementById('modal-fav-picker');
+  const title = document.getElementById('fav-picker-title');
+  const search = document.getElementById('fav-picker-search');
+  if (title) title.textContent = `Carta Favorita #${_favPickerSlot + 1}`;
+  if (search) search.value = '';
+  renderFavoriteCardPickerGrid('');
+  if (modal) modal.classList.add('open');
+}
+
+function renderFavoriteCardPickerGrid(queryText = '') {
+  const grid = document.getElementById('fav-picker-grid');
+  if (!grid) return;
+  const q = String(queryText || '').trim().toLowerCase();
+  const seen = new Set();
+  const ownedCards = [];
+  cardPool.forEach(c => {
+    if (!seen.has(c.id) && (state.owned[c.id] || 0) > 0) {
+      seen.add(c.id);
+      if (!q || String(c.name || '').toLowerCase().includes(q) || String(c.race || '').toLowerCase().includes(q)) {
+        ownedCards.push(c);
+      }
+    }
+  });
+  ownedCards.sort((a, b) => (Number(b.atk) || 0) - (Number(a.atk) || 0));
+  if (!ownedCards.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px; font-size:11.5px; color:#8ea8d4;">Nenhuma carta encontrada na coleção.</div>`;
+    return;
+  }
+  grid.innerHTML = ownedCards.slice(0, 60).map(c => `
+    <div class="md-fav-pick-item" data-pick-fav-id="${c.id}">
+      <img src="${getCardArtUrl(c.id)}" alt="${escapeHtml(c.name)}" loading="lazy" />
+      <span>${escapeHtml(c.name)}</span>
+    </div>`).join('');
+}
+
+function selectFavoriteCard(cardId) {
+  const cid = Number(cardId);
+  if (!cid) return;
+  if (!Array.isArray(state.favoriteCards)) state.favoriteCards = [];
+  state.favoriteCards[_favPickerSlot] = cid;
+  state.favoriteCards = state.favoriteCards.filter(Boolean).slice(0, 3);
+  saveState();
+  const modal = document.getElementById('modal-fav-picker');
+  if (modal) modal.classList.remove('open');
+  renderProfileScreen();
+}
+
+function renderProfileScreen() {
+  const body = document.getElementById('profile-scroll-body');
+  if (!body) return;
+  const lvl = typeof getDuelistLevelInfo === 'function' ? getDuelistLevelInfo(state.duelistXp) : { level: 1, currentXp: 0, nextXp: 200, pct: 0 };
+  const tierName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[state.rankedTierIdx]) ? RANKED_TIERS[state.rankedTierIdx] : 'Bronze I';
+  const s = state.stats || {};
+  const totalWins = s.duelsWon || 0;
+  const totalLosses = s.duelsLost || 0;
+  const totalDuels = totalWins + totalLosses;
+  const winRate = totalDuels > 0 ? Math.round((totalWins / totalDuels) * 100) : 0;
+  const uniqueOwned = Object.keys(state.owned || {}).filter(k => state.owned[k] > 0).length;
+
+  const dm = s.duelsByMode || {};
+  const mTour = dm.tournament || { played: 0, won: 0 };
+  const mPvp  = dm.pvp        || { played: 0, won: 0 };
+  const mTrn  = dm.training   || { played: 0, won: 0 };
+
+  const favs = Array.isArray(state.favoriteCards) ? state.favoriteCards : [];
+  const favSlotsHtml = [0, 1, 2].map(idx => {
+    const cid = favs[idx];
+    const card = cid ? cardPool.find(c => c.id === cid) : null;
+    if (!card) {
+      return `
+        <div class="md-fav-slot empty" data-edit-fav-slot="${idx}">
+          <span style="font-size:18px; color:var(--md-accent);">＋</span>
+          <span style="font-size:9.5px; font-weight:700;">Escolher<br>Favorita #${idx + 1}</span>
+        </div>`;
+    }
+    return `
+      <div class="md-fav-slot" data-edit-fav-slot="${idx}">
+        <div class="md-fav-art">
+          <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" />
+          <span class="md-fav-tag">#${idx + 1}</span>
+        </div>
+        <div class="md-fav-nm">${escapeHtml(card.name)}</div>
+      </div>`;
+  }).join('');
+
+  const evalTrophies = evaluateTrophies();
+  const pinnedItems = (Array.isArray(state.pinnedTrophies) ? state.pinnedTrophies : [])
+    .map(id => evalTrophies.find(t => t.id === id && t.claimedTier > 0))
+    .filter(Boolean)
+    .slice(0, 3);
+
+  const pinnedHtml = [0, 1, 2].map(idx => {
+    const t = pinnedItems[idx];
+    if (!t) {
+      return `
+        <div class="md-pin-card empty" data-open-trophies="1">
+          <span style="font-size:14px;">☆</span>
+          <span style="font-size:9.5px; font-weight:700;">Fixar Troféu</span>
+        </div>`;
+    }
+    const pal = MD_TROPHY_MEDAL_PALETTE[t.displayTierKey] || MD_TROPHY_MEDAL_PALETTE.bronze;
+    return `
+      <div class="md-pin-card">
+        ${buildRelicTrophyMedalSVG(t.icon, t.displayTierKey, 'md-medal-sm')}
+        <div class="md-pin-nm">${escapeHtml(t.name)}</div>
+        <div class="md-pin-tier" style="color:${pal.textColor};">${t.displayTierLabel}</div>
+      </div>`;
+  }).join('');
+
+  const relicsList = (typeof MILLENNIUM_RELICS !== 'undefined') ? MILLENNIUM_RELICS : [];
+  const relicsEarned = relicsList.filter(r => state.campaignFirstClear && state.campaignFirstClear[r.bossId]).length;
+  const relicsHtml = relicsList.map(r => {
+    const owned = Boolean(state.campaignFirstClear && state.campaignFirstClear[r.bossId]);
+    const shortNm = String(r.name || '').replace(/\s+do\s+Milênio/i, '');
+    return `
+      <div class="md-relic-slot ${owned ? '' : 'locked'}">
+        <img src="${r.icon}" alt="${escapeHtml(r.name)}" />
+        <span class="md-relic-name">${escapeHtml(shortNm)}</span>
+      </div>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="md-panel gold-frame">
+      <div class="md-profile-top">
+        <div class="md-avatar-wrap">
+          <div class="md-avatar-ring">
+            <img src="${state.avatar || 'assets/bosses/boss_4.png'}" alt="Avatar" />
+          </div>
+          <div class="md-lvl-badge">NV. ${lvl.level}</div>
+        </div>
+        <div class="md-prof-info">
+          <div class="md-prof-name-row">
+            <div class="md-prof-name">${escapeHtml(state.username || 'Duelista')}</div>
+            <div class="md-pvp-pill">◆ ${escapeHtml(tierName)}</div>
+          </div>
+          <div style="font-size:10.5px; color:var(--md-muted); margin-top:2px;">
+            ${state.loggedIn ? 'Conta sincronizada na nuvem' : 'Modo Local (Visitante)'}
+          </div>
+          <div class="md-xp-wrap">
+            <div class="md-xp-labels">
+              <span>Nível do Duelista</span>
+              <b>${lvl.currentXp} / ${lvl.nextXp} XP</b>
+            </div>
+            <div class="md-prog-track"><div class="md-prog-fill" style="width:${lvl.pct}%;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="md-stats-grid tabular">
+        <div class="md-stat-box"><div class="md-stat-val">${totalDuels}</div><div class="md-stat-lbl">Duelos</div></div>
+        <div class="md-stat-box"><div class="md-stat-val gold">${winRate}%</div><div class="md-stat-lbl">Win Rate</div></div>
+        <div class="md-stat-box"><div class="md-stat-val">${s.packsOpened || 0}</div><div class="md-stat-lbl">Boosters</div></div>
+        <div class="md-stat-box"><div class="md-stat-val">${uniqueOwned}</div><div class="md-stat-lbl">Cartas</div></div>
+      </div>
+    </div>
+
+    <div class="md-panel">
+      <div class="md-sec-title">
+        <span>Registro de Duelos</span>
+        <span class="md-sec-sub tabular">${totalWins}V · ${totalLosses}D no total</span>
+      </div>
+      <div class="md-mode-grid tabular">
+        <div class="md-mode-card">
+          <div class="md-mode-name">Torneio</div>
+          <div class="md-mode-count">${mTour.played || 0}</div>
+          <div class="md-mode-sub"><b>${mTour.won || 0}V</b> · ${Math.max(0, (mTour.played || 0) - (mTour.won || 0))}D</div>
+        </div>
+        <div class="md-mode-card">
+          <div class="md-mode-name">Arena PvP</div>
+          <div class="md-mode-count">${mPvp.played || 0}</div>
+          <div class="md-mode-sub"><b>${mPvp.won || 0}V</b> · ${Math.max(0, (mPvp.played || 0) - (mPvp.won || 0))}D</div>
+        </div>
+        <div class="md-mode-card">
+          <div class="md-mode-name">Treino</div>
+          <div class="md-mode-count">${mTrn.played || 0}</div>
+          <div class="md-mode-sub"><b>${mTrn.won || 0}V</b> · ${Math.max(0, (mTrn.played || 0) - (mTrn.won || 0))}D</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="md-panel">
+      <div class="md-sec-title">
+        <span>Cartas Favoritas</span>
+        <button type="button" class="md-btn-mini" data-edit-fav-slot="0">✎ Trocar</button>
+      </div>
+      <div class="md-fav-grid">${favSlotsHtml}</div>
+    </div>
+
+    <div class="md-panel">
+      <div class="md-sec-title">
+        <span>Troféus em Destaque</span>
+        <button type="button" class="md-btn-mini" data-open-trophies="1">★ Gerenciar</button>
+      </div>
+      <div class="md-pinned-row">${pinnedHtml}</div>
+    </div>
+
+    <div class="md-panel">
+      <div class="md-sec-title">
+        <span>Relíquias do Milênio</span>
+        <span class="md-sec-sub tabular">${relicsEarned} / ${relicsList.length || 7} conquistadas</span>
+      </div>
+      <div class="md-relics-grid">${relicsHtml}</div>
+    </div>
+
+    <div class="md-panel">
+      <div class="md-sec-title"><span>Conta do Duelista</span></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="fm-btn-gold" id="btn-prof-open-auth" style="flex:1; padding:8px; font-size:11px;">
+          ${state.loggedIn ? 'GERENCIAR CONTA &amp; AVATAR' : 'FAZER LOGIN / CRIAR CONTA'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function updateTrophiesNotifications() {
-  const achievements = getAchievementsEvaluation();
-  const claimableGoals = achievements.filter(a => a.completed && !a.claimed).length;
+  const trophiesList = evaluateTrophies();
+  const claimableTrophies = trophiesList.filter(t => t.canClaim).length;
   const sealableDecks = CHARACTER_DECKS.filter(d => isCharacterDeckReady(d)).length;
-  const totalReady = claimableGoals + sealableDecks;
+  const totalReady = claimableTrophies + sealableDecks;
 
   const navBadge = document.getElementById('nav-trophies-badge');
   if (navBadge) {
@@ -2602,26 +3130,81 @@ function updateTrophiesNotifications() {
   if (decksDot) decksDot.style.display = sealableDecks > 0 ? 'inline' : 'none';
 
   const goalsDot = document.getElementById('subtab-goals-dot');
-  if (goalsDot) goalsDot.style.display = claimableGoals > 0 ? 'inline' : 'none';
+  if (goalsDot) goalsDot.style.display = claimableTrophies > 0 ? 'inline' : 'none';
 }
 
 function renderTrophies() {
   updateTrophiesNotifications();
 
-  document.getElementById('trophies-tab-decks').className = activeTrophiesSubtab === 'decks' ? 'fm-btn-gold' : 'fm-btn';
-  document.getElementById('trophies-tab-prestige').className = activeTrophiesSubtab === 'prestige' ? 'fm-btn-gold' : 'fm-btn';
-  document.getElementById('trophies-tab-goals').className = activeTrophiesSubtab === 'goals' ? 'fm-btn-gold' : 'fm-btn';
+  const tabTrophies = document.getElementById('trophies-tab-trophies');
+  const tabDecks = document.getElementById('trophies-tab-decks');
+  const panelTrophies = document.getElementById('trophies-panel-trophies');
+  const panelDecks = document.getElementById('trophies-panel-decks');
+  const filterBar = document.getElementById('trophies-filter-bar');
 
-  document.getElementById('trophies-panel-decks').style.display = activeTrophiesSubtab === 'decks' ? 'flex' : 'none';
-  document.getElementById('trophies-panel-prestige').style.display = activeTrophiesSubtab === 'prestige' ? 'flex' : 'none';
-  document.getElementById('trophies-panel-goals').style.display = activeTrophiesSubtab === 'goals' ? 'flex' : 'none';
+  if (activeTrophiesSubtab !== 'decks') activeTrophiesSubtab = 'trophies';
+  if (tabTrophies) tabTrophies.className = activeTrophiesSubtab === 'trophies' ? 'fm-btn-gold' : 'fm-btn';
+  if (tabDecks) tabDecks.className = activeTrophiesSubtab === 'decks' ? 'fm-btn-gold' : 'fm-btn';
+  if (panelTrophies) panelTrophies.style.display = activeTrophiesSubtab === 'trophies' ? 'flex' : 'none';
+  if (panelDecks) panelDecks.style.display = activeTrophiesSubtab === 'decks' ? 'flex' : 'none';
+  if (filterBar) filterBar.style.display = activeTrophiesSubtab === 'trophies' ? 'flex' : 'none';
 
-  const sealedCount = CHARACTER_DECKS.filter(d => Boolean(state.deckCompletions[d.id])).length;
-  const claimedTiersCount = Object.keys(state.claimedAchievements).filter(k => state.claimedAchievements[k]).length;
-  document.getElementById('trophies-header-summary').textContent = `🏆 ${sealedCount}/${CHARACTER_DECKS.length} Baralhos • ${claimedTiersCount} Metas`;
+  const list = evaluateTrophies();
+  const earnedCount = list.filter(t => t.claimedTier > 0).length;
+  const pinnedCount = list.filter(t => t.isPinned).length;
+  const sumEl = document.getElementById('trophies-header-summary');
+  if (sumEl) sumEl.textContent = `${earnedCount} / ${list.length} Troféus conquistados • Degraus concedem XP e Ouro`;
+  const pinEl = document.getElementById('trophies-pin-counter');
+  if (pinEl) pinEl.textContent = `★ ${pinnedCount} / 3 no Perfil`;
 
-  if (activeTrophiesSubtab === 'decks') {
-    document.getElementById('trophies-panel-decks').innerHTML = CHARACTER_DECKS.map(deck => {
+  document.querySelectorAll('#trophies-filter-bar .md-fchip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.trophyFilter === activeTrophyFilter);
+  });
+
+  if (activeTrophiesSubtab === 'trophies' && panelTrophies) {
+    const filtered = list.filter(t => {
+      if (activeTrophyFilter === 'done') return t.claimedTier > 0 || t.canClaim;
+      if (activeTrophyFilter === 'progress') return !t.isMax && !t.canClaim;
+      if (activeTrophyFilter === 'pinned') return t.isPinned;
+      return true;
+    }).sort((a, b) => (b.canClaim ? 1 : 0) - (a.canClaim ? 1 : 0));
+
+    if (!filtered.length) {
+      panelTrophies.innerHTML = `<div class="md-panel" style="text-align:center; padding:18px; color:var(--md-muted); font-size:12px;">Nenhum troféu neste filtro ainda.</div>`;
+    } else {
+      panelTrophies.innerHTML = filtered.map(t => {
+        const pct = t.isMax ? 100 : Math.min(100, Math.round((t.val / Math.max(1, t.nextTarget)) * 100));
+        let actionHtml = '';
+        if (t.canClaim) {
+          actionHtml = `<button type="button" class="md-t-claim" data-claim-trophy="${t.id}">RESGATAR<br><span style="font-size:8.5px;">+${t.claimRewardXp} XP · +${t.claimRewardGold}G</span></button>`;
+        } else if (t.claimedTier > 0) {
+          actionHtml = `<button type="button" class="md-t-pin ${t.isPinned ? 'active' : ''}" data-pin-trophy="${t.id}">${t.isPinned ? '★ No Perfil' : '☆ Exibir'}</button>`;
+        } else {
+          actionHtml = `<span class="tabular" style="font-size:10px; font-weight:800; color:var(--md-cyan); white-space:nowrap;">${t.val}/${t.nextTarget}</span>`;
+        }
+        return `
+          <div class="md-trophy-row ${t.canClaim ? 'ready' : ''} ${t.isPinned ? 'pinned' : ''}">
+            ${buildRelicTrophyMedalSVG(t.icon, t.displayTierKey, 'md-medal-md')}
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:800; color:var(--md-text);">${escapeHtml(t.name)}</span>
+                <span class="md-t-pill ${t.displayTierKey}">${t.displayTierLabel}</span>
+              </div>
+              <div style="font-size:10.5px; color:var(--md-muted); margin-top:2px;">
+                ${t.isMax ? 'Marco máximo (Platina) alcançado!' : escapeHtml(t.desc)}
+              </div>
+              ${!t.canClaim && !t.isMax ? `
+                <div style="margin-top:5px; display:flex; align-items:center; gap:6px;">
+                  <div class="md-prog-track" style="flex:1; height:5px;"><div class="md-prog-fill" style="width:${pct}%;"></div></div>
+                  <span class="tabular" style="font-size:9.5px; font-weight:800; color:var(--md-cyan);">${t.val}/${t.nextTarget}</span>
+                </div>` : ''}
+            </div>
+            ${actionHtml}
+          </div>`;
+      }).join('');
+    }
+  } else if (activeTrophiesSubtab === 'decks' && panelDecks) {
+    panelDecks.innerHTML = CHARACTER_DECKS.map(deck => {
       const isSealed = Boolean(state.deckCompletions[deck.id]);
       let ownedInDeck = 0;
       const thumbsHtml = deck.cards.map(req => {
@@ -2631,152 +3214,44 @@ function renderTrophies() {
         if (hasOne) ownedInDeck++;
         return `
           <div class="deck-mini-card ${hasOne ? 'owned' : 'missing'}" data-inspect-deck-card="${card.id}">
-            <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(req.name)}" style="width:36px; height:36px; max-width:100%; object-fit:cover; display:block; border:1px solid ${hasOne ? 'var(--gold-mid)' : 'rgba(156,114,36,0.2)'};" />
-            <div style="font-size:6.8px; font-weight:700; line-height:1.1; color:${hasOne ? '#fef08a' : 'var(--text-muted)'}; width:100%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">
+            <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(req.name)}" style="width:36px; height:36px; max-width:100%; object-fit:cover; display:block; border:1px solid ${hasOne ? 'var(--md-border-hi)' : 'rgba(104,162,255,0.2)'};" />
+            <div style="font-size:6.8px; font-weight:700; line-height:1.1; color:${hasOne ? '#fef08a' : 'var(--md-muted)'}; width:100%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">
               ${escapeHtml(req.name)}
             </div>
             <div class="tabular" style="font-size:7px; font-weight:800; line-height:1.1; color:${hasOne ? '#4ade80' : '#f87171'};">
               ${isSealed ? '✓' : (cnt >= 1 ? `x${cnt}` : '0/1')}
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
 
       const ready = !isSealed && ownedInDeck === deck.cards.length;
       return `
-        <div class="${(ready || isSealed) ? 'fm-window-lapis' : 'fm-window'}" style="padding:8px 9px; display:flex; flex-direction:column; gap:7px;">
+        <div class="md-panel ${(ready || isSealed) ? 'gold-frame' : ''}" style="padding:9px 10px; display:flex; flex-direction:column; gap:7px;">
           <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
             <div>
-              <div class="font-cinzel" style="font-size:12.5px; font-weight:900; color:${isSealed ? '#86efac' : 'var(--gold-bright)'};">
+              <div class="font-cinzel" style="font-size:12px; font-weight:900; color:${isSealed ? '#86efac' : 'var(--md-accent)'};">
                 ${escapeHtml(deck.character)} ${isSealed ? '✓' : ''}
               </div>
-              <div style="font-size:10px; color:var(--text-muted);">
+              <div style="font-size:10px; color:var(--md-muted);">
                 ${escapeHtml(deck.title)} • <strong style="color:#fde047;">🎁 +${deck.rewardPacks} Boosters</strong>
               </div>
             </div>
-            <div class="fm-window tabular" style="padding:2px 7px; font-size:10px; font-weight:900; color:${isSealed ? '#4ade80' : 'var(--text-muted)'}; flex-shrink:0;">
-              ${isSealed ? '🏆 SELADO' : `${ownedInDeck}/15`}
-            </div>
+            <div class="md-pvp-pill tabular" style="flex-shrink:0;">${isSealed ? '🏆 SELADO' : `${ownedInDeck}/15`}</div>
           </div>
-
-          <div class="deck-mini-strip">
-            ${thumbsHtml}
-          </div>
-
+          <div class="deck-mini-strip">${thumbsHtml}</div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span class="tabular" style="font-size:10px; font-weight:700; color:${(ready || isSealed) ? '#4ade80' : 'var(--text-muted)'};">
+            <span class="tabular" style="font-size:10px; font-weight:700; color:${(ready || isSealed) ? '#4ade80' : 'var(--md-muted)'};">
               ${isSealed ? 'Baralho completo selado permanentemente' : `Cartas prontas: ${ownedInDeck} / ${deck.cards.length}`}
             </span>
             ${isSealed ? `
-              <span class="font-cinzel" style="padding:5px 10px; font-size:10px; font-weight:900; color:#86efac; border:1px solid rgba(74,222,128,0.45); background:rgba(6,95,70,0.3);">
-                SELADO ✓
-              </span>
+              <span class="font-cinzel" style="padding:4px 9px; font-size:9.5px; font-weight:900; color:#86efac; border:1px solid rgba(74,222,128,0.45); background:rgba(6,95,70,0.3);">SELADO ✓</span>
             ` : `
               <button type="button" class="${ready ? 'fm-btn-gold' : 'fm-btn'} seal-deck-btn" data-deck-id="${deck.id}" style="padding:6px 10px; font-size:10px;" ${ready ? '' : 'disabled'}>
                 SELAR (+${deck.rewardPacks} BOOSTERS)
               </button>
             `}
           </div>
-        </div>
-      `;
-    }).join('');
-  } else if (activeTrophiesSubtab === 'prestige') {
-    const vals = getPrestigeProgressValues();
-    document.getElementById('trophies-panel-prestige').innerHTML = PRESTIGE_MILESTONES.map(m => {
-      const val = vals[m.id] || 0;
-      const [t1, t2, t3, t4] = m.tiers;
-      const hasBronze = val >= t1;
-      const hasSilver = val >= t2;
-      const hasGold   = val >= t3;
-      const hasPharaoh = val >= t4;
-
-      let nextTarget = t1;
-      let currentTierTitle = 'Bronze';
-      if (hasPharaoh) { nextTarget = t4; currentTierTitle = 'Faraó ✓'; }
-      else if (hasGold) { nextTarget = t4; currentTierTitle = 'Faraó'; }
-      else if (hasSilver) { nextTarget = t3; currentTierTitle = 'Ouro'; }
-      else if (hasBronze) { nextTarget = t2; currentTierTitle = 'Prata'; }
-
-      const pct = Math.min(100, (val / nextTarget) * 100);
-      const rankText = hasPharaoh ? '👑 FARAÓ' : hasGold ? '🥇 OURO' : hasSilver ? '🥈 PRATA' : hasBronze ? '🥉 BRONZE' : 'EM PROGRESSO';
-
-      return `
-        <div class="${hasGold ? 'fm-window-lapis' : 'fm-window'}" style="padding:8px 9px; display:flex; flex-direction:column; gap:5px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-              <span style="font-size:16px;">${m.icon}</span>
-              <div style="min-width:0;">
-                <div class="font-cinzel" style="font-size:11px; font-weight:800; color:var(--gold-bright);">
-                  ${escapeHtml(m.label)} — ${currentTierTitle}
-                </div>
-                <div style="font-size:10px; color:var(--text-muted);">
-                  ${hasPharaoh ? `Marco máximo alcançado (${t4} ${m.unit})!` : `Objetivo atual: ${nextTarget} ${m.unit}`}
-                </div>
-              </div>
-            </div>
-            <div class="tabular" style="text-align:right; flex-shrink:0;">
-              <div style="font-size:12px; font-weight:900; color:#fff;">${val} / ${nextTarget}</div>
-              <div style="font-size:9px; font-weight:800; color:${hasPharaoh ? '#f472b6' : hasGold ? '#fde047' : hasSilver ? '#e2e8f0' : hasBronze ? '#fbbf24' : 'var(--text-muted)'};">${rankText}</div>
-            </div>
-          </div>
-
-          <div style="width:100%; height:6px; background:#090705; border:1px solid rgba(156,114,36,0.45); overflow:hidden;">
-            <div style="width:${pct.toFixed(1)}%; height:100%; background:linear-gradient(90deg, #b45309, #facc15, #fef08a);"></div>
-          </div>
-
-          <div class="tabular" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:3px; text-align:center;">
-            <div class="prestige-medal-pill ${hasBronze ? 'earned-bronze' : ''}">🥉 ${t1}</div>
-            <div class="prestige-medal-pill ${hasSilver ? 'earned-silver' : ''}">🥈 ${t2}</div>
-            <div class="prestige-medal-pill ${hasGold ? 'earned-gold' : ''}">🥇 ${t3}</div>
-            <div class="prestige-medal-pill ${hasPharaoh ? 'earned-gold' : ''}">👑 ${t4}</div>
-          </div>
-        </div>
-      `;
-    }).join('');
-  } else if (activeTrophiesSubtab === 'goals') {
-    const achievements = getAchievementsEvaluation();
-    document.getElementById('trophies-panel-goals').innerHTML = achievements.map(ach => {
-      const pct = Math.min(100, (ach.current / ach.target) * 100);
-      const canClaim = ach.completed && !ach.claimed;
-
-      return `
-        <div class="${canClaim ? 'fm-window-lapis' : 'fm-window'}" style="padding:8px 9px; display:flex; flex-direction:column; gap:6px; opacity:${ach.claimed ? '0.78' : '1'};">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <div style="display:flex; align-items:center; gap:7px; min-width:0;">
-              <span style="font-size:18px; flex-shrink:0;">${ach.icon}</span>
-              <div style="min-width:0;">
-                <div class="font-cinzel" style="font-size:11.5px; font-weight:900; color:${ach.claimed ? '#86efac' : 'var(--gold-bright)'};">
-                  ${escapeHtml(ach.title)} <span style="font-size:9px; color:var(--text-muted);">[${ach.tierIndex}/${ach.totalTiers}]</span> ${ach.claimed ? '✓' : ''}
-                </div>
-                <div style="font-size:10.5px; color:var(--text-muted); line-height:1.25;">
-                  ${escapeHtml(ach.desc)}
-                </div>
-              </div>
-            </div>
-            <div class="tabular" style="font-size:11px; font-weight:900; color:#fde047; flex-shrink:0;">
-              +${ach.reward.toLocaleString('pt-BR')} G
-            </div>
-          </div>
-
-          <div style="display:flex; align-items:center; gap:8px;">
-            <div style="flex:1; height:7px; background:#090705; border:1px solid rgba(156,114,36,0.45); overflow:hidden;">
-              <div style="width:${pct.toFixed(1)}%; height:100%; background:${ach.claimed ? '#22c55e' : 'linear-gradient(90deg, #d97706, #fde047)'};"></div>
-            </div>
-            <span class="tabular" style="font-size:10px; font-weight:800; color:var(--text-parchment); min-width:52px; text-align:right;">
-              ${ach.current} / ${ach.target}
-            </span>
-            ${ach.claimed ? `
-              <span class="font-cinzel" style="padding:5px 8px; font-size:9.5px; font-weight:800; color:#86efac; border:1px solid rgba(74,222,128,0.4); background:rgba(6,95,70,0.28);">
-                MÁXIMO ✓
-              </span>
-            ` : `
-              <button type="button" class="${canClaim ? 'fm-btn-gold' : 'fm-btn'} claim-achievement-btn" data-ach-id="${ach.id}" style="padding:5px 10px; font-size:10px;" ${canClaim ? '' : 'disabled'}>
-                ${canClaim ? 'RESGATAR' : 'BLOQUEADO'}
-              </button>
-            `}
-          </div>
-        </div>
-      `;
+        </div>`;
     }).join('');
   }
 }
@@ -2814,6 +3289,9 @@ function renderAllViews() {
   renderTemple();
   renderCollection();
   renderShop();
+  if (document.getElementById('view-profile') && document.getElementById('view-profile').classList.contains('active')) {
+    renderProfileScreen();
+  }
   if (document.getElementById('view-trophies').classList.contains('active')) {
     renderTrophies();
   }
