@@ -80,14 +80,25 @@
 
     <!-- ==================== MAIN SCREENS ==================== -->
     <main id="main-views">
-      <!-- 0. ERA MODERNA — CIDADE DOS DUELISTAS + 3 INTERIORES ILUSTRADOS COM ZOOM -->
+      <!-- 0. ERA MODERNA — CIDADE VIVA URBANA + 3 INTERIORES ILUSTRADOS COM ZOOM -->
       <section id="view-hub" class="screen-view active">
         <div id="modern-outer">
           <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
             <defs>
-              <clipPath id="modern-bay-clip">
-                <polygon points="0,192 595,192 595,214 480,214 475,244 404,244 404,262 590,262 590,286 556,310 398,324 352,292 312,262 292,226 126,226 100,262 0,262"/>
-              </clipPath>
+              <filter id="modern-ocean-ripple" x="-4%" y="-4%" width="108%" height="108%">
+                <feTurbulence id="modern-water-turb" type="fractalNoise" baseFrequency="0.014 0.088" numOctaves="3" seed="5" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="5.5" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+              <filter id="modern-ocean-shimmer" x="-4%" y="-4%" width="108%" height="108%">
+                <feTurbulence id="modern-water-turb2" type="turbulence" baseFrequency="0.022 0.125" numOctaves="2" seed="17" result="n2"/>
+                <feDisplacementMap in="SourceGraphic" in2="n2" scale="3.5" xChannelSelector="G" yChannelSelector="B"/>
+              </filter>
+              <filter id="modern-cloud-blur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="12"/>
+              </filter>
+              <filter id="modern-soft-blur" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.5"/>
+              </filter>
               <filter id="modern-shadow" x="-20%" y="-20%" width="140%" height="140%">
                 <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.9"/>
               </filter>
@@ -104,15 +115,61 @@
                 <stop offset="45%" stop-color="#ff9b30" stop-opacity="0.18"/>
                 <stop offset="100%" stop-color="#ff8014" stop-opacity="0"/>
               </radialGradient>
+              <radialGradient id="modern-g-arena-holo">
+                <stop offset="0%" stop-color="#7ce4ff" stop-opacity="0.45"/>
+                <stop offset="50%" stop-color="#f5c95c" stop-opacity="0.20"/>
+                <stop offset="100%" stop-color="#3fa6ff" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="modern-g-spotlight" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#fff7d6" stop-opacity="0.30"/>
+                <stop offset="45%" stop-color="#bfe2ff" stop-opacity="0.12"/>
+                <stop offset="100%" stop-color="#9ad0ff" stop-opacity="0"/>
+              </linearGradient>
+              <radialGradient id="modern-g-shop-warm">
+                <stop offset="0%" stop-color="#ffd574" stop-opacity="0.48"/>
+                <stop offset="100%" stop-color="#ff9820" stop-opacity="0"/>
+              </radialGradient>
             </defs>
 
-            <image id="modern-bg-img" href="assets/bg/era-moderna-v4-hd.jpg" x="0" y="0" width="756" height="1344"/>
-            <g id="modern-bay-layer" clip-path="url(#modern-bay-clip)"></g>
-            <g id="modern-stars-layer"></g>
+            <!-- LAYER 1: PURE ANIMATED WATER -->
+            <g id="modern-water-layer">
+              <image href="assets/bg/camada-agua.png?v=1" x="0" y="0" width="756" height="1344" preserveAspectRatio="none"/>
+              <image href="assets/bg/camada-agua.png?v=1" x="0" y="0" width="756" height="1344" preserveAspectRatio="none" filter="url(#modern-ocean-ripple)"/>
+              <image href="assets/bg/camada-agua.png?v=1" x="0" y="0" width="756" height="1344" preserveAspectRatio="none" opacity="0.30" style="mix-blend-mode:soft-light;" filter="url(#modern-ocean-shimmer)"/>
+            </g>
 
-            <!-- Calm twilight lamp halos & golden Millennium Puzzle glow -->
+            <!-- LAYER 2: TERRAIN CUTOUT ON TOP OF WATER -->
+            <image href="assets/bg/terreno-sem-agua.png?v=1" x="0" y="0" width="756" height="1344" preserveAspectRatio="none"/>
+
+            <!-- LAYER 3: SKY, STARS, CLOUDS, SHOOTING STAR & BIRDS -->
+            <g id="modern-sky-layer" style="pointer-events:none;">
+              <g id="modern-stars-layer"></g>
+              <g id="modern-clouds-layer" filter="url(#modern-cloud-blur)"></g>
+              <g id="modern-shoot-layer"></g>
+              <g id="modern-birds-layer"></g>
+            </g>
+
+            <!-- LAYER 4: BACK CANVAS — 8-DIR CARS & STREET NPCS (STRICTLY BELOW STRUCTURES) -->
+            <foreignObject x="0" y="0" width="756" height="1344" style="pointer-events:none;">
+              <canvas id="modern-canvas-back" width="756" height="1344" xmlns="http://www.w3.org/1999/xhtml" style="width:756px;height:1344px;display:block;"></canvas>
+            </foreignObject>
+
+            <!-- LAYER 5: MODERN URBAN STRUCTURES OVERLAY (MUSEUM, URBAN HOUSES, SHOP, CAFÉ, URBAN ARENA) -->
+            <image href="assets/bg/estruturas-cidade-urbana.png?v=1" x="0" y="0" width="756" height="1344" preserveAspectRatio="none"/>
+
+            <!-- LAYER 6: FRONT CANVAS — 305 ANIMATED ARENA FANS & 2 DUELISTS -->
+            <foreignObject x="0" y="0" width="756" height="1344" style="pointer-events:none;">
+              <canvas id="modern-canvas-front" width="756" height="1344" xmlns="http://www.w3.org/1999/xhtml" style="width:756px;height:1344px;display:block;"></canvas>
+            </foreignObject>
+
+            <!-- LAYER 7: FOUNTAIN, BREEZE, LAMPS, CAFÉ STEAM, ARENA HOLO & SPOTLIGHTS -->
+            <g id="modern-fountain-layer" style="pointer-events:none;"></g>
+            <g id="modern-breeze-layer" style="pointer-events:none;"></g>
+
             <g style="pointer-events:none; mix-blend-mode:screen;">
               <circle cx="290" cy="408" r="56" fill="url(#modern-g-relic)" class="modern-svg-glow"/>
+              <ellipse id="modern-glow-shop" cx="196" cy="774" rx="46" ry="26" fill="url(#modern-g-shop-warm)"/>
+              <ellipse id="modern-glow-cafe" cx="595" cy="746" rx="58" ry="34" fill="url(#modern-g-shop-warm)"/>
               <circle cx="454" cy="542" r="24" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:0.8s"/>
               <circle cx="80"  cy="452" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:1.4s"/>
               <circle cx="318" cy="512" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:2.1s"/>
@@ -122,7 +179,20 @@
               <circle cx="638" cy="866" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:1.1s"/>
               <circle cx="60"  cy="982" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:0.6s"/>
             </g>
-            <g id="modern-fountain-layer" style="pointer-events:none;"></g>
+            <g id="modern-steam-layer" style="pointer-events:none;"></g>
+
+            <g style="pointer-events:none; mix-blend-mode:screen;">
+              <ellipse id="modern-holo-l" cx="322" cy="1042" rx="34" ry="20" fill="url(#modern-g-arena-holo)"/>
+              <ellipse id="modern-holo-r" cx="434" cy="1042" rx="34" ry="20" fill="url(#modern-g-arena-holo)"/>
+              <line id="modern-holo-line" x1="378" y1="1006" x2="378" y2="1078" stroke="#ffe591" stroke-width="2" opacity="0.35" filter="url(#modern-soft-blur)"/>
+              <g id="modern-flashes-layer"></g>
+              <g id="modern-spot-1" transform="translate(262, 838) rotate(-22)">
+                <polygon points="-8,0 8,0 60,-320 -60,-320" fill="url(#modern-g-spotlight)" filter="url(#modern-soft-blur)"/>
+              </g>
+              <g id="modern-spot-2" transform="translate(494, 838) rotate(20)">
+                <polygon points="-8,0 8,0 60,-320 -60,-320" fill="url(#modern-g-spotlight)" filter="url(#modern-soft-blur)"/>
+              </g>
+            </g>
 
             <!-- 4 Clickable City Landmarks (1-tap direct entry with soft golden glow) -->
             <polygon class="modern-hit" data-modern-bldg="museum"
@@ -157,8 +227,8 @@
               <rect x="476" y="818" width="224" height="28" rx="2" class="modern-tag-bg"/>
               <text x="588" y="832" class="modern-tag-txt" font-size="13.5">CAFÉ DOS DUELISTAS</text>
 
-              <rect x="250" y="1238" width="256" height="34" rx="2" class="modern-tag-bg"/>
-              <text x="378" y="1255" class="modern-tag-txt" font-size="16">ESTÁDIO DO TORNEIO</text>
+              <rect x="308" y="1238" width="140" height="34" rx="2" class="modern-tag-bg"/>
+              <text x="378" y="1255" class="modern-tag-txt" font-size="16">ARENA</text>
             </g>
           </svg>
         </div>
@@ -1264,7 +1334,7 @@
     <div class="preduel-box">
       <div class="preduel-stage">
         <div class="preduel-meta-strip">
-          <span id="preduel-stage-chip" class="preduel-chip">ESTÁDIO DO TORNEIO</span>
+          <span id="preduel-stage-chip" class="preduel-chip">ARENA</span>
           <span id="preduel-dp-chip" class="preduel-chip">DP ~3.600</span>
         </div>
         <img id="preduel-portrait" class="preduel-portrait" src="" alt="Oponente" draggable="false" />
@@ -1314,7 +1384,7 @@
   <script src="js/api.js?v=111"></script>
   <script src="js/cards-ui.js?v=111"></script>
   <script src="js/pack-opening.js?v=111"></script>
-  <script src="js/views.js?v=118"></script>
+  <script src="js/views.js?v=119"></script>
   <script src="js/duel-vfx.js?v=111"></script>
   <script src="js/card-effects.js?v=111"></script>
   <script src="js/monster-effects.js?v=111"></script>

@@ -305,10 +305,6 @@ function initModernHubVisuals() {
   if (modernVisualsInitialized) return;
   modernVisualsInitialized = true;
 
-  applyModernGouacheTo('assets/bg/era-moderna-v4-hd.jpg', 'modern-bg-img', [
-    [535, 195, 650, 260], [660, 255, 748, 330], [580, 385, 665, 465],
-    [472, 415, 535, 495], [0, 515, 128, 608], [632, 512, 756, 618], [0, 780, 72, 878]
-  ]);
   applyModernGouacheTo('assets/bg/modern-shop-hd.jpg',   'mshop-bg');
   applyModernGouacheTo('assets/bg/modern-cafe-hd.jpg',   'mcafe-bg');
   applyModernGouacheTo('assets/bg/modern-museum-hd.jpg', 'mmuseum-bg');
@@ -321,48 +317,383 @@ function initModernHubVisuals() {
     p.appendChild(n);
     return n;
   };
-  const bayLayer = document.getElementById('modern-bay-layer');
+
+  const waterTurb  = document.getElementById('modern-water-turb');
+  const waterTurb2 = document.getElementById('modern-water-turb2');
   const starsLayer = document.getElementById('modern-stars-layer');
+  const cloudsLayer = document.getElementById('modern-clouds-layer');
+  const shootLayer = document.getElementById('modern-shoot-layer');
+  const birdsLayer = document.getElementById('modern-birds-layer');
   const fountainLayer = document.getElementById('modern-fountain-layer');
-  if (!bayLayer || !starsLayer || !fountainLayer) return;
+  const breezeLayer = document.getElementById('modern-breeze-layer');
+  const steamLayer = document.getElementById('modern-steam-layer');
+  const flashesLayer = document.getElementById('modern-flashes-layer');
+  const glowShop = document.getElementById('modern-glow-shop');
+  const glowCafe = document.getElementById('modern-glow-cafe');
+  const holoL = document.getElementById('modern-holo-l');
+  const holoR = document.getElementById('modern-holo-r');
+  const holoLine = document.getElementById('modern-holo-line');
+  const spot1 = document.getElementById('modern-spot-1');
+  const spot2 = document.getElementById('modern-spot-2');
+  const canvasBack = document.getElementById('modern-canvas-back');
+  const canvasFront = document.getElementById('modern-canvas-front');
+  if (!starsLayer || !fountainLayer || !canvasBack || !canvasFront) return;
 
-  const stars = Array.from({ length: 24 }, (_, i) => ({
-    n: mk('circle', { cx: (i * 89 + 20) % 720 + 16, cy: (i * 29 + 10) % 104 + 8, r: 1.0 + (i % 3) * 0.45, fill: '#fff8e0' }, starsLayer),
-    p: i * 1.1, s: 0.45 + (i % 4) * 0.15
+  const ctxBack  = canvasBack.getContext('2d');
+  const ctxFront = canvasFront.getContext('2d');
+
+  // Load transparent sprite atlases
+  const atlasCarsClean = new Image();
+  atlasCarsClean.src = 'assets/sprites/atlas_cars_clean.png?v=1';
+  const atlasCarsFans = new Image();
+  atlasCarsFans.src = 'assets/sprites/atlas_cars_fans.png?v=2';
+  const atlasNpcs = new Image();
+  atlasNpcs.src = 'assets/sprites/atlas_npcs_8dir.png?v=1';
+
+  const CAR_CELLS = [
+    [[23,170,36,41],[79,170,54,41],[149,170,60,41],[227,170,54,41],[301,170,36,41],[364,170,55,41],[437,170,56,41],[507,170,47,41]],
+    [[22,234,37,42],[77,234,60,42],[149,234,63,42],[225,234,56,42],[301,234,36,42],[360,234,59,42],[433,234,61,42],[507,234,47,42]],
+    [[22,303,36,43],[77,303,60,43],[149,303,63,43],[225,303,57,43],[301,303,36,43],[359,303,60,43],[433,303,60,43],[507,303,47,43]],
+    [[22,373,38,44],[78,373,55,44],[148,373,58,44],[227,373,53,44],[301,373,36,44],[364,373,55,44],[437,373,56,44],[507,373,47,44]],
+    [[27,519,35,49],[83,519,54,49],[152,519,58,49],[228,519,50,49],[299,519,46,49],[365,519,53,49],[436,519,53,49],[508,519,43,49]],
+    [[27,596,36,41],[83,596,55,41],[152,596,57,41],[229,596,51,41],[304,596,35,41],[364,596,50,41],[434,596,57,41],[507,596,44,41]],
+    [[22,660,40,56],[83,660,55,56],[154,660,58,56],[231,660,48,56],[303,660,38,56],[366,660,55,56],[437,660,55,56],[509,660,45,56]],
+    [[27,749,34,44],[85,749,51,44],[156,749,52,44],[230,749,48,44],[303,749,36,44],[369,749,49,44],[438,749,52,44],[508,749,44,44]]
+  ];
+  const FAN_CELLS = [
+    [[22,585,26,56],[89,585,31,56],[160,585,51,56],[238,585,26,56],[315,585,28,56],[384,585,32,56],[447,585,41,56],[528,585,26,56]],
+    [[21,644,27,55],[89,644,31,55],[161,644,48,55],[237,644,27,55],[315,644,29,55],[384,644,31,55],[443,644,45,55],[530,644,25,55]],
+    [[22,704,26,56],[88,704,32,56],[162,704,49,56],[238,704,26,56],[315,704,24,56],[384,704,32,56],[440,704,48,56],[528,704,28,56]],
+    [[22,769,26,56],[88,769,33,56],[161,769,49,56],[238,769,25,56],[314,769,29,56],[384,769,32,56],[441,769,47,56],[528,769,29,56]],
+    [[22,831,26,58],[88,831,32,58],[162,831,48,58],[238,831,26,58],[314,831,27,58],[384,831,32,58],[443,831,45,58],[528,831,27,58]]
+  ];
+  const NPC_CELLS = [
+    [[11,0,31,71],[82,0,32,71],[153,0,31,71],[225,0,31,71],[296,0,32,71],[368,0,31,71],[440,0,31,71],[512,0,31,71]],
+    [[12,96,29,73],[84,96,27,73],[154,96,28,73],[228,96,27,73],[297,96,31,73],[370,96,27,73],[443,96,24,73],[513,96,30,73]],
+    [[9,194,35,72],[82,194,32,72],[152,194,32,72],[225,194,32,72],[294,194,34,72],[367,194,32,72],[440,194,31,72],[511,194,33,72]],
+    [[9,279,23,56],[84,279,22,56],[158,279,21,56],[231,279,21,56],[302,279,25,56],[376,279,22,56],[449,279,21,56],[521,279,23,56]],
+    [[10,344,25,54],[85,344,24,54],[157,344,24,54],[229,344,24,54],[302,344,22,54],[375,344,24,54],[447,344,24,54],[520,344,24,54]],
+    [[10,408,22,56],[85,408,20,56],[155,408,24,56],[231,408,21,56],[302,408,23,56],[376,408,23,56],[449,408,22,56],[520,408,24,56]],
+    [[11,474,23,57],[85,474,22,57],[157,474,23,57],[231,474,20,57],[303,474,22,57],[376,474,23,57],[447,474,23,57],[520,474,23,57]],
+    [[10,543,23,63],[85,543,22,63],[158,543,22,63],[231,543,23,63],[301,543,27,63],[374,543,23,63],[447,543,25,63],[521,543,22,63]]
+  ];
+
+  function lerpAngle(cur, target, maxStep) {
+    const diff = ((target - cur + 540) % 360) - 180;
+    return Math.abs(diff) <= maxStep ? target : cur + Math.sign(diff) * maxStep;
+  }
+  function prepPath(pts) {
+    let total = 0;
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1];
+      const len = Math.hypot(dx, dy);
+      if (len < 1) continue;
+      segs.push({ x0: pts[i][0], y0: pts[i][1], dx, dy, len, start: total, ang: Math.atan2(dy, dx) * 180 / Math.PI });
+      total += len;
+    }
+    return { segs, total };
+  }
+  function samplePath(path, dist) {
+    const d = ((dist % path.total) + path.total) % path.total;
+    for (const s of path.segs) {
+      if (d <= s.start + s.len) {
+        const f = (d - s.start) / s.len;
+        return { x: s.x0 + s.dx * f, y: s.y0 + s.dy * f, ang: s.ang };
+      }
+    }
+    const last = path.segs[path.segs.length - 1];
+    return { x: last.x0 + last.dx, y: last.y0 + last.dy, ang: last.ang };
+  }
+  function pingPong(pts) { return prepPath(pts.concat(pts.slice(0, -1).reverse())); }
+
+  // User's exact custom car & pedestrian routes
+  const carRoute1 = prepPath([[1,752],[221,890],[3,1035]]);
+  const carRoute2 = prepPath([[0,994],[164,899],[380,751],[514,640],[652,550],[697,512],[754,530]]);
+  const carRoute3 = prepPath([[2,497],[218,539],[249,547],[451,460],[489,438],[755,527]]);
+  const carRoute4 = prepPath([[754,545],[704,529],[537,659],[467,705],[287,598],[231,564],[151,550],[2,521]]);
+
+  const cars = [
+    { path: carRoute1, dist: 40,  spd: 0.36, row: 0, curAng: 32,   fadeEnds: true },
+    { path: carRoute2, dist: 90,  spd: 0.40, row: 2, curAng: -32,  fadeEnds: true },
+    { path: carRoute2, dist: 520, spd: 0.35, row: 4, curAng: -32,  fadeEnds: true },
+    { path: carRoute3, dist: 120, spd: 0.36, row: 1, curAng: 12,   fadeEnds: true },
+    { path: carRoute4, dist: 80,  spd: 0.38, row: 3, curAng: 145,  fadeEnds: true },
+    { path: carRoute4, dist: 540, spd: 0.34, row: 5, curAng: -155, fadeEnds: true }
+  ];
+
+  const walkMuseum = pingPong([[24,486],[248,518],[435,446]]);
+  const walkFount  = prepPath([[493,474],[643,524],[459,639],[316,558],[493,474]]);
+  const walkShop   = pingPong([[0,718],[205,830],[405,698],[201,574],[2,541]]);
+  const walkCafe   = pingPong([[709,554],[421,783],[755,946]]);
+  const walkStad   = pingPong([[102,1006],[60,1152],[252,1284],[505,1284],[694,1152],[656,1008]]);
+
+  const npcs = [
+    { path: walkMuseum, dist: 40,  spd: 0.15, row: 0, curAng: 10,   p: 0.0 },
+    { path: walkMuseum, dist: 280, spd: 0.14, row: 1, curAng: -20,  p: 1.5 },
+    { path: walkFount,  dist: 30,  spd: 0.15, row: 2, curAng: 20,   p: 2.2 },
+    { path: walkFount,  dist: 360, spd: 0.14, row: 3, curAng: -150, p: 3.9 },
+    { path: walkShop,   dist: 90,  spd: 0.16, row: 4, curAng: 28,   p: 0.7 },
+    { path: walkShop,   dist: 480, spd: 0.15, row: 5, curAng: -145, p: 2.8 },
+    { path: walkCafe,   dist: 80,  spd: 0.15, row: 6, curAng: 140,  p: 1.1 },
+    { path: walkCafe,   dist: 420, spd: 0.14, row: 7, curAng: 26,   p: 4.4 },
+    { path: walkStad,   dist: 80,  spd: 0.17, row: 5, curAng: 100,  p: 0.4 },
+    { path: walkStad,   dist: 360, spd: 0.16, row: 1, curAng: 0,    p: 1.9 },
+    { path: walkStad,   dist: 650, spd: 0.17, row: 4, curAng: -35,  p: 3.1 },
+    { path: walkStad,   dist: 960, spd: 0.16, row: 3, curAng: 180,  p: 4.8 }
+  ];
+
+  const RAW_GOLD_SEATS = [[312,870],[320,870],[328,870],[336,870],[344,870],[352,870],[288,877],[312,877],[320,877],[328,877],[336,877],[344,877],[352,877],[360,877],[392,877],[400,877],[408,877],[416,877],[424,877],[432,877],[440,877],[448,877],[472,877],[272,884],[280,884],[288,884],[312,884],[320,884],[328,884],[336,884],[344,884],[352,884],[360,884],[392,884],[400,884],[408,884],[416,884],[424,884],[432,884],[440,884],[464,884],[472,884],[480,884],[488,884],[256,891],[264,891],[272,891],[280,891],[288,891],[312,891],[320,891],[328,891],[336,891],[344,891],[352,891],[360,891],[392,891],[400,891],[408,891],[416,891],[424,891],[432,891],[440,891],[464,891],[472,891],[480,891],[488,891],[496,891],[248,898],[256,898],[264,898],[272,898],[280,898],[288,898],[312,898],[320,898],[328,898],[336,898],[344,898],[400,898],[464,898],[472,898],[480,898],[488,898],[504,898],[512,898],[248,905],[256,905],[264,905],[272,905],[280,905],[472,905],[480,905],[488,905],[496,905],[512,905],[256,912],[264,912],[488,912],[504,912],[536,912],[208,919],[216,919],[224,919],[528,919],[536,919],[544,919],[552,919],[192,926],[200,926],[208,926],[216,926],[224,926],[232,926],[528,926],[536,926],[544,926],[552,926],[560,926],[568,926],[176,933],[184,933],[192,933],[200,933],[208,933],[216,933],[224,933],[320,933],[328,933],[336,933],[344,933],[352,933],[360,933],[392,933],[400,933],[408,933],[416,933],[424,933],[432,933],[528,933],[536,933],[544,933],[552,933],[560,933],[568,933],[576,933],[184,940],[192,940],[200,940],[288,940],[296,940],[320,940],[328,940],[336,940],[344,940],[352,940],[360,940],[392,940],[400,940],[408,940],[416,940],[424,940],[432,940],[456,940],[464,940],[544,940],[552,940],[560,940],[568,940],[168,947],[192,947],[280,947],[288,947],[296,947],[320,947],[328,947],[336,947],[344,947],[352,947],[360,947],[392,947],[400,947],[408,947],[416,947],[424,947],[432,947],[456,947],[464,947],[472,947],[480,947],[560,947],[568,947],[584,947],[592,947],[168,954],[280,954],[288,954],[296,954],[304,954],[328,954],[336,954],[344,954],[352,954],[360,954],[400,954],[408,954],[416,954],[424,954],[432,954],[456,954],[464,954],[472,954],[576,954],[592,954],[168,961],[176,961],[184,961],[288,961],[296,961],[304,961],[456,961],[464,961],[472,961],[576,961],[584,961],[592,961],[168,968],[176,968],[184,968],[240,968],[512,968],[520,968],[576,968],[584,968],[592,968],[176,975],[224,975],[232,975],[240,975],[248,975],[512,975],[520,975],[528,975],[584,975],[208,982],[216,982],[224,982],[232,982],[240,982],[248,982],[504,982],[512,982],[520,982],[528,982],[536,982],[544,982],[208,989],[224,989],[232,989],[240,989],[248,989],[512,989],[520,989],[528,989],[536,989],[544,989],[552,989],[160,996],[208,996],[240,996],[520,996],[528,996],[536,996],[544,996],[552,996],[560,996],[592,996],[160,1003],[176,1003],[208,1003],[216,1003],[224,1003],[528,1003],[536,1003],[544,1003],[552,1003],[560,1003],[584,1003],[592,1003],[168,1010],[176,1010],[224,1010],[528,1010],[536,1010],[584,1010],[592,1010],[560,1017],[200,1024],[560,1024],[208,1031],[216,1031],[536,1031],[544,1031],[552,1031],[560,1031]];
+
+  const fans = RAW_GOLD_SEATS
+    .slice()
+    .sort((a, b) => a[1] - b[1])
+    .map((pt, i) => ({
+      x: pt[0], y: pt[1],
+      row: (i * 3 + Math.floor(pt[0] / 17)) % 5,
+      ang: Math.atan2(pt[1] - 1030, pt[0] - 378),
+      p: (i * 1.37) % 6.28,
+      hasFlag: (i % 4) === 0
+    }));
+
+  const stars = Array.from({ length: 28 }, (_, i) => ({
+    el: mk('circle', { cx: (i * 97 + 22) % 724 + 16, cy: (i * 31 + 12) % 116 + 8, r: 0.9 + (i % 3) * 0.48, fill: '#fff8e2' }, starsLayer),
+    p: i * 1.2, s: 0.45 + (i % 4) * 0.18
   }));
-  const bayRipples = Array.from({ length: 18 }, (_, i) => {
-    const m = i < 6;
-    const bx = m ? (368 + (i * 19) % 92) : ((i * 86) % 600);
-    return {
-      n: mk('rect', { x: bx, y: 198 + (i % 8) * 11, width: m ? (18 + (i % 4) * 10) : (22 + (i % 4) * 12), height: 1.6, rx: 1, fill: m ? '#e2f2ff' : '#9ed2ff' }, bayLayer),
-      bx, x: bx, s: m ? 0.03 : (0.06 + (i % 3) * 0.03), p: i * 1.0, m
-    };
+  const clouds = [
+    { x: 110, y: 54, rx: 115, ry: 20, spd: 0.075, op: 0.13 },
+    { x: 480, y: 82, rx: 140, ry: 22, spd: 0.05,  op: 0.11 },
+    { x: 260, y: 122, rx: 105, ry: 16, spd: 0.065, op: 0.10 },
+    { x: 640, y: 42, rx: 95, ry: 17, spd: 0.055, op: 0.09 }
+  ].map(c => ({ ...c, el: mk('ellipse', { cx: c.x, cy: c.y, rx: c.rx, ry: c.ry, fill: '#8ba4d6', opacity: c.op }, cloudsLayer) }));
+  const birds = [
+    { x: 90,  y: 164, spd: 0.30,  scale: 0.88, p: 0 },
+    { x: 68,  y: 172, spd: 0.28,  scale: 0.76, p: 1.4 },
+    { x: 420, y: 186, spd: -0.24, scale: 0.70, p: 2.8 }
+  ].map(b => ({ ...b, el: mk('path', { d: 'M-5,0 Q-2,-3 0,0 Q2,-3 5,0', fill: 'none', stroke: '#1a2236', 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: 0.72 }, birdsLayer) }));
+  const shootLine = mk('line', { x1: 0, y1: 0, x2: 0, y2: 0, stroke: '#fff7d6', 'stroke-width': 1.8, 'stroke-linecap': 'round', opacity: 0 }, shootLayer);
+  let shootTimer = 6.5, shootActive = null;
+
+  const fRings = [0, 0.33, 0.66].map(off => ({ el: mk('ellipse', { cx: 454, cy: 547, rx: 6, ry: 3.5, fill: 'none', stroke: '#d8f3ff', 'stroke-width': 1.4 }, fountainLayer), off }));
+  const fDrops = Array.from({ length: 10 }, (_, i) => ({ el: mk('circle', { cx: 454, cy: 536, r: 1.5, fill: '#e6f7ff' }, fountainLayer), dir: (i / 10) * Math.PI * 2, off: (i * 0.19) % 1 }));
+  const motes = Array.from({ length: 12 }, (_, i) => {
+    const a = [[215,445],[385,520],[505,535],[140,650],[468,722],[655,765],[45,1050],[710,1040],[160,1265],[610,1255],[315,430],[575,485]][i];
+    return { el: mk('circle', { cx: a[0], cy: a[1], r: 1.4 + (i % 2) * 0.6, fill: '#ffe799' }, breezeLayer), ax: a[0], ay: a[1], p: i * 1.3, r: 10 + (i % 3) * 6 };
   });
-  const fDrops = Array.from({ length: 7 }, (_, i) => ({
-    n: mk('circle', { cx: 455 + (i - 3) * 4, cy: 542, r: 1.5, fill: '#d6f0ff', opacity: 0.5 }, fountainLayer),
-    ang: (i / 7) * Math.PI * 2, p: i * 0.9
-  }));
+  const steamPuffs = Array.from({ length: 6 }, (_, i) => ({ el: mk('circle', { cx: 595, cy: 676, r: 4, fill: '#e6edf8', opacity: 0, filter: 'url(#modern-soft-blur)' }, steamLayer), off: i / 6 }));
+  const flashes = Array.from({ length: 5 }, () => ({ el: mk('circle', { cx: 0, cy: 0, r: 4.2, fill: '#ffffff', opacity: 0, filter: 'url(#modern-soft-blur)' }, flashesLayer), timer: 1.0 + Math.random() * 3.5, life: 0 }));
 
-  let t = 0;
-  function modernLoop() {
+  let t = 0, lastTs = performance.now();
+
+  function modernLoop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
     if (currentMainScreen === 'hub' && !activeModernInterior) {
-      t += 0.007;
-      for (const s of stars) s.n.setAttribute('opacity', (0.28 + 0.56 * Math.abs(Math.sin(t * s.s + s.p))).toFixed(2));
-      for (const r of bayRipples) {
-        if (r.m) {
-          r.n.setAttribute('x', (r.bx + Math.sin(t * 0.7 + r.p) * 5).toFixed(1));
-          r.n.setAttribute('opacity', (0.14 + 0.22 * Math.abs(Math.sin(t * 0.8 + r.p))).toFixed(2));
+      t += dt;
+
+      // 1. Water & Fountain
+      if (waterTurb)  waterTurb.setAttribute('baseFrequency',  `${(0.0135 + Math.sin(t * 0.55) * 0.0028).toFixed(4)} ${(0.086 + Math.cos(t * 0.78) * 0.014).toFixed(4)}`);
+      if (waterTurb2) waterTurb2.setAttribute('baseFrequency', `${(0.021 + Math.cos(t * 0.62 + 1.2) * 0.0035).toFixed(4)} ${(0.122 + Math.sin(t * 0.85 + 0.7) * 0.018).toFixed(4)}`);
+      for (const r of fRings) {
+        const p = (t * 0.42 + r.off) % 1;
+        r.el.setAttribute('rx', (5 + p * 18).toFixed(1));
+        r.el.setAttribute('ry', (3 + p * 10).toFixed(1));
+        r.el.setAttribute('opacity', ((1 - p) * 0.50).toFixed(2));
+      }
+      for (const d of fDrops) {
+        const p = (t * 0.78 + d.off) % 1;
+        const dist = p * 13, arcY = -Math.sin(p * Math.PI) * 13 + p * 8;
+        d.el.setAttribute('cx', (454 + Math.cos(d.dir) * dist).toFixed(1));
+        d.el.setAttribute('cy', (536 + Math.sin(d.dir) * dist * 0.55 + arcY).toFixed(1));
+        d.el.setAttribute('opacity', (Math.sin(p * Math.PI) * 0.65).toFixed(2));
+      }
+
+      // 2. Sky, Clouds, Birds, Shooting Star & Breeze
+      for (const s of stars) s.el.setAttribute('opacity', (0.26 + 0.62 * Math.abs(Math.sin(t * s.s + s.p))).toFixed(2));
+      for (const c of clouds) { c.x += c.spd * (dt * 60); if (c.x - c.rx > 770) c.x = -c.rx - 20; c.el.setAttribute('cx', c.x.toFixed(1)); }
+      for (const b of birds) {
+        b.x += b.spd * (dt * 60);
+        if (b.spd > 0 && b.x > 790) b.x = -35;
+        if (b.spd < 0 && b.x < -35) b.x = 790;
+        const flap = Math.sin(t * 5.2 + b.p) * 2.5;
+        b.el.setAttribute('d', `M-5,${flap.toFixed(1)} Q-2,${(-2.2 - flap * 0.4).toFixed(1)} 0,0 Q2,${(-2.2 - flap * 0.4).toFixed(1)} 5,${flap.toFixed(1)}`);
+        b.el.setAttribute('transform', `translate(${b.x.toFixed(1)},${(b.y + Math.sin(t * 1.4 + b.p) * 2.4).toFixed(1)}) scale(${b.scale})`);
+      }
+      if (shootLine) {
+        if (shootActive) {
+          shootActive.p += dt * 1.45;
+          if (shootActive.p >= 1) { shootLine.setAttribute('opacity', '0'); shootActive = null; }
+          else {
+            const p = shootActive.p, tail = Math.max(0, p - 0.18);
+            shootLine.setAttribute('x1', (shootActive.x0 + shootActive.dx * p).toFixed(1));
+            shootLine.setAttribute('y1', (shootActive.y0 + shootActive.dy * p).toFixed(1));
+            shootLine.setAttribute('x2', (shootActive.x0 + shootActive.dx * tail).toFixed(1));
+            shootLine.setAttribute('y2', (shootActive.y0 + shootActive.dy * tail).toFixed(1));
+            shootLine.setAttribute('opacity', (Math.sin(p * Math.PI) * 0.85).toFixed(2));
+          }
         } else {
-          r.x = (r.x + r.s) % 620;
-          r.n.setAttribute('x', (r.x - 20).toFixed(1));
-          r.n.setAttribute('opacity', (0.07 + 0.13 * Math.abs(Math.sin(t * 0.7 + r.p))).toFixed(2));
+          shootTimer -= dt;
+          if (shootTimer <= 0) { shootActive = { x0: 120 + Math.random() * 440, y0: 16 + Math.random() * 45, dx: 110 + Math.random() * 60, dy: 42 + Math.random() * 25, p: 0 }; shootTimer = 14 + Math.random() * 10; }
         }
       }
-      for (const f of fDrops) {
-        const rad = 4 + 10 * Math.abs(Math.sin(t * 1.2 + f.p));
-        f.n.setAttribute('cx', (455 + Math.cos(f.ang + t * 0.4) * rad).toFixed(1));
-        f.n.setAttribute('cy', (542 + Math.sin(f.ang + t * 0.4) * rad * 0.65).toFixed(1));
-        f.n.setAttribute('opacity', (0.18 + 0.42 * Math.abs(Math.sin(t * 1.4 + f.p))).toFixed(2));
+      for (const m of motes) {
+        m.el.setAttribute('cx', (m.ax + Math.sin(t * 0.55 + m.p) * m.r).toFixed(1));
+        m.el.setAttribute('cy', (m.ay + Math.cos(t * 0.45 + m.p * 1.3) * (m.r * 0.7)).toFixed(1));
+        m.el.setAttribute('opacity', (0.14 + 0.40 * Math.abs(Math.sin(t * 0.9 + m.p))).toFixed(2));
+      }
+
+      // 3. Storefronts & Café Steam
+      if (glowShop) glowShop.setAttribute('opacity', (0.56 + 0.20 * Math.sin(t * 1.1)).toFixed(2));
+      if (glowCafe) glowCafe.setAttribute('opacity', (0.50 + 0.18 * Math.sin(t * 0.85 + 1.2)).toFixed(2));
+      for (const s of steamPuffs) {
+        const p = (t * 0.26 + s.off) % 1;
+        s.el.setAttribute('cx', (594 + Math.sin(p * Math.PI * 2 + s.off * 6) * 6 + p * 8).toFixed(1));
+        s.el.setAttribute('cy', (678 - p * 34).toFixed(1));
+        s.el.setAttribute('r', (3 + p * 5.5).toFixed(1));
+        s.el.setAttribute('opacity', (Math.sin(p * Math.PI) * 0.22).toFixed(2));
+      }
+
+      // 4. Back Canvas: 8-Dir Cars & Walking Street NPCs (strictly below buildings)
+      ctxBack.clearRect(0, 0, 756, 1344);
+      const backEntities = [];
+      if (atlasCarsClean.complete && atlasCarsClean.naturalWidth > 0) {
+        for (const c of cars) {
+          c.dist += c.spd * (dt * 60);
+          const pos = samplePath(c.path, c.dist);
+          c.curAng = lerpAngle(c.curAng, pos.ang, 360 * dt);
+          backEntities.push({ kind: 'car', c, pos });
+        }
+      }
+      if (atlasNpcs.complete && atlasNpcs.naturalWidth > 0) {
+        for (const n of npcs) {
+          n.dist += n.spd * (dt * 60);
+          const pos = samplePath(n.path, n.dist);
+          n.curAng = lerpAngle(n.curAng, pos.ang, 320 * dt);
+          backEntities.push({ kind: 'npc', n, pos });
+        }
+      }
+      backEntities.sort((a, b) => a.pos.y - b.pos.y);
+
+      for (const item of backEntities) {
+        if (item.kind === 'car') {
+          const { c, pos } = item;
+          const sc = Math.max(0.46, Math.min(0.88, 0.46 + (pos.y - 240) / 1260));
+          const a = ((c.curAng % 360) + 360) % 360;
+          let col = 1, mirrorX = false;
+          if (a >= 72 && a < 108)       { col = 0; mirrorX = false; }
+          else if (a >= 108 && a < 175) { col = 1; mirrorX = false; }
+          else if (a >= 175 && a < 252) { col = 3; mirrorX = false; }
+          else if (a >= 252 && a < 288) { col = 4; mirrorX = false; }
+          else if (a >= 288 && a < 355) { col = 3; mirrorX = true;  }
+          else                          { col = 1; mirrorX = true;  }
+          const [sx, sy, sw, sh] = CAR_CELLS[c.row][col];
+          const dw = sw * sc * 0.68, dh = sh * sc * 0.68;
+
+          let alpha = 1;
+          if (c.fadeEnds) {
+            const frac = (((c.dist % c.path.total) + c.path.total) % c.path.total) / c.path.total;
+            alpha = frac < 0.06 ? frac / 0.06 : (frac > 0.94 ? (1 - frac) / 0.06 : 1);
+          }
+
+          ctxBack.save();
+          ctxBack.globalAlpha = alpha;
+          ctxBack.translate(pos.x, pos.y);
+          ctxBack.save();
+          ctxBack.rotate(c.curAng * Math.PI / 180);
+          const grad = ctxBack.createLinearGradient(8 * sc, 0, 38 * sc, 0);
+          grad.addColorStop(0, 'rgba(255, 244, 196, 0.46)');
+          grad.addColorStop(1, 'rgba(255, 224, 130, 0)');
+          ctxBack.fillStyle = grad;
+          ctxBack.beginPath();
+          ctxBack.moveTo(8 * sc, -3.5 * sc);
+          ctxBack.lineTo(38 * sc, -11 * sc);
+          ctxBack.lineTo(38 * sc,  11 * sc);
+          ctxBack.lineTo(8 * sc,   3.5 * sc);
+          ctxBack.closePath();
+          ctxBack.fill();
+          ctxBack.restore();
+
+          ctxBack.fillStyle = 'rgba(5, 8, 16, 0.46)';
+          ctxBack.beginPath();
+          ctxBack.ellipse(0, dh * 0.25, dw * 0.42, dh * 0.22, 0, 0, Math.PI * 2);
+          ctxBack.fill();
+          if (mirrorX) ctxBack.scale(-1, 1);
+          ctxBack.drawImage(atlasCarsClean, sx, sy, sw, sh, -dw * 0.5, -dh * 0.55, dw, dh);
+          ctxBack.restore();
+        } else {
+          const { n, pos } = item;
+          const sc = Math.max(0.68, Math.min(0.98, 0.68 + (pos.y - 440) / 1600));
+          const col = Math.round(((n.curAng + 90 + 360) % 360) / 45) % 8;
+          const [sx, sy, sw, sh] = NPC_CELLS[n.row][col];
+          const dh = 20 * sc, dw = dh * (sw / sh);
+          const bob = Math.abs(Math.sin(t * 6.0 + n.p)) * 1.2;
+          ctxBack.fillStyle = 'rgba(5, 8, 16, 0.46)';
+          ctxBack.beginPath();
+          ctxBack.ellipse(pos.x, pos.y + 1, 3.8 * sc, 1.8 * sc, 0, 0, Math.PI * 2);
+          ctxBack.fill();
+          ctxBack.drawImage(atlasNpcs, sx, sy, sw, sh, pos.x - dw * 0.5, pos.y - dh * 0.94 - bob, dw, dh);
+        }
+      }
+
+      // 5. Front Canvas: 305 Packed Animated Arena Fans & 2 Duelists
+      ctxFront.clearRect(0, 0, 756, 1344);
+      if (atlasCarsFans.complete && atlasCarsFans.naturalWidth > 0) {
+        const waveCycle = t % 9.5;
+        const waveActive = waveCycle < 3.8;
+        const waveAng = -Math.PI + (waveCycle / 3.8) * Math.PI;
+        for (const f of fans) {
+          let inWave = false, jump = 0;
+          if (waveActive) {
+            const diff = Math.abs(f.ang - waveAng);
+            if (diff < 0.42) { inWave = true; jump = Math.cos((diff / 0.42) * (Math.PI * 0.5)) * 4.0; }
+          }
+          let frameCol = 0;
+          if (inWave) frameCol = f.hasFlag ? 2 : 1;
+          else {
+            const cyc = (t * 1.3 + f.p) % 4;
+            if (cyc < 1.9) frameCol = 0;
+            else if (cyc < 2.9) frameCol = 3;
+            else if (cyc < 3.5) frameCol = 1;
+            else frameCol = f.hasFlag ? 2 : 3;
+          }
+          const [sx, sy, sw, sh] = FAN_CELLS[f.row][frameCol];
+          const dh = 13.0, dw = dh * (sw / sh);
+          ctxFront.drawImage(atlasCarsFans, sx, sy, sw, sh, f.x - dw * 0.5, f.y - dh * 0.78 - jump, dw, dh);
+        }
+        if (atlasNpcs.complete && atlasNpcs.naturalWidth > 0) {
+          const [lx, ly, lw, lh] = NPC_CELLS[5][2];
+          const [rx, ry, rw, rh] = NPC_CELLS[0][6];
+          const bL = Math.sin(t * 2.2) * 0.8, bR = Math.sin(t * 2.2 + 1.5) * 0.8;
+          ctxFront.fillStyle = 'rgba(5, 8, 16, 0.55)';
+          ctxFront.beginPath(); ctxFront.ellipse(294, 1046, 4.5, 2.0, 0, 0, Math.PI * 2); ctxFront.fill();
+          ctxFront.beginPath(); ctxFront.ellipse(462, 1046, 4.5, 2.0, 0, 0, Math.PI * 2); ctxFront.fill();
+          const dh = 22;
+          ctxFront.drawImage(atlasNpcs, lx, ly, lw, lh, 294 - (dh * lw / lh) * 0.5, 1046 - dh + bL, dh * lw / lh, dh);
+          ctxFront.drawImage(atlasNpcs, rx, ry, rw, rh, 462 - (dh * rw / rh) * 0.5, 1046 - dh + bR, dh * rw / rh, dh);
+        }
+      }
+
+      // 6. Arena Spotlights, Holo Glow & Camera Flashes
+      if (spot1) spot1.setAttribute('transform', `translate(262, 838) rotate(${(-24 + Math.sin(t * 0.36) * 20).toFixed(1)})`);
+      if (spot2) spot2.setAttribute('transform', `translate(494, 838) rotate(${(22 + Math.cos(t * 0.31 + 0.8) * 20).toFixed(1)})`);
+      if (holoL) holoL.setAttribute('opacity', (0.44 + 0.34 * Math.sin(t * 1.5)).toFixed(2));
+      if (holoR) holoR.setAttribute('opacity', (0.44 + 0.34 * Math.sin(t * 1.5 + 1.2)).toFixed(2));
+      if (holoLine) holoLine.setAttribute('opacity', (0.22 + 0.25 * Math.abs(Math.sin(t * 1.1))).toFixed(2));
+      for (const f of flashes) {
+        if (f.life > 0) {
+          f.life -= dt * 3.8;
+          f.el.setAttribute('opacity', Math.max(0, Math.sin(Math.max(0, f.life) * Math.PI) * 0.92).toFixed(2));
+        } else {
+          f.timer -= dt;
+          if (f.timer <= 0) {
+            const s = fans[Math.floor(Math.random() * fans.length)];
+            f.el.setAttribute('cx', s.x.toFixed(1));
+            f.el.setAttribute('cy', (s.y - 4).toFixed(1));
+            f.life = 1;
+            f.timer = 1.4 + Math.random() * 3.2;
+          }
+        }
       }
     }
     requestAnimationFrame(modernLoop);
