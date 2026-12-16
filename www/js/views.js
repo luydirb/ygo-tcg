@@ -188,9 +188,10 @@ let pendingPreDuelBoss = null;
 let preDuelTypeTimer = null;
 
 const MODERN_INTERIOR_META = {
-  shop:   { zx: '26%', zy: '55%', backLabel: 'LOJA' },
-  club:   { zx: '78%', zy: '56%', backLabel: 'CAFÉ' },
-  museum: { zx: '28%', zy: '27%', backLabel: 'MUSEU' }
+  shop:    { zx: '26%', zy: '55%', backLabel: 'LOJA' },
+  club:    { zx: '78%', zy: '56%', backLabel: 'CAFÉ' },
+  museum:  { zx: '28%', zy: '27%', backLabel: 'MUSEU' },
+  stadium: { zx: '50%', zy: '78%', backLabel: 'ARENA' }
 };
 
 const MILLENNIUM_RELICS = [
@@ -305,9 +306,10 @@ function initModernHubVisuals() {
   if (modernVisualsInitialized) return;
   modernVisualsInitialized = true;
 
-  applyModernGouacheTo('assets/bg/modern-shop-hd.jpg',   'mshop-bg');
-  applyModernGouacheTo('assets/bg/modern-cafe-hd.jpg',   'mcafe-bg');
-  applyModernGouacheTo('assets/bg/modern-museum-hd.jpg', 'mmuseum-bg');
+  applyModernGouacheTo('assets/bg/modern-shop-hd.jpg?v=2',   'mshop-bg');
+  applyModernGouacheTo('assets/bg/modern-cafe-hd.jpg?v=2',   'mcafe-bg');
+  applyModernGouacheTo('assets/bg/modern-museum-hd.jpg',     'mmuseum-bg');
+  applyModernGouacheTo('assets/bg/modern-arena-hd.jpg?v=1',  'marena-bg');
 
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, a, p) => {
@@ -702,11 +704,6 @@ function initModernHubVisuals() {
 }
 
 function openModernBuilding(key) {
-  if (key === 'stadium') {
-    activeModernInterior = null;
-    openPalaceRoom('arena', 'arena:campaign');
-    return;
-  }
   const meta = MODERN_INTERIOR_META[key];
   if (!meta) return;
   const outer = document.getElementById('modern-outer');
@@ -715,7 +712,7 @@ function openModernBuilding(key) {
     outer.style.transform = 'scale(2.35)';
     outer.classList.add('zoomed-away');
   }
-  ['shop', 'club', 'museum'].forEach(k => {
+  ['shop', 'club', 'museum', 'stadium'].forEach(k => {
     const sc = document.getElementById('mscene-' + k);
     if (sc) sc.classList.toggle('open', k === key);
   });
@@ -725,7 +722,7 @@ function openModernBuilding(key) {
 }
 
 function closeModernInterior() {
-  ['shop', 'club', 'museum'].forEach(k => {
+  ['shop', 'club', 'museum', 'stadium'].forEach(k => {
     const sc = document.getElementById('mscene-' + k);
     if (sc) sc.classList.remove('open');
   });
