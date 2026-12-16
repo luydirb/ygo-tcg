@@ -311,6 +311,41 @@ body.on-city-hub #top-hud {
   0%, 100% { opacity: 0.48; }
   50%      { opacity: 0.86; }
 }
+
+/* Calm living ambient animations inside the 4 urban interiors */
+.int-warm-pulse { animation: intWarmPulse 4.6s ease-in-out infinite; }
+.int-holo-pulse { animation: intHoloPulse 3.2s ease-in-out infinite; }
+.int-ring-pulse { animation: intRingPulse 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.int-steam      { animation: intSteamRise 4.2s ease-out infinite; }
+.int-mote       { animation: intMoteFloat 5.4s ease-in-out infinite; }
+.int-star       { animation: intStarTwinkle 3.8s ease-in-out infinite; }
+
+@keyframes intWarmPulse {
+  0%, 100% { opacity: 0.36; }
+  50%      { opacity: 0.78; }
+}
+@keyframes intHoloPulse {
+  0%, 100% { opacity: 0.34; }
+  50%      { opacity: 0.84; }
+}
+@keyframes intRingPulse {
+  0%   { opacity: 0.15; transform: scale(0.86); }
+  50%  { opacity: 0.72; transform: scale(1.06); }
+  100% { opacity: 0.15; transform: scale(0.86); }
+}
+@keyframes intSteamRise {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.7); }
+  25%  { opacity: 0.32; }
+  100% { opacity: 0; transform: translate(8px, -38px) scale(1.9); }
+}
+@keyframes intMoteFloat {
+  0%, 100% { opacity: 0.15; transform: translate(0, 0); }
+  50%      { opacity: 0.82; transform: translate(5px, -16px); }
+}
+@keyframes intStarTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 0.95; }
+}
 .modern-tag-bg {
   fill: rgba(34, 40, 37, 0.93);
   stroke: #9c8f58;
