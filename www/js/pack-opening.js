@@ -37,9 +37,11 @@ function rollBoosterCards(setCode) {
     ? byRarity['Ultra Rara']
     : cardPool.filter(c => c.rarity === 'Ultra Rara');
 
-  const goldRate = Math.max(0, Number(state.rates.gold) || 0);
-  const foilRate = Math.max(0, Number(state.rates.foil) || 0);
-  const holoRate = Math.max(0, Number(state.rates.holo ?? 3.5) || 0);
+  const lvlBonus = (typeof getDuelistLevelBonuses === 'function') ? getDuelistLevelBonuses() : { rareBonusPct: 0 };
+  const extraRare = Math.max(0, Number(lvlBonus.rareBonusPct) || 0);
+  const goldRate = Math.max(0, Number(state.rates.gold) || 0) + (extraRare * 0.07);
+  const foilRate = Math.max(0, Number(state.rates.foil) || 0) + (extraRare * 0.28);
+  const holoRate = Math.max(0, Number(state.rates.holo ?? 3.5) || 0) + (extraRare * 0.65);
   const luckyRate = Math.max(0, Number(state.rates.luckyPack ?? 0.2) || 0);
   const totalSpecial = goldRate + foilRate + holoRate;
 

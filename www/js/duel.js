@@ -2758,7 +2758,8 @@ function checkDuelEnd() {
       }
     } else if (duel.mode === 'ranked') {
       reward = 300;
-      const rankedDust = 40 + (Number(state.rankedTierIdx) || 0) * 15;
+      const baseRankedDust = 40 + (Number(state.rankedTierIdx) || 0) * 15;
+      const rankedDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(baseRankedDust) : baseRankedDust;
       state.fusionDust = (Number(state.fusionDust) || 0) + rankedDust;
       extraLine += `✨ +${rankedDust} Pó de Fusão!\n`;
       state.rankedWinStreak++;
@@ -2774,6 +2775,9 @@ function checkDuelEnd() {
 
     if (typeof finishDuelTelemetry === 'function') {
       finishDuelTelemetry('win', { endReason: duel.endReason || '' });
+    }
+    if (typeof applyGoldLevelBonus === 'function') {
+      reward = applyGoldLevelBonus(reward);
     }
     state.coins += reward;
     state.stats.goldEarned += reward;

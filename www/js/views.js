@@ -2856,9 +2856,10 @@ function claimTrophyTier(trophyId) {
   const newTier = item.claimedTier + 1;
   state.claimedTrophies[trophyId] = newTier;
   const meta = TROPHY_TIER_META[newTier] || TROPHY_TIER_META[1];
-  state.coins = (state.coins || 0) + meta.gold;
-  state.stats.goldEarned = (state.stats.goldEarned || 0) + meta.gold;
-  if (typeof addDuelistXp === 'function') addDuelistXp(meta.xp);
+  const goldGain = typeof applyGoldLevelBonus === 'function' ? applyGoldLevelBonus(meta.gold) : meta.gold;
+  state.coins = (state.coins || 0) + goldGain;
+  state.stats.goldEarned = (state.stats.goldEarned || 0) + goldGain;
+  const xpGain = typeof addDuelistXp === 'function' ? addDuelistXp(meta.xp) : meta.xp;
   if (!Array.isArray(state.pinnedTrophies)) state.pinnedTrophies = [];
   if (state.pinnedTrophies.length < 3 && !state.pinnedTrophies.includes(trophyId)) {
     state.pinnedTrophies.push(trophyId);
@@ -2870,8 +2871,24 @@ function claimTrophyTier(trophyId) {
     renderProfileScreen();
   }
   if (typeof showFmDialog === 'function') {
-    showFmDialog(`🏆 TROFÉU ${meta.label.toUpperCase()}!`, `${item.name} desbloqueado!\n\n+${meta.xp} XP de Duelista • +${meta.gold} G`, { titleColor: '#fde047' });
+    showFmDialog(`🏆 TROFÉU ${meta.label.toUpperCase()}!`, `${item.name} desbloqueado!\n\n+${xpGain} XP de Duelista • +${goldGain} G`, { titleColor: '#fde047' });
   }
+}
+
+function showDuelistLevelBonusesModal() {
+  if (typeof showFmDialog !== 'function' || typeof getDuelistLevelBonuses !== 'function') return;
+  const cur = getDuelistLevelBonuses();
+  const next = getDuelistLevelBonuses(Math.min(50, cur.level + 1));
+  const atCap = cur.level >= 50;
+  const fmtRare = v => v.toFixed(2).replace('.', ',');
+  const nextBlock = atCap
+    ? '\n\n★ Teto máximo de bônus (Nv. 50) alcançado!'
+    : `\n\nPróximo Nível (Nv. ${next.level}):\n• Drop Raro/Especial: +${fmtRare(next.rareBonusPct)}%\n• Moedas & Pó: +${next.goldDustPct}%\n• Bônus de XP: +${next.xpPct}%`;
+  showFmDialog(
+    `✦ BÔNUS DO NÍVEL ${cur.level}`,
+    `Bônus ativos agora:\n• Chance Extra Raras/Especiais: +${fmtRare(cur.rareBonusPct)}%\n• Moedas & Pó de Fusão: +${cur.goldDustPct}%\n• Bônus de XP: +${cur.xpPct}%${nextBlock}`,
+    { titleColor: '#f3c85c' }
+  );
 }
 
 function togglePinTrophy(trophyId) {
@@ -3030,8 +3047,9 @@ function renderProfileScreen() {
             <div class="md-prof-name">${escapeHtml(state.username || 'Duelista')}</div>
             <div class="md-pvp-pill">◆ ${escapeHtml(tierName)}</div>
           </div>
-          <div style="font-size:10.5px; color:var(--md-muted); margin-top:2px;">
-            ${state.loggedIn ? 'Conta sincronizada na nuvem' : 'Modo Local (Visitante)'}
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:3px;">
+            <span style="font-size:10.5px; color:var(--md-muted);">${state.loggedIn ? 'Sincronização automática ativa' : 'Modo Local'}</span>
+            <button type="button" class="md-btn-mini" id="btn-prof-lvl-bonuses" style="padding:1px 7px; font-size:9.5px;">✦ Bônus Nv. ${lvl.level}</button>
           </div>
           <div class="md-xp-wrap">
             <div class="md-xp-labels">

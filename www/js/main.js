@@ -768,6 +768,10 @@ if (profileViewEl) {
       openPalaceRoom('trophies', 'trophies:main');
       return;
     }
+    if (e.target.closest('#btn-prof-lvl-bonuses')) {
+      if (typeof showDuelistLevelBonusesModal === 'function') showDuelistLevelBonusesModal();
+      return;
+    }
     if (e.target.closest('#btn-prof-open-auth')) {
       if (typeof renderAuthModal === 'function') renderAuthModal();
       const authModal = document.getElementById('modal-auth');

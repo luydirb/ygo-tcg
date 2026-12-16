@@ -217,10 +217,39 @@ function getDuelistLevelInfo(totalXp) {
   return { level, currentXp: xp, nextXp: need, pct: Math.min(100, Math.round((xp / need) * 100)) };
 }
 
-function addDuelistXp(amount) {
-  const n = Math.max(0, Math.floor(Number(amount) || 0));
-  if (!n) return;
-  state.duelistXp = (Number(state.duelistXp) || 0) + n;
+function getDuelistLevelBonuses(levelOverride = null) {
+  const level = Math.max(1, Math.min(99, Math.floor(Number(levelOverride) || getDuelistLevelInfo(state.duelistXp).level)));
+  if (level <= 1) {
+    return { level: 1, rareBonusPct: 0, goldDustPct: 0, xpPct: 0 };
+  }
+  const n = level - 1;
+  const rareBonusPct = Math.min(5.0, Number((0.02 * Math.pow(n, 1.45)).toFixed(2)));
+  const goldDustPct = Math.min(100, n * 2);
+  const xpPct = level === 2 ? 2 : Math.min(50, Math.round(Math.pow(n, 0.85) * 2.0));
+  return { level, rareBonusPct, goldDustPct, xpPct };
+}
+
+function applyGoldLevelBonus(baseAmount) {
+  const base = Math.max(0, Math.floor(Number(baseAmount) || 0));
+  if (!base) return 0;
+  const { goldDustPct } = getDuelistLevelBonuses();
+  return Math.round(base * (1 + goldDustPct / 100));
+}
+
+function applyDustLevelBonus(baseAmount) {
+  const base = Math.max(0, Math.floor(Number(baseAmount) || 0));
+  if (!base) return 0;
+  const { goldDustPct } = getDuelistLevelBonuses();
+  return Math.round(base * (1 + goldDustPct / 100));
+}
+
+function addDuelistXp(amount, opts = {}) {
+  const base = Math.max(0, Math.floor(Number(amount) || 0));
+  if (!base) return 0;
+  const { xpPct } = getDuelistLevelBonuses();
+  const gained = opts.raw ? base : Math.round(base * (1 + xpPct / 100));
+  state.duelistXp = (Number(state.duelistXp) || 0) + gained;
+  return gained;
 }
 
 function recordDuelModeStat(modeKey, won) {

@@ -210,13 +210,15 @@ function finishPvpDuel(didWin, reasonText) {
     state.stats.pvpWon = (state.stats.pvpWon || 0) + 1;
     if (typeof recordDuelModeStat === 'function') recordDuelModeStat('pvp', true);
     if (typeof addDuelistXp === 'function') addDuelistXp(35);
-    state.coins += 250;
-    state.stats.goldEarned += 250;
-    state.fusionDust = (Number(state.fusionDust) || 0) + 50;
+    const pvpGold = typeof applyGoldLevelBonus === 'function' ? applyGoldLevelBonus(250) : 250;
+    const pvpDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(50) : 50;
+    state.coins += pvpGold;
+    state.stats.goldEarned += pvpGold;
+    state.fusionDust = (Number(state.fusionDust) || 0) + pvpDust;
     saveState();
     updateHUD();
     renderArenaHub();
-    showFmDialog('🏆 VITÓRIA NO PvP!', `${reasonText ? reasonText + '\n' : ''}Você derrotou ${pvp.oppName}!\n\nRecompensa: +250 G • ✨ +50 Pó de Fusão`, { titleColor: '#4ade80' });
+    showFmDialog('🏆 VITÓRIA NO PvP!', `${reasonText ? reasonText + '\n' : ''}Você derrotou ${pvp.oppName}!\n\nRecompensa: +${pvpGold} G • ✨ +${pvpDust} Pó de Fusão`, { titleColor: '#4ade80' });
   } else {
     state.stats.duelsLost = (state.stats.duelsLost || 0) + 1;
     if (typeof recordDuelModeStat === 'function') recordDuelModeStat('pvp', false);
