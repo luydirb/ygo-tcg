@@ -78,7 +78,7 @@ function canCommitMyTradeOffer() {
   const dustCost = getMyTradeDustCost();
   const curDust = Math.max(0, Number(state.fusionDust) || 0);
   if (curDust < dustCost) {
-    return { ok: false, reason: `Você precisa de ${dustCost} Pó de Fusão para receber estas cartas.` };
+    return { ok: false, reason: `Você precisa de ${dustCost} Fragmentos do Milênio para receber estas cartas.` };
   }
   const reqMap = {};
   trade.myOffer.forEach(item => {
@@ -199,7 +199,7 @@ function executeLocalTradeSwap() {
   trade.executed = false;
   renderTradePanel();
 
-  const dustNote = dustCost > 0 ? `\nCusto pago: ✨ ${dustCost} Pó de Fusão.` : '';
+  const dustNote = dustCost > 0 ? `\nCusto pago: ✨ ${dustCost} Fragmentos do Milênio.` : '';
   showFmDialog(
     '🤝 TROCA CONCLUÍDA!',
     `Você recebeu de ${trade.peerName}:\n• ${receivedNames.join('\n• ')}${dustNote}`,
@@ -353,7 +353,7 @@ function renderTradePanel() {
   const ruleEl = document.getElementById('trade-rule-banner');
   if (ruleEl) {
     if (check.valid) {
-      ruleEl.textContent = `✓ ${check.label} • Você paga: ✨ ${dustCost} Pó | Amigo paga: ✨ ${peerDustCost} Pó`;
+      ruleEl.textContent = `✓ ${check.label} • Você paga: ✨ ${dustCost} Frag. | Amigo paga: ✨ ${peerDustCost} Frag.`;
       ruleEl.style.color = hasDust ? '#4ade80' : '#f87171';
     } else {
       ruleEl.textContent = check.reason;
@@ -365,7 +365,7 @@ function renderTradePanel() {
   if (confirmBtn) {
     confirmBtn.disabled = !check.valid || !hasDust;
     if (!hasDust && check.valid) {
-      confirmBtn.textContent = `✨ FALTAM ${dustCost - (Number(state.fusionDust) || 0)} PÓ`;
+      confirmBtn.textContent = `✨ FALTAM ${dustCost - (Number(state.fusionDust) || 0)} FRAG.`;
       confirmBtn.className = 'fm-btn';
     } else if (trade.myReady) {
       confirmBtn.textContent = trade.peerReady ? 'CONCLUINDO...' : '✓ AGUARDANDO AMIGO...';

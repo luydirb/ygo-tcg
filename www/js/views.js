@@ -740,6 +740,9 @@ function openModernBuilding(key) {
   activeModernInterior = key;
   const backBtn = document.getElementById('btn-modern-interior-back');
   if (backBtn) backBtn.classList.add('show');
+  if (typeof maybeStartYugiTutorial === 'function') {
+    maybeStartYugiTutorial(key, 560);
+  }
 }
 
 function closeModernInterior() {
@@ -1404,9 +1407,9 @@ function renderFusionLab() {
   const execBtn = document.getElementById('btn-fusion-execute');
   execBtn.disabled = selectedTotal !== 5 || !hasEnoughDust;
   if (!hasEnoughDust) {
-    execBtn.textContent = `✨ FALTAM ${(dustCost - dustBalance).toLocaleString('pt-BR')} PÓ`;
+    execBtn.textContent = `✨ FALTAM ${(dustCost - dustBalance).toLocaleString('pt-BR')} FRAG.`;
   } else {
-    execBtn.textContent = `⚗️ FUNDIR (-${dustCost.toLocaleString('pt-BR')} PÓ)`;
+    execBtn.textContent = `⚗️ FUNDIR (-${dustCost.toLocaleString('pt-BR')} FRAG.)`;
   }
 
   const bannerEl = document.getElementById('fusion-result-banner');
@@ -2883,10 +2886,10 @@ function showDuelistLevelBonusesModal() {
   const fmtRare = v => v.toFixed(2).replace('.', ',');
   const nextBlock = atCap
     ? '\n\n★ Teto máximo de bônus (Nv. 50) alcançado!'
-    : `\n\nPróximo Nível (Nv. ${next.level}):\n• Drop Raro/Especial: +${fmtRare(next.rareBonusPct)}%\n• Moedas & Pó: +${next.goldDustPct}%\n• Bônus de XP: +${next.xpPct}%`;
+    : `\n\nPróximo Nível (Nv. ${next.level}):\n• Drop Raro/Especial: +${fmtRare(next.rareBonusPct)}%\n• Moedas & Fragmentos: +${next.goldDustPct}%\n• Bônus de XP: +${next.xpPct}%`;
   showFmDialog(
     `✦ BÔNUS DO NÍVEL ${cur.level}`,
-    `Bônus ativos agora:\n• Chance Extra Raras/Especiais: +${fmtRare(cur.rareBonusPct)}%\n• Moedas & Pó de Fusão: +${cur.goldDustPct}%\n• Bônus de XP: +${cur.xpPct}%${nextBlock}`,
+    `Bônus ativos agora:\n• Chance Extra Raras/Especiais: +${fmtRare(cur.rareBonusPct)}%\n• Moedas & Fragmentos do Milênio: +${cur.goldDustPct}%\n• Bônus de XP: +${cur.xpPct}%${nextBlock}`,
     { titleColor: '#f3c85c' }
   );
 }
@@ -3118,10 +3121,13 @@ function renderProfileScreen() {
     </div>
 
     <div class="md-panel">
-      <div class="md-sec-title"><span>Conta do Duelista</span></div>
+      <div class="md-sec-title"><span>Conta &amp; Ajuda</span></div>
       <div style="display:flex; gap:8px;">
-        <button type="button" class="fm-btn-gold" id="btn-prof-open-auth" style="flex:1; padding:8px; font-size:11px;">
-          ${state.loggedIn ? 'GERENCIAR CONTA &amp; AVATAR' : 'FAZER LOGIN / CRIAR CONTA'}
+        <button type="button" class="fm-btn-gold" id="btn-prof-open-auth" style="flex:1; padding:8px; font-size:10.5px;">
+          ${state.loggedIn ? 'CONTA &amp; AVATAR' : 'ENTRAR / CADASTRAR'}
+        </button>
+        <button type="button" class="fm-btn" id="btn-prof-replay-tutorial" style="padding:8px 11px; font-size:10.5px;">
+          🎓 REVER TUTORIAL
         </button>
       </div>
     </div>

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=130" />
+  <link rel="stylesheet" href="css/base.css?v=132" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=113" />
@@ -575,26 +575,26 @@
           </div>
         </div>
 
-        <!-- Shop Fusion Lab Subview (5 cartas raridade X + Pó de Fusão -> 1 carta raridade X+1) -->
+        <!-- Shop Fusion Lab Subview (5 cartas raridade X + Fragmentos do Milênio -> 1 carta raridade X+1) -->
         <div id="shop-fusion-panel" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; gap:6px;">
           <div class="fm-window-lapis" style="padding:7px 9px; flex-shrink:0; display:flex; flex-direction:column; gap:6px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
               <div class="font-cinzel" style="font-size:11px; font-weight:900; color:var(--gold-bright);">⚗️ LABORATÓRIO DE FUSÃO</div>
               <div style="display:flex; align-items:center; gap:5px;">
-                <div class="hud-pill tabular" title="Saldo de Pó de Fusão" style="padding:2px 8px; font-size:10.5px; gap:4px; color:#e879f9; border-color:rgba(232,121,249,0.55);">
+                <div class="hud-pill tabular" title="Saldo de Fragmentos do Milênio" style="padding:2px 8px; font-size:10.5px; gap:4px; color:#e879f9; border-color:rgba(232,121,249,0.55);">
                   <span>✨</span>
                   <span id="fusion-dust-balance" style="color:#f5d0fe; font-weight:900;">200</span>
-                  <span style="font-size:9px; color:#cbd5e1;">PÓ</span>
+                  <span style="font-size:9px; color:#cbd5e1;">FRAG.</span>
                 </div>
-                <button type="button" id="btn-fusion-help" class="screen-help-btn" title="Como funciona a Fusão e o Pó">?</button>
+                <button type="button" id="btn-fusion-help" class="screen-help-btn" title="Como funciona a Fusão e os Fragmentos">?</button>
               </div>
             </div>
             <div style="display:flex; gap:5px; align-items:center;">
               <select id="fusion-rarity-select" style="flex:1; background:#140e08; color:var(--text-parchment); border:1px solid var(--gold-mid); padding:5px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;">
-                <option value="Comum">5x Comum ➔ Rara (50 Pó)</option>
-                <option value="Rara">5x Rara ➔ Super Rara (150 Pó)</option>
-                <option value="Super Rara">5x Super ➔ Ultra Rara (400 Pó)</option>
-                <option value="Ultra Rara">5x Ultra ➔ Secreta (1.000 Pó)</option>
+                <option value="Comum">5x Comum ➔ Rara (50 Frag.)</option>
+                <option value="Rara">5x Rara ➔ Super Rara (150 Frag.)</option>
+                <option value="Super Rara">5x Super ➔ Ultra Rara (400 Frag.)</option>
+                <option value="Ultra Rara">5x Ultra ➔ Secreta (1.000 Frag.)</option>
               </select>
               <button type="button" id="btn-fusion-auto" class="fm-btn" style="padding:5px 8px; font-size:9.5px;">AUTO (5)</button>
               <button type="button" id="btn-fusion-clear" class="fm-btn" style="padding:5px 8px; font-size:9.5px;">LIMPAR</button>
@@ -611,7 +611,7 @@
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
               <span id="fusion-counter-label" class="tabular" style="font-size:11px; font-weight:800; color:var(--gold-bright);">Selecionadas: 0 / 5</span>
               <button type="button" id="btn-fusion-execute" class="fm-btn-gold" style="padding:6px 12px; font-size:10.5px;" disabled>
-                ⚗️ FUNDIR (-50 PÓ)
+                ⚗️ FUNDIR (-50 FRAG.)
               </button>
             </div>
           </div>
@@ -630,7 +630,7 @@
           <div class="fm-window-lapis" style="padding:10px 11px; flex-shrink:0; display:flex; flex-direction:column; gap:8px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
               <div class="font-cinzel" style="font-size:12.5px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">🤝 TROCA DE CARTAS</div>
-              <button type="button" id="btn-trade-costs-help" class="screen-help-btn" title="Custos em Pó de Fusão">?</button>
+              <button type="button" id="btn-trade-costs-help" class="screen-help-btn" title="Custos em Fragmentos do Milênio">?</button>
             </div>
             <div id="trade-status-text" style="display:none; font-size:10.5px; color:var(--text-muted);"></div>
 
@@ -663,7 +663,7 @@
                 Trocando com: <strong id="trade-peer-name" style="color:#4ade80;">Amigo</strong>
               </div>
               <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-                <span class="hud-pill tabular" style="padding:2px 6px; font-size:10px; color:#f5d0fe; border-color:rgba(232,121,249,0.5);">✨ <span id="trade-dust-balance">0</span> PÓ</span>
+                <span class="hud-pill tabular" style="padding:2px 6px; font-size:10px; color:#f5d0fe; border-color:rgba(232,121,249,0.5);">✨ <span id="trade-dust-balance">0</span> FRAG.</span>
                 <button type="button" id="btn-trade-leave" class="fm-btn-crimson" style="padding:4px 7px; font-size:9px;">SAIR</button>
               </div>
             </div>
@@ -690,13 +690,13 @@
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
               <span style="font-size:10px; font-weight:800; color:var(--text-muted); white-space:nowrap;">SUAS CARTAS:</span>
               <select id="trade-tier-select" style="flex:1; background:#140e08; color:var(--text-parchment); border:1px solid var(--gold-mid); padding:5px; font-family:'Rajdhani',sans-serif; font-size:11.5px; font-weight:700;">
-                <option value="Comum">Comum (50 Pó)</option>
-                <option value="Rara">Rara (75 Pó)</option>
-                <option value="Super Rara">Super Rara (100 Pó)</option>
-                <option value="Ultra Rara">Ultra Rara (150 Pó)</option>
-                <option value="Secreta Rara">Secreta Rara (200 Pó)</option>
-                <option value="Holo">✧ Holo (250 Pó)</option>
-                <option value="Foil">✦ Foil (300 Pó)</option>
+                <option value="Comum">Comum (50 Frag.)</option>
+                <option value="Rara">Rara (75 Frag.)</option>
+                <option value="Super Rara">Super Rara (100 Frag.)</option>
+                <option value="Ultra Rara">Ultra Rara (150 Frag.)</option>
+                <option value="Secreta Rara">Secreta Rara (200 Frag.)</option>
+                <option value="Holo">✧ Holo (250 Frag.)</option>
+                <option value="Foil">✦ Foil (300 Frag.)</option>
               </select>
             </div>
 
@@ -760,7 +760,7 @@
             </div>
             <div class="md-rank-emblem">◆</div>
             <div id="ranked-tier-name" class="font-cinzel" style="font-size:20px; font-weight:900; color:#f3c85c; letter-spacing:1.6px;">MADEIRA</div>
-            <div style="font-size:10.5px; color:#8ea8d4;">+250 G · ✨ +50 Pó de Fusão por vitória</div>
+            <div style="font-size:10.5px; color:#8ea8d4;">+250 G · ✨ +50 Fragmentos do Milênio por vitória</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
               <div class="fm-window" style="padding:7px 6px;">
                 <div style="font-size:9.5px; color:#8ea8d4; font-weight:700;">PROMOÇÃO (<span id="ranked-win-streak" class="tabular" style="color:#4ade80;">0 / 5</span>)</div>
@@ -917,6 +917,7 @@
                   <button type="button" id="btn-duel-sfx" class="duel-mini-toggle active" title="Som">🔊</button>
                   <button type="button" id="btn-duel-speed" class="duel-mini-toggle" title="Velocidade 1x / 2x">1x</button>
                 </div>
+                <button type="button" id="btn-duel-tutorial" class="fm-btn" style="padding:6px 10px; font-size:9.5px; width:100%;">🎓 TUTORIAL</button>
                 <button type="button" id="btn-duel-surrender" class="fm-btn-crimson" style="padding:6px 10px; font-size:9.5px; width:100%;">🏳️ SAIR / RENDER</button>
               </div>
 
@@ -1390,22 +1391,22 @@
     </div>
   </div>
 
-  <!-- MODAL ? CUSTOS DE PÓ NA TROCA -->
+  <!-- MODAL ? CUSTOS EM FRAGMENTOS DO MILÊNIO NA TROCA -->
   <div id="modal-trade-costs" class="fm-modal-backdrop">
     <div class="fm-window-lapis" style="width:min(92vw, 360px); padding:13px; display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; align-items:center; justify-content:space-between;">
-        <span class="font-cinzel" style="font-size:12.5px; font-weight:900; color:#f3c85c; letter-spacing:1px;">CUSTO EM PÓ DE FUSÃO</span>
+        <span class="font-cinzel" style="font-size:12px; font-weight:900; color:#f3c85c; letter-spacing:1px;">FRAGMENTOS DO MILÊNIO</span>
         <button type="button" class="fm-btn close-modal-btn" style="width:24px; height:24px; padding:0; font-size:11px;">✕</button>
       </div>
-      <div style="font-size:11px; color:#8ea8d4;">Cada duelista paga Pó pelas cartas que receber (1 a 5 cartas):</div>
+      <div style="font-size:11px; color:#8ea8d4;">Cada duelista paga Fragmentos pelas cartas que receber (1 a 5 cartas):</div>
       <div class="md-cost-grid">
-        <div class="md-cost-chip">Comum<b>50 Pó</b></div>
-        <div class="md-cost-chip">Rara<b>75 Pó</b></div>
-        <div class="md-cost-chip">Super<b>100 Pó</b></div>
-        <div class="md-cost-chip">Ultra<b>150 Pó</b></div>
-        <div class="md-cost-chip">Secreta<b>200 Pó</b></div>
-        <div class="md-cost-chip" style="border-color:rgba(240,171,252,0.45);">✧ Holo<b>250 Pó</b></div>
-        <div class="md-cost-chip" style="border-color:rgba(125,211,252,0.45);">✦ Foil<b>300 Pó</b></div>
+        <div class="md-cost-chip">Comum<b>50 Frag.</b></div>
+        <div class="md-cost-chip">Rara<b>75 Frag.</b></div>
+        <div class="md-cost-chip">Super<b>100 Frag.</b></div>
+        <div class="md-cost-chip">Ultra<b>150 Frag.</b></div>
+        <div class="md-cost-chip">Secreta<b>200 Frag.</b></div>
+        <div class="md-cost-chip" style="border-color:rgba(240,171,252,0.45);">✧ Holo<b>250 Frag.</b></div>
+        <div class="md-cost-chip" style="border-color:rgba(125,211,252,0.45);">✦ Foil<b>300 Frag.</b></div>
         <div class="md-cost-chip" style="grid-column:span 2; border-color:rgba(251,191,36,0.4); color:#fde68a;">★ Gold 24K <b style="color:#fbbf24;">Bloqueada</b></div>
       </div>
     </div>
@@ -1547,21 +1548,49 @@
     </div>
   </div>
 
+  <!-- ==================== YUGI MUTO INTERACTIVE TUTORIAL OVERLAY ==================== -->
+  <div id="yugi-tutorial-overlay" aria-modal="true" role="dialog">
+    <div id="yugi-tut-spotlight" class="yugi-tut-spotlight"></div>
+    <div id="yugi-tut-anchor" class="yugi-tut-anchor">
+      <div class="yugi-tut-wrap">
+        <img src="assets/icons/yugi_muto_guide.png" alt="Yugi Muto" id="yugi-tut-img" class="yugi-tut-img" draggable="false" />
+        <div id="yugi-tut-dialog" class="yugi-tut-dialog">
+          <div class="yugi-tut-top">
+            <div class="yugi-tut-speaker">
+              <span class="yugi-tut-name">YUGI MUTO</span>
+              <span id="yugi-tut-tag" class="yugi-tut-tag">GUIA</span>
+            </div>
+            <button type="button" id="yugi-tut-skip" class="yugi-tut-skip">Pular ✕</button>
+          </div>
+          <div id="yugi-tut-text" class="yugi-tut-text"></div>
+          <div class="yugi-tut-footer">
+            <div id="yugi-tut-dots" class="yugi-tut-dots"></div>
+            <div class="yugi-tut-actions">
+              <button type="button" id="yugi-tut-prev" class="yugi-tut-btn" title="Anterior">‹</button>
+              <button type="button" id="yugi-tut-next" class="yugi-tut-btn primary">PRÓXIMO ›</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/data.js?v=128"></script>
-  <script src="js/state.js?v=129"></script>
+  <script src="js/state.js?v=131"></script>
   <script src="js/telemetry.js?v=111"></script>
   <script src="js/supabase-client.js?v=125"></script>
   <script src="js/api.js?v=111"></script>
   <script src="js/cards-ui.js?v=111"></script>
   <script src="js/pack-opening.js?v=129"></script>
-  <script src="js/views.js?v=129"></script>
+  <script src="js/views.js?v=131"></script>
   <script src="js/duel-vfx.js?v=111"></script>
   <script src="js/card-effects.js?v=111"></script>
   <script src="js/monster-effects.js?v=111"></script>
-  <script src="js/duel.js?v=129"></script>
-  <script src="js/pvp.js?v=129"></script>
-  <script src="js/trade.js?v=111"></script>
-  <script src="js/main.js?v=130"></script>
+  <script src="js/duel.js?v=131"></script>
+  <script src="js/pvp.js?v=131"></script>
+  <script src="js/trade.js?v=131"></script>
+  <script src="js/tutorial.js?v=131"></script>
+  <script src="js/main.js?v=131"></script>
 </body>
 </html>

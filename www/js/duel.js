@@ -2761,7 +2761,7 @@ function checkDuelEnd() {
       const baseRankedDust = 40 + (Number(state.rankedTierIdx) || 0) * 15;
       const rankedDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(baseRankedDust) : baseRankedDust;
       state.fusionDust = (Number(state.fusionDust) || 0) + rankedDust;
-      extraLine += `✨ +${rankedDust} Pó de Fusão!\n`;
+      extraLine += `✨ +${rankedDust} Fragmentos do Milênio!\n`;
       state.rankedWinStreak++;
       state.rankedLossStreak = 0;
       if (state.rankedWinStreak >= 5) {
@@ -2892,6 +2892,9 @@ function startDuelTurnTimer() {
   stopDuelTurnTimer();
   _duelTurnSeconds = DUEL_TURN_LIMIT_SEC;
   updateDuelTurnTimerUI();
+  if (typeof maybeStartYugiTutorial === 'function') {
+    maybeStartYugiTutorial('duel', 520);
+  }
   _duelTurnInterval = setInterval(() => {
     if (!duel) {
       stopDuelTurnTimer();
@@ -2901,8 +2904,8 @@ function startDuelTurnTimer() {
       updateDuelTurnTimerUI();
       return;
     }
-    // Pause timer during battle/spell animations or interactive picker modal
-    if (duel.busy || duel.pickerOpen) return;
+    // Pause timer during battle/spell animations, interactive picker modal, or Yugi tutorial
+    if (duel.busy || duel.pickerOpen || (typeof isYugiTutorialOpen === 'function' && isYugiTutorialOpen())) return;
 
     _duelTurnSeconds--;
     updateDuelTurnTimerUI();

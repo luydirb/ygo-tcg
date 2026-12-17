@@ -2494,12 +2494,13 @@ body.in-museum-md .screen-help-btn {
   position: absolute;
   inset: 0;
   z-index: 950;
-  background: #ffffff url('../assets/bg/title-art-bg.jpg?v=1') top center / cover no-repeat;
+  background: #373B3E url('../assets/bg/title-art-dark.jpg?v=1') center 12% / contain no-repeat;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding: 20px 18px 26px;
+  gap: 14px;
+  padding: 20px 18px 30px;
   cursor: pointer;
   user-select: none;
   transition: opacity 0.35s ease, transform 0.35s ease;
@@ -2513,31 +2514,28 @@ body.in-museum-md .screen-help-btn {
   display: none !important;
 }
 .title-splash-cta {
-  position: absolute;
-  top: 51.5%;
-  left: 0;
-  right: 0;
-  transform: translateY(-50%);
+  order: 2;
   text-align: center;
   padding: 6px 0;
   font-family: 'Cinzel', Georgia, serif;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 900;
-  letter-spacing: 3px;
-  color: #161d2e;
+  letter-spacing: 3.2px;
+  color: #fde68a;
   text-transform: uppercase;
-  text-shadow: 0 1px 0 rgba(255,255,255,0.85), 0 0 12px rgba(212,163,56,0.35);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.65), 0 0 14px rgba(250,204,21,0.45);
   animation: titleTapPulse 2.2s ease-in-out infinite;
 }
 @keyframes titleTapPulse {
-  0%, 100% { opacity: 0.72; transform: translateY(-50%) scale(0.99); }
-  50%      { opacity: 1; transform: translateY(-50%) scale(1.03); }
+  0%, 100% { opacity: 0.68; transform: scale(0.99); }
+  50%      { opacity: 1; transform: scale(1.03); }
 }
 .title-splash-logo {
-  width: min(86%, 340px);
+  order: 1;
+  width: min(82%, 320px);
   display: flex;
   justify-content: center;
-  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.22));
+  filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55));
   animation: titleLogoFloat 4.2s ease-in-out infinite;
 }
 @keyframes titleLogoFloat {
@@ -2548,4 +2546,185 @@ body.in-museum-md .screen-help-btn {
   width: 100%;
   height: auto;
   display: block;
+}
+
+
+/* ==================== YUGI MUTO INTERACTIVE TUTORIAL OVERLAY ==================== */
+#yugi-tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  display: none;
+  pointer-events: auto;
+  user-select: none;
+}
+#yugi-tutorial-overlay.open {
+  display: block;
+}
+.yugi-tut-spotlight {
+  position: absolute;
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(3, 7, 18, 0.72), 0 0 0 2.5px #facc15, 0 0 22px rgba(250, 204, 21, 0.65);
+  transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  animation: yugiTutPulse 1.8s ease-in-out infinite;
+}
+@keyframes yugiTutPulse {
+  0%, 100% { box-shadow: 0 0 0 9999px rgba(3, 7, 18, 0.72), 0 0 0 2.5px #facc15, 0 0 16px rgba(250, 204, 21, 0.55); }
+  50% { box-shadow: 0 0 0 9999px rgba(3, 7, 18, 0.72), 0 0 0 3.5px #fef08a, 0 0 28px rgba(250, 204, 21, 0.9); }
+}
+.yugi-tut-anchor {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 20px), 440px);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 965;
+  transition: top 0.32s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.yugi-tut-anchor.top-pos {
+  bottom: auto;
+  top: max(58px, env(safe-area-inset-top));
+}
+.yugi-tut-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+.yugi-tut-img {
+  position: absolute;
+  left: -4px;
+  bottom: 0;
+  width: 112px;
+  height: auto;
+  max-height: 158px;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+  z-index: 967;
+  pointer-events: none;
+  transition: transform 0.25s ease;
+}
+.yugi-tut-img.bounce {
+  transform: translateY(-4px) scale(1.02);
+}
+.yugi-tut-dialog {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(14, 26, 58, 0.97) 0%, rgba(7, 13, 30, 0.98) 100%);
+  border: 1.5px solid #facc15;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  padding: 10px 12px 10px 106px;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+  z-index: 966;
+}
+.yugi-tut-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.25);
+  padding-bottom: 5px;
+}
+.yugi-tut-speaker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.yugi-tut-name {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 900;
+  color: #facc15;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+}
+.yugi-tut-tag {
+  font-size: 9px;
+  font-weight: 800;
+  background: rgba(37, 99, 235, 0.35);
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  color: #bfdbfe;
+  padding: 1px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yugi-tut-skip {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-family: 'Exo 2', sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+.yugi-tut-skip:hover { color: #f8fafc; }
+.yugi-tut-text {
+  font-family: 'Exo 2', sans-serif;
+  font-size: 12.2px;
+  line-height: 1.42;
+  color: #f1f5f9;
+  min-height: 54px;
+}
+.yugi-tut-text b {
+  color: #fde047;
+  font-weight: 800;
+}
+.yugi-tut-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.yugi-tut-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.yugi-tut-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.35);
+  transition: all 0.2s;
+}
+.yugi-tut-dot.active {
+  width: 16px;
+  background: #facc15;
+}
+.yugi-tut-actions {
+  display: flex;
+  gap: 6px;
+}
+.yugi-tut-btn {
+  font-family: 'Exo 2', sans-serif;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  padding: 6px 11px;
+  cursor: pointer;
+  border: 1px solid #3b82f6;
+  background: linear-gradient(180deg, #1d3566, #102044);
+  color: #e2e8f0;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+.yugi-tut-btn.primary {
+  background: linear-gradient(180deg, #facc15, #ca8a04);
+  border-color: #fef08a;
+  color: #09101f;
+}
+.yugi-tut-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }

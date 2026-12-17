@@ -218,7 +218,7 @@ function finishPvpDuel(didWin, reasonText) {
     saveState();
     updateHUD();
     renderArenaHub();
-    showFmDialog('🏆 VITÓRIA NO PvP!', `${reasonText ? reasonText + '\n' : ''}Você derrotou ${pvp.oppName}!\n\nRecompensa: +${pvpGold} G • ✨ +${pvpDust} Pó de Fusão`, { titleColor: '#4ade80' });
+    showFmDialog('🏆 VITÓRIA NO PvP!', `${reasonText ? reasonText + '\n' : ''}Você derrotou ${pvp.oppName}!\n\nRecompensa: +${pvpGold} G • ✨ +${pvpDust} Fragmentos do Milênio`, { titleColor: '#4ade80' });
   } else {
     state.stats.duelsLost = (state.stats.duelsLost || 0) + 1;
     if (typeof recordDuelModeStat === 'function') recordDuelModeStat('pvp', false);

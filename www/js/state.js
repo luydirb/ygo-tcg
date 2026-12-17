@@ -60,6 +60,7 @@ function createDefaultState() {
     duelistXp: 0,
     favoriteCards: [],
     pinnedTrophies: [],
+    tutorialSeen: {},
     decks: [
       { name: 'Deck 1', cards: [] },
       { name: 'Deck 2', cards: [] },
@@ -174,6 +175,7 @@ function normalizeStateObject(parsed) {
     duelistXp: Number.isFinite(Number(parsed.duelistXp)) ? Math.max(0, Math.floor(Number(parsed.duelistXp))) : 0,
     favoriteCards: Array.isArray(parsed.favoriteCards) ? parsed.favoriteCards.map(Number).filter(Boolean).slice(0, 3) : [],
     pinnedTrophies: Array.isArray(parsed.pinnedTrophies) ? parsed.pinnedTrophies.map(String).filter(Boolean).slice(0, 3) : [],
+    tutorialSeen: (parsed.tutorialSeen && typeof parsed.tutorialSeen === 'object') ? parsed.tutorialSeen : {},
     decks: normalizedDeckSlots,
     activeDeckSlot: activeSlot,
     customDeck: normalizedDeckSlots[activeSlot].cards,

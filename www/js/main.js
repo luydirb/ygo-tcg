@@ -11,7 +11,7 @@ const SCREEN_HELP_CONTENT = {
   },
   shop: {
     title: '🪙 AJUDA — LOJA DO MERCADOR',
-    body: '• COMPRAR: adquira cartas Comuns específicas por 60 G para fechar decks ou baralhos temáticos.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Ouro.\n• FUSÃO: combine 5 cartas da mesma raridade + Pó de Fusão (ganho na Ranqueada e no Quiz) para forjar 1 carta da raridade seguinte!'
+    body: '• COMPRAR: adquira cartas Comuns específicas por 60 G para fechar decks ou baralhos temáticos.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Ouro.\n• FUSÃO: combine 5 cartas da mesma raridade + Fragmentos do Milênio (ganhos na Ranqueada e no Quiz) para forjar 1 carta da raridade seguinte!'
   },
   arena: {
     title: '⚔️ AJUDA — ARENA DE DUELOS',
@@ -397,13 +397,13 @@ document.addEventListener('click', (e) => {
       state.stats.goldEarned += comboGain;
       state.stats.quizCorrect++;
       if (typeof recordMissionProgress === 'function') recordMissionProgress('quizCorrect', 1);
-      let msg = `✓ CORRETO! +${comboGain} G • +${dustGain} Pó (Combo x${state.quizStreak})`;
+      let msg = `✓ CORRETO! +${comboGain} G • +${dustGain} Frag. (Combo x${state.quizStreak})`;
       if (state.quizStreak >= 10) {
         state.quizStreak = 0;
         if (typeof addFreePacksForSet === 'function') addFreePacksForSet(activeTempleSet, 1);
         else state.freePacksLeft++;
         dustGain += 100;
-        msg = `★ COMBO 10! +${comboGain} G • +${dustGain} Pó + 1 PACOTE GRÁTIS!`;
+        msg = `★ COMBO 10! +${comboGain} G • +${dustGain} Frag. + 1 PACOTE GRÁTIS!`;
       }
       state.fusionDust = (Number(state.fusionDust) || 0) + dustGain;
       saveState();
@@ -776,6 +776,15 @@ if (profileViewEl) {
       if (typeof renderAuthModal === 'function') renderAuthModal();
       const authModal = document.getElementById('modal-auth');
       if (authModal) authModal.classList.add('open');
+      return;
+    }
+    if (e.target.closest('#btn-prof-replay-tutorial')) {
+      if (typeof resetYugiTutorialProgress === 'function') resetYugiTutorialProgress();
+      if (typeof closeModernInterior === 'function') closeModernInterior();
+      if (typeof switchTab === 'function') switchTab('hub');
+      setTimeout(() => {
+        if (typeof startYugiTutorial === 'function') startYugiTutorial('map', true);
+      }, 360);
       return;
     }
   });
@@ -1429,7 +1438,7 @@ if (btnPvpHelp) {
     if (typeof showFmDialog === 'function') {
       showFmDialog(
         '⚔️ DUELO PRIVADO 1v1',
-        '• 8.000 LP · Regras oficiais com seu Deck ativo\n• Sem custo de Energia ⚡\n• Vitória rende +250 G e ✨ +50 Pó de Fusão!',
+        '• 8.000 LP · Regras oficiais com seu Deck ativo\n• Sem custo de Energia ⚡\n• Vitória rende +250 G e ✨ +50 Fragmentos do Milênio!',
         { titleColor: '#f3c85c' }
       );
     }
@@ -1450,7 +1459,7 @@ if (btnFusionHelp) {
     if (typeof showFmDialog === 'function') {
       showFmDialog(
         '⚗️ LABORATÓRIO DE FUSÃO',
-        'Combine 5 cartas da mesma raridade + Pó de Fusão para criar 1 carta de raridade superior.\n\n✨ Como ganhar Pó de Fusão:\n• Vencendo duelos na Arena PvP / Ranqueada\n• Acertando perguntas no Quiz do Faraó (Café)',
+        'Combine 5 cartas da mesma raridade + Fragmentos do Milênio para criar 1 carta de raridade superior.\n\n✨ Como ganhar Fragmentos do Milênio:\n• Vencendo duelos na Arena PvP / Ranqueada\n• Acertando perguntas no Quiz do Faraó (Café)',
         { titleColor: '#f3c85c' }
       );
     }
@@ -1471,6 +1480,8 @@ if (titleSplashEl) {
         if (typeof renderAuthModal === 'function') renderAuthModal();
         const authModal = document.getElementById('modal-auth');
         if (authModal) authModal.classList.add('open');
+      } else if (typeof maybeStartYugiTutorial === 'function') {
+        maybeStartYugiTutorial('map', 420);
       }
     }, 260);
   });
@@ -1509,6 +1520,14 @@ if (titleSplashEl) {
     });
   }
 
+  const duelTutBtn = document.getElementById('btn-duel-tutorial');
+  if (duelTutBtn) {
+    duelTutBtn.addEventListener('click', () => {
+      if (duelMenuPop) duelMenuPop.classList.remove('open');
+      if (typeof startYugiTutorial === 'function') startYugiTutorial('duel', true);
+    });
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
   syncEnergy();
   renderAllViews();
@@ -1517,4 +1536,5 @@ if (titleSplashEl) {
   enableGyroscope(true);
   syncClassicSetsFromAPI();
   if (typeof initSupabaseAuth === 'function') initSupabaseAuth();
+  if (typeof initYugiTutorialUI === 'function') initYugiTutorialUI();
 });
