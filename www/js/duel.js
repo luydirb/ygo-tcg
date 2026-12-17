@@ -644,8 +644,8 @@ function startDuel(mode, targetObj = null) {
     }
   }
 
-  // Check Challenge deck requirements
-  if (mode === 'challenge' && challengeObj) {
+  // Check Challenge deck requirements (only if challenge actually defines a DP/attribute rule)
+  if (mode === 'challenge' && challengeObj && (challengeObj.maxDeckPower || challengeObj.requiredAttr || challengeObj.maxStars)) {
     if (!state.useCustomDeck) {
       showFmDialog(
         '🃏 DECK PERSONALIZADO NECESSÁRIO',
@@ -754,6 +754,9 @@ function startDuel(mode, targetObj = null) {
   if (oppPortraitEl) {
     if (mode === 'tutorial') {
       oppPortraitEl.src = 'assets/icons/yugi_muto_guide.png';
+      oppPortraitEl.style.display = 'block';
+    } else if (challengeObj && challengeObj.portrait) {
+      oppPortraitEl.src = challengeObj.portrait;
       oppPortraitEl.style.display = 'block';
     } else if (bossObj && bossObj.portrait) {
       oppPortraitEl.src = bossObj.portrait;

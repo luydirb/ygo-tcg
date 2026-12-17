@@ -1641,6 +1641,7 @@ if (titleSplashEl) {
   enableGyroscope(true);
   syncClassicSetsFromAPI();
   if (typeof initSupabaseAuth === 'function') initSupabaseAuth();
+  if (typeof syncServerDateFromSupabase === 'function') syncServerDateFromSupabase();
   if (typeof initYugiTutorialUI === 'function') initYugiTutorialUI();
   if (typeof initMenuExtensions === 'function') initMenuExtensions();
   if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('title');
@@ -1709,6 +1710,31 @@ function applyPromoRewardsLocally(rewards) {
     }
     summary.push(`📦 +${v} Booster de CADA coleção`);
   }
+  if (rewards.unlock_debug) {
+    state.debugUnlocked = true;
+    syncDebugMenuVisibility();
+    summary.push('🛠️ Modo Debug ativado');
+    setTimeout(() => {
+      document.querySelectorAll('.fm-modal-backdrop').forEach(m => m.classList.remove('open'));
+      const dm = document.getElementById('modal-debug');
+      if (dm) dm.classList.add('open');
+    }, 350);
+  }
+  if (rewards.all_cards && Array.isArray(cardPool)) {
+    if (!state.owned) state.owned = {};
+    cardPool.forEach(c => { state.owned[c.id] = Math.max(3, state.owned[c.id] || 0); });
+    summary.push('📚 Coleção completa (3x)');
+  }
+  if (Number.isFinite(Number(rewards.set_rank_idx))) {
+    const targetIdx = Math.max(0, Math.min((RANKED_TIERS.length || 8) - 1, Number(rewards.set_rank_idx)));
+    state.rankedTierIdx = Math.max(Number(state.rankedTierIdx) || 0, targetIdx);
+    const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
+    if (state.rankedTierIdx >= reqIdx && !state.championInvited) {
+      state.championInvited = true;
+      setTimeout(() => { if (typeof showChampionTournamentInviteModal === 'function') showChampionTournamentInviteModal(); }, 500);
+    }
+    summary.push(`👑 Ranque ${RANKED_TIERS[state.rankedTierIdx] || ''}`);
+  }
   saveState();
   if (typeof renderAllViews === 'function') renderAllViews();
   else if (typeof updateHUD === 'function') updateHUD();
@@ -1722,63 +1748,6 @@ function syncDebugMenuVisibility() {
   }
 }
 
-function tryHandleDebugPromoCode(code) {
-  // Códigos secretos multiuso que substituem a antiga janela Debug
-  if (code === 'RBG-DEBUG') {
-    state.debugUnlocked = true;
-    saveState();
-    syncDebugMenuVisibility();
-    document.querySelectorAll('.fm-modal-backdrop').forEach(m => m.classList.remove('open'));
-    const dm = document.getElementById('modal-debug');
-    if (dm) dm.classList.add('open');
-    return { ok: true, msg: '🛠️ Modo Debug ativado!' };
-  }
-  if (code === 'RBG-CHAMPION') {
-    const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
-    state.rankedTierIdx = Math.max(Number(state.rankedTierIdx) || 0, reqIdx);
-    state.championInvited = true;
-    saveState();
-    if (typeof renderAllViews === 'function') renderAllViews();
-    if (typeof showChampionTournamentInviteModal === 'function') showChampionTournamentInviteModal();
-    return { ok: true, msg: '👑 Ranque CAMPEÃO ativado + Convite do Kaiba!' };
-  }
-  if (code === 'RBG-GOLD10K') {
-    const s = applyPromoRewardsLocally({ coins: 10000 });
-    return { ok: true, msg: `✓ ${s}` };
-  }
-  if (code === 'RBG-GOLD100K') {
-    const s = applyPromoRewardsLocally({ coins: 100000 });
-    return { ok: true, msg: `✓ ${s}` };
-  }
-  if (code === 'RBG-FRAG1K') {
-    const s = applyPromoRewardsLocally({ dust: 1000 });
-    return { ok: true, msg: `✓ ${s}` };
-  }
-  if (code === 'RBG-PACKS') {
-    const s = applyPromoRewardsLocally({ allSetsPacks: 3 });
-    return { ok: true, msg: `✓ ${s}` };
-  }
-  if (code === 'RBG-ENERGY') {
-    state.energy = 10;
-    saveState();
-    if (typeof updateEnergyDisplays === 'function') updateEnergyDisplays();
-    return { ok: true, msg: '⚡ Energia restaurada para 10/10!' };
-  }
-  if (code === 'RBG-ALLCARDS') {
-    if (Array.isArray(cardPool)) {
-      if (!state.owned) state.owned = {};
-      cardPool.forEach(c => {
-        const id = c.id;
-        state.owned[id] = Math.max(3, state.owned[id] || 0);
-      });
-      saveState();
-      if (typeof renderAllViews === 'function') renderAllViews();
-    }
-    return { ok: true, msg: '📚 Todas as coleções completadas (3x cada carta)!' };
-  }
-  return null;
-}
-
 function initMenuExtensions() {
   syncDebugMenuVisibility();
   const disableDbgBtn = document.getElementById('btn-debug-disable');
@@ -1790,7 +1759,7 @@ function initMenuExtensions() {
       const dm = document.getElementById('modal-debug');
       if (dm) dm.classList.remove('open');
       if (typeof showFmDialog === 'function') {
-        showFmDialog('🔒 DEBUG DESATIVADO', 'O Modo Debug foi desativado e removido do menu. Você pode reativá-lo a qualquer momento usando o código RBG-DEBUG.', { titleColor: '#93c5fd' });
+        showFmDialog('🔒 DEBUG DESATIVADO', 'O Modo Debug foi desativado e removido do menu. Você pode reativá-lo a qualquer momento usando o seu código promocional de administrador.', { titleColor: '#93c5fd' });
       }
     });
   }
@@ -1905,12 +1874,6 @@ function initMenuExtensions() {
       const code = String(promoInp.value || '').trim().toUpperCase();
       if (!code) {
         showFb('Digite um código antes de resgatar.', false);
-        return;
-      }
-      const dbg = tryHandleDebugPromoCode(code);
-      if (dbg) {
-        showFb(dbg.msg, true);
-        promoInp.value = '';
         return;
       }
       promoBtn.disabled = true;

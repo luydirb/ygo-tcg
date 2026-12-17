@@ -2375,32 +2375,27 @@ function renderArenaChallenges() {
 
   const challengesHtml = ARENA_CHALLENGES.map(ch => {
     const cleared = Boolean(state.challengeFirstClear && state.challengeFirstClear[ch.id]);
-    const check = state.useCustomDeck
-      ? evaluateDeckForChallenge(ch, state.customDeck)
-      : { ok: false, reasons: ['Ative um Deck Custom (15–30 cartas) em 🃏 Decks'] };
     const rewardLabel = cleared
-      ? 'Revanche: +220 G'
-      : `1ª Vitória: +${ch.rewardGold} G + 🎁 ${ch.rewardPacks} Booster${ch.rewardPacks > 1 ? 's' : ''}`;
+      ? `🪙 +${ch.rewardGold || 180} G`
+      : `🪙 +${ch.rewardGold} G · 🎁 +${ch.rewardPacks} Booster (1ª Vit.)`;
 
     return `
-      <div class="${check.ok ? 'fm-window-lapis' : 'fm-window'}" style="padding:8px 10px; display:flex; flex-direction:column; gap:5px;">
-        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-          <div style="min-width:0;">
-            <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#4ade80' : 'var(--gold-bright)'};">
-              ${ch.icon} ${escapeHtml(ch.name)} ${cleared ? '✓' : ''}
-            </div>
-            <div style="font-size:10.5px; color:var(--text-parchment);">${escapeHtml(ch.desc)}</div>
-            <div class="tabular" style="font-size:9.5px; color:var(--text-muted); margin-top:2px;">
-              LP ${ch.lp.toLocaleString('pt-BR')} • <strong style="color:#fde047;">${rewardLabel}</strong>
-            </div>
+      <div class="md-duelist-card">
+        <div class="md-d-av">
+          <img src="${ch.portrait || 'assets/bosses/cafe_villager1.png'}" alt="${escapeHtml(ch.name)}" draggable="false" />
+        </div>
+        <div style="flex:1; min-width:0;">
+          <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#86efac' : '#f4f7ff'};">
+            ${escapeHtml(ch.name)} ${cleared ? '✓' : ''}
           </div>
-          <button type="button" class="${check.ok ? 'fm-btn-gold' : 'fm-btn'} start-challenge-btn" data-challenge-id="${ch.id}" style="padding:6px 9px; font-size:9.5px; flex-shrink:0;">
-            DESAFIAR
-          </button>
+          <div style="font-size:10px; color:#5cb8ff; font-weight:700; margin-top:1px;">${escapeHtml(ch.desc)}</div>
+          <div class="tabular" style="font-size:9.5px; color:#fde047; font-weight:700; margin-top:3px;">
+            ${rewardLabel}
+          </div>
         </div>
-        <div style="font-size:9.5px; font-weight:700; color:${check.ok ? '#4ade80' : '#fca5a5'};">
-          ${check.ok ? `✓ Deck pronto (${check.power.toLocaleString('pt-BR')} / ${ch.maxDeckPower.toLocaleString('pt-BR')} DP)` : `✗ ${escapeHtml(check.reasons.join(' • '))}`}
-        </div>
+        <button type="button" class="fm-btn-gold start-challenge-btn" data-challenge-id="${ch.id}" style="padding:7px 10px; font-size:10px; flex-shrink:0;">
+          DUELAR
+        </button>
       </div>
     `;
   }).join('');

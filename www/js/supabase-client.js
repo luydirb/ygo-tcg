@@ -328,7 +328,25 @@ async function initSupabaseAuth() {
 }
 
 
-/* ==================== PROMO CODES (SUPABASE ANTI-EXPLOIT RPC) ==================== */
+/* ==================== SERVER DATE & PROMO CODES (SHA-256 ANTI-EXPLOIT RPC) ==================== */
+async function syncServerDateFromSupabase() {
+  try {
+    if (typeof sb === 'undefined' || !sb) return;
+    const { data, error } = await sb.rpc('get_server_date');
+    if (!error && data && data.today) {
+      window._serverTodayStr = String(data.today);
+      if (data.season) window._serverSeasonKey = String(data.season);
+      if (typeof updateQuizBadges === 'function') updateQuizBadges();
+    }
+  } catch (e) {}
+}
+
+async function sha256Hex(input) {
+  const bytes = new TextEncoder().encode(String(input || ''));
+  const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function redeemPromoCodeViaSupabase(rawCode) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) return { ok: false, error: 'Digite um código promocional.' };
@@ -342,14 +360,15 @@ async function redeemPromoCodeViaSupabase(rawCode) {
     return { ok: false, error: 'Faça login na sua conta para resgatar códigos promocionais.' };
   }
 
-  const { data, error } = await sb.rpc('redeem_promo_code', { p_code: code });
+  const codeHash = await sha256Hex(code);
+  const { data, error } = await sb.rpc('redeem_promo_code_hash', { p_code_hash: codeHash });
   if (error) {
     return { ok: false, error: error.message || 'Erro ao validar o código.' };
   }
   if (!data || !data.ok) {
     return { ok: false, error: (data && data.error) ? data.error : 'Código inválido ou já utilizado.' };
   }
-  return { ok: true, code, usageTag: data.usage_tag || 'multi', rewards: data.rewards || {} };
+  return { ok: true, codeHash, usageTag: data.usage_tag || 'multi', rewards: data.rewards || {} };
 }
 
 
