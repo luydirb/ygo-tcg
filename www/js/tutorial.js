@@ -36,58 +36,88 @@ const YUGI_TUTORIAL_CHAPTERS = {
   ],
   shop: [
     {
-      tag: 'LOJA DE CARTAS',
+      tag: 'BOOSTERS',
       selector: '#mscene-shop [data-city-action="shrine:temple"]',
       pos: 'bottom',
-      text: 'Sente o cheiro de carta nova? Nada supera abrir um <b>Booster</b> torcendo por aquela carta rara! Aqui no balcão você também pode <b>comprar</b> cartas que faltam ou <b>vender</b> as sobras.'
+      text: 'Sente o cheiro de carta nova? Aqui nos <b>Boosters</b> você abre pacotes das coleções torcendo pra tirar aquela carta rara pro seu deck!'
     },
     {
-      tag: 'FUSÃO & COLEÇÃO',
+      tag: 'COMPRA & VENDA',
+      selector: '#mscene-shop [data-city-action="bazar:shop"]',
+      pos: 'bottom',
+      text: 'No balcão de <b>Compra &amp; Venda</b> você garante cartas Comuns que faltam no seu baralho ou vende cópias repetidas pra juntar Ouro!'
+    },
+    {
+      tag: 'LABORATÓRIO DE FUSÃO',
       selector: '#mscene-shop [data-city-action="bazar:fusion"]',
       pos: 'top',
-      text: 'Juntou muitas cartas repetidas? No <b>Laboratório de Fusão</b> você combina <b>5 cartas</b> + <b>Fragmentos do Milênio</b> pra forjar uma raridade maior! E no <b>Computador</b> você confere toda a sua Coleção.'
+      text: 'Juntou muitas cartas parecidas? No <b>Laboratório de Fusão</b> você combina <b>5 cartas</b> + <b>Fragmentos do Milênio</b> pra forjar uma carta de raridade maior!'
+    },
+    {
+      tag: 'COLEÇÃO',
+      selector: '#mscene-shop [data-city-action="bazar:collection"]',
+      pos: 'top',
+      text: 'E ali no <b>Computador</b> você abre toda a sua <b>Coleção</b> rapidinho sem precisar sair da loja!'
     }
   ],
   club: [
     {
-      tag: 'CAFÉ DOS DUELISTAS',
-      selector: '#mscene-club [data-city-action="arena:challenge"]',
+      tag: 'DUELOS DO CAFÉ',
+      selector: '#mscene-club [data-city-action="cafe:training"]',
+      pos: 'top',
+      text: 'Esse é o meu lugar favorito pra testar combos! Aqui na <b>Mesa</b> você faz <b>Treinos</b> contra a IA e <b>Duelos Privados</b> por código com seus amigos.'
+    },
+    {
+      tag: 'QUIZ DO FARAÓ',
+      selector: '#mscene-club [data-city-action="bazar:quiz"]',
       pos: 'bottom',
-      text: 'Esse é o meu lugar favorito pra testar combos novos! Na <b>Mesa</b> você faz <b>Treinos</b> e <b>Duelos Privados</b> por código. E no <b>Balcão</b>, o <b>Quiz do Faraó</b> rende ótimas Moedas e <b>Fragmentos do Milênio</b>!'
+      text: 'No <b>Balcão</b> rola o <b>Quiz do Faraó</b> — testar seu conhecimento sobre Yu-Gi-Oh! rende ótimas Moedas e <b>Fragmentos do Milênio</b>!'
     },
     {
       tag: 'TROCA & DECKS',
-      selector: '#mscene-club [data-city-action="bazar:trade"]',
+      selector: '#mscene-club [data-city-action="cafe:trade"]',
       pos: 'top',
-      text: 'No <b>Sofá do Fichário</b> você pode <b>trocar cartas</b> ao vivo com um amigo usando um código (e Fragmentos do Milênio), além de montar seus <b>Decks</b> com calma antes de ir pra Arena!'
+      text: 'E aqui no <b>Sofá com Fichário</b> você pode <b>trocar cartas</b> ao vivo com um amigo usando código (e Fragmentos do Milênio), montar seus <b>Decks</b> e ver sua <b>Coleção</b>!'
     }
   ],
   stadium: [
     {
-      tag: 'ARENA',
-      selector: '#mscene-stadium',
+      tag: 'TORNEIO MUNDIAL',
+      selector: '#mscene-stadium [data-city-action="arena:campaign"]',
       pos: 'bottom',
       text: 'Dá até um frio na barriga entrar aqui, né? No <b>Torneio Mundial</b> você enfrenta o Joey, o Kaiba, o Pegasus e vários outros em <b>3 dificuldades</b> — sempre com <b>8.000 LP</b>!'
     },
     {
-      tag: 'RANQUEADA & DECKS',
-      selector: '#mscene-stadium',
-      pos: 'bottom',
-      text: 'Quer provar que é o Rei dos Jogos? Na <b>Ranqueada</b> cada vitória rende Ouro e <b>Fragmentos do Milênio</b>, e sequências de vitórias te fazem subir de liga! Seus <b>Decks</b> também ficam a um toque daqui.'
+      tag: 'ARENA PVP',
+      selector: '#mscene-stadium [data-city-action="arena:ranked"]',
+      pos: 'top',
+      text: 'Quer provar que é o Rei dos Jogos? Na <b>Arena PvP (Ranqueada)</b> cada vitória rende Ouro e <b>Fragmentos do Milênio</b>, e sequências de vitórias te fazem subir de liga!'
+    },
+    {
+      tag: 'MEUS DECKS',
+      selector: '#mscene-stadium [data-city-action="arena:deck"]',
+      pos: 'top',
+      text: 'Precisou ajustar uma carta antes de subir no palco? Aqui no cantinho você acessa seus <b>Decks</b> direto da Arena!'
     }
   ],
   museum: [
     {
-      tag: 'MUSEU DO MILÊNIO',
-      selector: '#mscene-museum',
+      tag: 'PERFIL & RELÍQUIAS',
+      selector: '#mscene-museum [data-city-action="palace:profile"]',
       pos: 'bottom',
-      text: 'Esse lugar guarda a história de cada duelista! No seu <b>Perfil</b> você escolhe suas <b>3 cartas favoritas</b>, exibe <b>3 troféus</b> e vê todos os <b>Bônus</b> que o seu Nível desbloqueou.'
+      text: 'Esse lugar guarda a história de cada duelista! No seu <b>Perfil</b> você escolhe suas <b>3 cartas favoritas</b>, exibe <b>3 troféus</b> e consulta todos os <b>Bônus</b> que o seu Nível desbloqueou.'
+    },
+    {
+      tag: 'COLEÇÃO',
+      selector: '#mscene-museum [data-city-action="palace:collection"]',
+      pos: 'top',
+      text: 'Aqui na vitrine fica a sua <b>Coleção</b> completa: filtre por raridade, tipo ou coleção e veja quais cartas ainda faltam pra completar o álbum!'
     },
     {
       tag: 'TROFÉUS',
-      selector: '#mscene-museum',
-      pos: 'bottom',
-      text: 'Cada duelo vencido, booster aberto e tipo de monstro usado faz seus <b>Troféus</b> evoluírem de Bronze até Platina — resgate todos pra ganhar muito <b>XP e Ouro</b>!'
+      selector: '#mscene-museum [data-city-action="trophies:main"]',
+      pos: 'top',
+      text: 'E aqui brilham os seus <b>Troféus</b>! Cada duelo vencido, booster aberto e tipo de monstro usado faz eles evoluírem de Bronze até Platina — resgate todos pra ganhar muito <b>XP e Ouro</b>!'
     }
   ],
   duel: [
@@ -260,17 +290,27 @@ function positionYugiSpotlight(selector) {
   }
 
   const pad = 6;
-  const left = Math.max(4, rect.left - oRect.left - pad);
-  const top = Math.max(4, rect.top - oRect.top - pad);
-  const maxW = oRect.width - left - 4;
-  const maxH = oRect.height - top - 4;
-  const width = Math.max(36, Math.min(maxW, rect.width + pad * 2));
-  const height = Math.max(36, Math.min(maxH, rect.height + pad * 2));
+  const appShell = document.getElementById('app-shell');
+  const bounds = appShell ? appShell.getBoundingClientRect() : oRect;
+  const minLeft = Math.max(4, bounds.left - oRect.left + 4);
+  const minTop = Math.max(4, bounds.top - oRect.top + 4);
+  const maxRight = Math.min(oRect.width - 4, bounds.right - oRect.left - 4);
+  const maxBottom = Math.min(oRect.height - 4, bounds.bottom - oRect.top - 4);
+
+  const rawLeft = rect.left - oRect.left - pad;
+  const rawTop = rect.top - oRect.top - pad;
+  const rawRight = rect.right - oRect.left + pad;
+  const rawBottom = rect.bottom - oRect.top + pad;
+
+  const left = Math.max(minLeft, Math.min(maxRight - 36, rawLeft));
+  const top = Math.max(minTop, Math.min(maxBottom - 36, rawTop));
+  const right = Math.min(maxRight, Math.max(left + 36, rawRight));
+  const bottom = Math.min(maxBottom, Math.max(top + 36, rawBottom));
 
   spot.style.left = `${left}px`;
   spot.style.top = `${top}px`;
-  spot.style.width = `${width}px`;
-  spot.style.height = `${height}px`;
+  spot.style.width = `${right - left}px`;
+  spot.style.height = `${bottom - top}px`;
 }
 
 function typeYugiTutorialText(html) {

@@ -125,6 +125,12 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (e.target.closest('#btn-menu-replay-tutorial')) {
+    dropdown.classList.remove('open');
+    replayYugiTutorialFromCity();
+    return;
+  }
+
   const menuBtn = e.target.closest('[data-menu-modal]');
   if (menuBtn) {
     dropdown.classList.remove('open');
@@ -779,12 +785,7 @@ if (profileViewEl) {
       return;
     }
     if (e.target.closest('#btn-prof-replay-tutorial')) {
-      if (typeof resetYugiTutorialProgress === 'function') resetYugiTutorialProgress();
-      if (typeof closeModernInterior === 'function') closeModernInterior();
-      if (typeof switchTab === 'function') switchTab('hub');
-      setTimeout(() => {
-        if (typeof startYugiTutorial === 'function') startYugiTutorial('map', true);
-      }, 360);
+      replayYugiTutorialFromCity();
       return;
     }
   });
@@ -1464,6 +1465,16 @@ if (btnFusionHelp) {
       );
     }
   });
+}
+
+function replayYugiTutorialFromCity() {
+  document.querySelectorAll('.fm-modal-backdrop').forEach(m => m.classList.remove('open'));
+  if (typeof resetYugiTutorialProgress === 'function') resetYugiTutorialProgress();
+  if (typeof closeModernInterior === 'function') closeModernInterior();
+  if (typeof switchTab === 'function') switchTab('hub');
+  setTimeout(() => {
+    if (typeof startYugiTutorial === 'function') startYugiTutorial('map', true);
+  }, 420);
 }
 
 // Tela Inicial (Toque para Iniciar -> Login/Cadastro se deslogado, ou Cidade se já logado)
