@@ -4,7 +4,11 @@
 -- ============================================================
 create extension if not exists pgcrypto;
 
-create table if not exists public.promo_codes (
+-- Recria as tabelas limpas apenas com code_hash (sem coluna 'code' em texto plano)
+drop table if exists public.promo_code_redemptions cascade;
+drop table if exists public.promo_codes cascade;
+
+create table public.promo_codes (
   code_hash text primary key,
   label text not null default '',
   usage_tag text not null default 'multi' check (usage_tag in ('single', 'multi', 'repeatable')),
@@ -17,27 +21,13 @@ create table if not exists public.promo_codes (
   created_at timestamptz not null default now()
 );
 
--- Se a tabela antiga já existia sem code_hash, adiciona colunas com segurança
-alter table public.promo_codes
-  add column if not exists code_hash text,
-  add column if not exists label text not null default '',
-  add column if not exists allowed_user_id uuid references auth.users(id) on delete set null;
-
-create unique index if not exists promo_codes_code_hash_uidx on public.promo_codes(code_hash);
-
-create table if not exists public.promo_code_redemptions (
+create table public.promo_code_redemptions (
   id bigint generated always as identity primary key,
-  code_hash text not null,
+  code_hash text not null references public.promo_codes(code_hash) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   redeemed_at timestamptz not null default now(),
   unique (code_hash, user_id)
 );
-
-alter table public.promo_code_redemptions
-  add column if not exists code_hash text;
-
-create unique index if not exists promo_redemptions_hash_user_uidx
-  on public.promo_code_redemptions(code_hash, user_id);
 
 alter table public.promo_codes enable row level security;
 alter table public.promo_code_redemptions enable row level security;
