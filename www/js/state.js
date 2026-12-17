@@ -64,6 +64,7 @@ function createDefaultState() {
     redeemedPromoCodes: [],
     debugUnlocked: false,
     championInvited: false,
+    tutorialDuelCleared: false,
     tournamentSeasonCleared: {},
     settings: {
       musicVol: 65,
@@ -189,6 +190,7 @@ function normalizeStateObject(parsed) {
     redeemedPromoCodes: Array.isArray(parsed.redeemedPromoCodes) ? parsed.redeemedPromoCodes.map(String) : [],
     debugUnlocked: Boolean(parsed.debugUnlocked),
     championInvited: Boolean(parsed.championInvited),
+    tutorialDuelCleared: Boolean(parsed.tutorialDuelCleared),
     tournamentSeasonCleared: (parsed.tournamentSeasonCleared && typeof parsed.tournamentSeasonCleared === 'object') ? parsed.tournamentSeasonCleared : {},
     settings: {
       musicVol: (parsed.settings && Number.isFinite(Number(parsed.settings.musicVol))) ? Math.max(0, Math.min(100, Number(parsed.settings.musicVol))) : 65,

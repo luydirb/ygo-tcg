@@ -2720,18 +2720,33 @@ function checkDuelEnd() {
   if (duel.oppLP <= 0) {
     stopDuelTurnTimer();
     closeDuelPickerModal();
-    state.stats.duelsWon++;
-    if (typeof recordDuelModeStat === 'function') {
-      const mk = duel.mode === 'challenges' ? 'training' : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
-      recordDuelModeStat(mk, true);
+    const isTutorialDuel = duel.mode === 'tutorial';
+    if (!isTutorialDuel) {
+      state.stats.duelsWon++;
+      if (typeof recordDuelModeStat === 'function') {
+        const mk = (duel.mode === 'challenges' || duel.mode === 'challenge' || duel.mode === 'cafe_boss')
+          ? 'training'
+          : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
+        recordDuelModeStat(mk, true);
+      }
+      if (typeof addDuelistXp === 'function') addDuelistXp(25);
+      if (typeof recordMissionProgress === 'function') recordMissionProgress('duelsWon', 1);
     }
-    if (typeof addDuelistXp === 'function') addDuelistXp(25);
-    if (typeof recordMissionProgress === 'function') recordMissionProgress('duelsWon', 1);
-    let reward = 200;
+    let reward = isTutorialDuel ? 0 : 200;
     let dropCard = null;
     let extraLine = duel.endReason ? `${duel.endReason}\n` : '';
 
-    if (duel.mode === 'campaign' && duel.boss) {
+    if (isTutorialDuel) {
+      if (!state.tutorialDuelCleared) {
+        state.tutorialDuelCleared = true;
+        reward = 150;
+        if (typeof addDuelistXp === 'function') addDuelistXp(25);
+        extraLine += '🎓 Duelo Tutorial concluído! Bônus único de boas-vindas!\n';
+      } else {
+        reward = 0;
+        extraLine += '🎓 Treino do Tutorial concluído! (Sem recompensa repetida)\n';
+      }
+    } else if (duel.mode === 'campaign' && duel.boss) {
       if (!state.campaignFirstClear) state.campaignFirstClear = {};
       const isFirstClear = !state.campaignFirstClear[duel.boss.id];
       if (isFirstClear && typeof MILLENNIUM_RELICS !== 'undefined') {

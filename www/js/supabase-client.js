@@ -89,7 +89,7 @@ async function syncProfileToCloud(extraFields = null) {
     id: sbUser.id,
     username: state.username || 'Duelista',
     avatar: state.avatar || PROFILE_AVATARS[0],
-    ranked_tier: RANKED_TIERS[state.rankedTierIdx] || 'MADEIRA',
+    ranked_tier: RANKED_TIERS[state.rankedTierIdx] || 'BRONZE',
     duels_won: Number(state.stats.duelsWon) || 0,
     pvp_won: Number(state.stats.pvpWon) || 0,
     updated_at: new Date().toISOString()

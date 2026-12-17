@@ -1766,9 +1766,10 @@ function tryHandleDebugPromoCode(code) {
   }
   if (code === 'RBG-ALLCARDS') {
     if (Array.isArray(cardPool)) {
+      if (!state.owned) state.owned = {};
       cardPool.forEach(c => {
-        const id = String(c.id);
-        state.collection[id] = Math.max(3, state.collection[id] || 0);
+        const id = c.id;
+        state.owned[id] = Math.max(3, state.owned[id] || 0);
       });
       saveState();
       if (typeof renderAllViews === 'function') renderAllViews();

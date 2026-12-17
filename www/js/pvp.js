@@ -190,6 +190,12 @@ function openPvpBoardUI(oppName, oppAvatar) {
   document.getElementById('arena-panel-quiz').style.display = 'none';
   document.getElementById('arena-duel-screen').style.display = 'flex';
   document.body.classList.add('in-duel');
+  const boardGridEl = document.getElementById('duel-board-grid');
+  if (boardGridEl) {
+    boardGridEl.classList.add('board-theme-cafe');
+    boardGridEl.classList.remove('board-theme-arena');
+  }
+  if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('duel');
 
   document.getElementById('duel-opp-name').textContent = pvp.oppName.toUpperCase();
   const oppPortraitEl = document.getElementById('duel-opp-portrait');
