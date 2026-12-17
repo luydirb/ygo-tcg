@@ -1470,9 +1470,73 @@ if (btnFusionHelp) {
 const titleSplashEl = document.getElementById('title-splash-overlay');
 if (titleSplashEl) {
   let splashDismissed = false;
+  let splashFxRaf = null;
+
+  // Partículas douradas e faíscas do Milênio subindo suavemente enquanto a tela inicial está aberta
+  const fxCanvas = document.getElementById('title-splash-fx');
+  if (fxCanvas && fxCanvas.getContext) {
+    const ctx = fxCanvas.getContext('2d');
+    let cw = 0, ch = 0;
+    const resizeFx = () => {
+      const r = titleSplashEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = Math.max(1, r.width);
+      ch = Math.max(1, r.height);
+      fxCanvas.width = Math.round(cw * dpr);
+      fxCanvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeFx();
+    window.addEventListener('resize', resizeFx);
+
+    const motes = Array.from({ length: 22 }, () => ({
+      x: Math.random() * cw,
+      y: Math.random() * ch,
+      size: 1.0 + Math.random() * 1.4,
+      vy: 0.16 + Math.random() * 0.34,
+      phase: Math.random() * Math.PI * 2,
+      sparkle: Math.random() > 0.65
+    }));
+
+    const tickFx = (t) => {
+      if (splashDismissed) return;
+      ctx.clearRect(0, 0, cw, ch);
+
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        m.y -= m.vy;
+        m.x += Math.sin(t * 0.0009 + m.phase) * 0.12;
+        if (m.y < -8) {
+          m.y = ch + 8;
+          m.x = Math.random() * cw;
+        }
+        const a = 0.12 + 0.42 * (0.5 + 0.5 * Math.sin(t * 0.0026 + m.phase));
+        ctx.fillStyle = `rgba(250, 224, 128, ${a})`;
+        if (m.sparkle) {
+          // Pequeno losango nítido (sem borrão)
+          const s = m.size * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y - s);
+          ctx.lineTo(m.x + s * 0.65, m.y);
+          ctx.lineTo(m.x, m.y + s);
+          ctx.lineTo(m.x - s * 0.65, m.y);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      splashFxRaf = requestAnimationFrame(tickFx);
+    };
+    splashFxRaf = requestAnimationFrame(tickFx);
+  }
+
   titleSplashEl.addEventListener('click', () => {
     if (splashDismissed) return;
     splashDismissed = true;
+    if (splashFxRaf) cancelAnimationFrame(splashFxRaf);
     titleSplashEl.classList.add('leaving');
     setTimeout(() => {
       titleSplashEl.classList.add('gone');
