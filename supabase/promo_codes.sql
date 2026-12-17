@@ -55,10 +55,10 @@ create or replace function public.upsert_promo_code(
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
-  v_hash text := encode(digest(upper(trim(p_plain_code)), 'sha256'), 'hex');
+  v_hash text := encode(extensions.digest(convert_to(upper(trim(p_plain_code)), 'UTF8'), 'sha256'), 'hex');
 begin
   insert into public.promo_codes (code_hash, label, usage_tag, rewards, active, allowed_user_id)
   values (v_hash, p_label, p_usage_tag, p_rewards, true, p_allowed_user_id)
