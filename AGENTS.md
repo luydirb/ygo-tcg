@@ -68,7 +68,7 @@ Este arquivo documenta a arquitetura, regras de negócio, identidade visual e co
 ---
 
 ## 4. Próximas Melhorias Sugeridas (Backlog)
-- **Visualizador de Perfil Público:** permitir abrir o perfil de outro duelista (3 cartas favoritas, 3 troféus exibidos, rank PvP e estatísticas).
+- **Matchmaking PvP Real na Ranqueada com Fallback de Bot:** criar sistema de fila online (Supabase Realtime/Postgres) na Ranqueada para parear jogadores reais do mesmo elo/DP; se não encontrar adversário em alguns segundos (ex: 10–15s), cair automaticamente contra um Bot escalado ao ranque.
+- **Visualizador de Perfil Público:** permitir abrir o perfil de outro duelista (inclusive a partir da Lista de Amigos: 3 cartas favoritas, 3 troféus exibidos, rank PvP e estatísticas).
 - **Polimento das Telas do Café:** modernizar visual de Treino/Desafios e Quiz do Faraó com fundo temático e botões `?`.
 - **Polimento do Construtor de Decks e Tela de Duelo** no padrão Master Duel (C).
-- **Revisão fina dos textos do tutorial** em `www/js/tutorial.js` (se o usuário solicitar ajustes).
