@@ -111,7 +111,12 @@ document.addEventListener('click', (e) => {
   }
   const helpBtn = e.target.closest('.screen-help-btn');
   if (helpBtn) {
-    const info = SCREEN_HELP_CONTENT[helpBtn.dataset.helpScreen];
+    const screenKey = helpBtn.dataset.helpScreen;
+    if ((screenKey === 'temple' || screenKey === 'deck') && typeof startYugiTutorial === 'function') {
+      startYugiTutorial('help_' + screenKey, true);
+      return;
+    }
+    const info = SCREEN_HELP_CONTENT[screenKey];
     if (info) showFmDialog(info.title, info.body, { titleColor: '#fde047' });
     return;
   }
@@ -136,6 +141,13 @@ document.addEventListener('click', (e) => {
     dropdown.classList.remove('open');
     const modalId = menuBtn.dataset.menuModal;
     if (modalId === 'modal-stats') renderStatsModal();
+    if (modalId === 'modal-settings' && typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+    if (modalId === 'modal-promo') {
+      const inp = document.getElementById('promo-code-input');
+      const fb = document.getElementById('promo-code-feedback');
+      if (inp) inp.value = '';
+      if (fb) fb.style.display = 'none';
+    }
     if (modalId === 'modal-auth') {
       if (typeof renderAuthModal === 'function') renderAuthModal();
     }
@@ -406,10 +418,16 @@ document.addEventListener('click', (e) => {
       let msg = `✓ CORRETO! +${comboGain} G • +${dustGain} Frag. (Combo x${state.quizStreak})`;
       if (state.quizStreak >= 10) {
         state.quizStreak = 0;
-        if (typeof addFreePacksForSet === 'function') addFreePacksForSet(activeTempleSet, 1);
-        else state.freePacksLeft++;
+        const allSets = (typeof PACK_SETS !== 'undefined' && Array.isArray(PACK_SETS))
+          ? PACK_SETS.map(s => s.id)
+          : ['FM1', 'FM2', 'FM3', 'FM4', 'FM5', 'FM6'];
+        if (typeof addFreePacksForSet === 'function') {
+          allSets.forEach(sid => addFreePacksForSet(sid, 1));
+        } else {
+          state.freePacksLeft += allSets.length;
+        }
         dustGain += 100;
-        msg = `★ COMBO 10! +${comboGain} G • +${dustGain} Frag. + 1 PACOTE GRÁTIS!`;
+        msg = `★ PERFEITO 10/10! +${comboGain} G • +${dustGain} Frag. + 1 BOOSTER GRÁTIS DE CADA COLEÇÃO!`;
       }
       state.fusionDust = (Number(state.fusionDust) || 0) + dustGain;
       saveState();
@@ -776,6 +794,10 @@ if (profileViewEl) {
     }
     if (e.target.closest('#btn-prof-lvl-bonuses')) {
       if (typeof showDuelistLevelBonusesModal === 'function') showDuelistLevelBonusesModal();
+      return;
+    }
+    if (e.target.closest('#btn-prof-open-friends')) {
+      if (typeof openFriendsModal === 'function') openFriendsModal();
       return;
     }
     if (e.target.closest('#btn-prof-open-auth')) {
@@ -1386,10 +1408,14 @@ if (fusionVisualSlots) {
   });
 }
 
-// Botão ? de custos em Pó na tela de Troca
+// Botão ? de custos em Fragmentos na tela de Troca
 const btnTradeCostsHelp = document.getElementById('btn-trade-costs-help');
 if (btnTradeCostsHelp) {
   btnTradeCostsHelp.addEventListener('click', () => {
+    if (typeof startYugiTutorial === 'function') {
+      startYugiTutorial('help_trade', true);
+      return;
+    }
     const modal = document.getElementById('modal-trade-costs');
     if (modal) modal.classList.add('open');
   });
@@ -1457,6 +1483,10 @@ if (btnRankedQuickDeck) {
 const btnFusionHelp = document.getElementById('btn-fusion-help');
 if (btnFusionHelp) {
   btnFusionHelp.addEventListener('click', () => {
+    if (typeof startYugiTutorial === 'function') {
+      startYugiTutorial('help_fusion', true);
+      return;
+    }
     if (typeof showFmDialog === 'function') {
       showFmDialog(
         '⚗️ LABORATÓRIO DE FUSÃO',
@@ -1473,7 +1503,7 @@ function replayYugiTutorialFromCity() {
   if (typeof closeModernInterior === 'function') closeModernInterior();
   if (typeof switchTab === 'function') switchTab('hub');
   setTimeout(() => {
-    if (typeof startYugiTutorial === 'function') startYugiTutorial('map', true);
+    if (typeof startYugiTutorial === 'function') startYugiTutorial('city', true);
   }, 420);
 }
 
@@ -1556,7 +1586,7 @@ if (titleSplashEl) {
         const authModal = document.getElementById('modal-auth');
         if (authModal) authModal.classList.add('open');
       } else if (typeof maybeStartYugiTutorial === 'function') {
-        maybeStartYugiTutorial('map', 420);
+        maybeStartYugiTutorial('city', 420);
       }
     }, 260);
   });
@@ -1612,4 +1642,497 @@ if (titleSplashEl) {
   syncClassicSetsFromAPI();
   if (typeof initSupabaseAuth === 'function') initSupabaseAuth();
   if (typeof initYugiTutorialUI === 'function') initYugiTutorialUI();
+  if (typeof initMenuExtensions === 'function') initMenuExtensions();
+  if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('title');
 });
+
+
+/* ==================== MENU EXTENSIONS: SETTINGS, TUTORIAL PICKER, PROMO CODES & MISSIONS TABS ==================== */
+function syncSettingsModalUI() {
+  if (!state.settings) {
+    state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+  }
+  const mSlider = document.getElementById('set-music-slider');
+  const mVal = document.getElementById('set-music-val');
+  const sSlider = document.getElementById('set-sfx-slider');
+  const sVal = document.getElementById('set-sfx-val');
+  const vibBtn = document.getElementById('set-vibration-toggle');
+  const langSel = document.getElementById('set-lang-select');
+
+  if (mSlider) mSlider.value = state.settings.musicVol;
+  if (mVal) mVal.textContent = `${state.settings.musicVol}%`;
+  if (sSlider) sSlider.value = state.settings.sfxVol;
+  if (sVal) sVal.textContent = `${state.settings.sfxVol}%`;
+  if (vibBtn) {
+    const on = state.settings.vibration !== false;
+    vibBtn.textContent = on ? 'ATIVADA' : 'DESLIGADA';
+    vibBtn.className = on ? 'fm-btn-gold' : 'fm-btn';
+  }
+  if (langSel) langSel.value = state.settings.lang || 'pt-BR';
+}
+
+function applyPromoRewardsLocally(rewards) {
+  const summary = [];
+  if (rewards.coins && Number(rewards.coins) > 0) {
+    const v = Math.round(Number(rewards.coins));
+    state.coins = (state.coins || 0) + v;
+    state.stats.goldEarned = (state.stats.goldEarned || 0) + v;
+    summary.push(`🪙 +${v.toLocaleString('pt-BR')} G`);
+  }
+  if (rewards.dust && Number(rewards.dust) > 0) {
+    const v = Math.round(Number(rewards.dust));
+    state.fusionDust = (Number(state.fusionDust) || 0) + v;
+    summary.push(`✨ +${v.toLocaleString('pt-BR')} Fragmentos`);
+  }
+  if (rewards.energy && Number(rewards.energy) > 0) {
+    const v = Math.round(Number(rewards.energy));
+    state.energy = Math.min(20, (state.energy || 0) + v);
+    summary.push(`⚡ +${v} Energia`);
+  }
+  if (rewards.xp && Number(rewards.xp) > 0 && typeof addDuelistXp === 'function') {
+    const v = addDuelistXp(Math.round(Number(rewards.xp)));
+    summary.push(`★ +${v} XP`);
+  }
+  if (rewards.packs && Number(rewards.packs) > 0) {
+    const v = Math.round(Number(rewards.packs));
+    if (typeof addFreePacksForSet === 'function') addFreePacksForSet(activeTempleSet || 'FM1', v);
+    else state.freePacksLeft = (state.freePacksLeft || 0) + v;
+    summary.push(`📦 +${v} Booster(s)`);
+  }
+  if (rewards.allSetsPacks && Number(rewards.allSetsPacks) > 0) {
+    const v = Math.round(Number(rewards.allSetsPacks));
+    const allSets = (typeof PACK_SETS !== 'undefined' && Array.isArray(PACK_SETS))
+      ? PACK_SETS.map(s => s.id)
+      : ['FM1', 'FM2', 'FM3', 'FM4', 'FM5', 'FM6'];
+    if (typeof addFreePacksForSet === 'function') {
+      allSets.forEach(sid => addFreePacksForSet(sid, v));
+    }
+    summary.push(`📦 +${v} Booster de CADA coleção`);
+  }
+  saveState();
+  if (typeof renderAllViews === 'function') renderAllViews();
+  else if (typeof updateHUD === 'function') updateHUD();
+  return summary.join(' · ') || 'Recompensa aplicada!';
+}
+
+function syncDebugMenuVisibility() {
+  const dbgItem = document.getElementById('btn-menu-debug-item');
+  if (dbgItem) {
+    dbgItem.style.display = (state && state.debugUnlocked) ? 'flex' : 'none';
+  }
+}
+
+function tryHandleDebugPromoCode(code) {
+  // Códigos secretos multiuso que substituem a antiga janela Debug
+  if (code === 'RBG-DEBUG') {
+    state.debugUnlocked = true;
+    saveState();
+    syncDebugMenuVisibility();
+    document.querySelectorAll('.fm-modal-backdrop').forEach(m => m.classList.remove('open'));
+    const dm = document.getElementById('modal-debug');
+    if (dm) dm.classList.add('open');
+    return { ok: true, msg: '🛠️ Modo Debug ativado!' };
+  }
+  if (code === 'RBG-CHAMPION') {
+    const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
+    state.rankedTierIdx = Math.max(Number(state.rankedTierIdx) || 0, reqIdx);
+    state.championInvited = true;
+    saveState();
+    if (typeof renderAllViews === 'function') renderAllViews();
+    if (typeof showChampionTournamentInviteModal === 'function') showChampionTournamentInviteModal();
+    return { ok: true, msg: '👑 Ranque CAMPEÃO ativado + Convite do Kaiba!' };
+  }
+  if (code === 'RBG-GOLD10K') {
+    const s = applyPromoRewardsLocally({ coins: 10000 });
+    return { ok: true, msg: `✓ ${s}` };
+  }
+  if (code === 'RBG-GOLD100K') {
+    const s = applyPromoRewardsLocally({ coins: 100000 });
+    return { ok: true, msg: `✓ ${s}` };
+  }
+  if (code === 'RBG-FRAG1K') {
+    const s = applyPromoRewardsLocally({ dust: 1000 });
+    return { ok: true, msg: `✓ ${s}` };
+  }
+  if (code === 'RBG-PACKS') {
+    const s = applyPromoRewardsLocally({ allSetsPacks: 3 });
+    return { ok: true, msg: `✓ ${s}` };
+  }
+  if (code === 'RBG-ENERGY') {
+    state.energy = 10;
+    saveState();
+    if (typeof updateEnergyDisplays === 'function') updateEnergyDisplays();
+    return { ok: true, msg: '⚡ Energia restaurada para 10/10!' };
+  }
+  if (code === 'RBG-ALLCARDS') {
+    if (Array.isArray(cardPool)) {
+      cardPool.forEach(c => {
+        const id = String(c.id);
+        state.collection[id] = Math.max(3, state.collection[id] || 0);
+      });
+      saveState();
+      if (typeof renderAllViews === 'function') renderAllViews();
+    }
+    return { ok: true, msg: '📚 Todas as coleções completadas (3x cada carta)!' };
+  }
+  return null;
+}
+
+function initMenuExtensions() {
+  syncDebugMenuVisibility();
+  const disableDbgBtn = document.getElementById('btn-debug-disable');
+  if (disableDbgBtn) {
+    disableDbgBtn.addEventListener('click', () => {
+      state.debugUnlocked = false;
+      saveState();
+      syncDebugMenuVisibility();
+      const dm = document.getElementById('modal-debug');
+      if (dm) dm.classList.remove('open');
+      if (typeof showFmDialog === 'function') {
+        showFmDialog('🔒 DEBUG DESATIVADO', 'O Modo Debug foi desativado e removido do menu. Você pode reativá-lo a qualquer momento usando o código RBG-DEBUG.', { titleColor: '#93c5fd' });
+      }
+    });
+  }
+
+  // Revanche contra duelistas do Torneio no Café (liberada após concluir o Torneio)
+  document.addEventListener('click', (e) => {
+    const cafeBossBtn = e.target.closest('.start-cafe-boss-btn');
+    if (!cafeBossBtn) return;
+    const bossId = Number(cafeBossBtn.dataset.cafeBossId);
+    const boss = (typeof CAMPAIGN_BOSSES !== 'undefined') ? CAMPAIGN_BOSSES.find(b => b.id === bossId) : null;
+    if (boss && typeof startDuel === 'function') {
+      startDuel('cafe_boss', boss);
+    }
+  });
+
+  // 1) Abas Diárias / Semanais no modal compacto de Missões
+  const dailyTab = document.getElementById('btn-missions-tab-daily');
+  const weeklyTab = document.getElementById('btn-missions-tab-weekly');
+  const dailyList = document.getElementById('missions-daily-list');
+  const weeklyList = document.getElementById('missions-weekly-list');
+  if (dailyTab && weeklyTab && dailyList && weeklyList) {
+    const setMissionsTab = (tab) => {
+      const isDaily = tab === 'daily';
+      dailyTab.className = isDaily ? 'fm-btn-gold' : 'fm-btn';
+      weeklyTab.className = isDaily ? 'fm-btn' : 'fm-btn-gold';
+      dailyList.style.display = isDaily ? 'flex' : 'none';
+      weeklyList.style.display = isDaily ? 'none' : 'flex';
+    };
+    dailyTab.addEventListener('click', () => setMissionsTab('daily'));
+    weeklyTab.addEventListener('click', () => setMissionsTab('weekly'));
+  }
+
+  // 2) Configurações (Música, Efeitos, Vibração, Idioma)
+  const mSlider = document.getElementById('set-music-slider');
+  const mVal = document.getElementById('set-music-val');
+  if (mSlider) {
+    mSlider.addEventListener('input', () => {
+      if (!state.settings) state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      state.settings.musicVol = Number(mSlider.value) || 0;
+      if (mVal) mVal.textContent = `${state.settings.musicVol}%`;
+      if (typeof AudioEngine !== 'undefined') AudioEngine.applyMusicVolume();
+      saveState();
+    });
+  }
+  const sSlider = document.getElementById('set-sfx-slider');
+  const sVal = document.getElementById('set-sfx-val');
+  if (sSlider) {
+    sSlider.addEventListener('input', () => {
+      if (!state.settings) state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      state.settings.sfxVol = Number(sSlider.value) || 0;
+      if (sVal) sVal.textContent = `${state.settings.sfxVol}%`;
+      saveState();
+    });
+  }
+  const vibBtn = document.getElementById('set-vibration-toggle');
+  if (vibBtn) {
+    vibBtn.addEventListener('click', () => {
+      if (!state.settings) state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      state.settings.vibration = !(state.settings.vibration !== false);
+      syncSettingsModalUI();
+      if (state.settings.vibration && typeof AudioEngine !== 'undefined') AudioEngine.vibrate(25);
+      saveState();
+    });
+  }
+  const langSel = document.getElementById('set-lang-select');
+  if (langSel) {
+    langSel.addEventListener('change', () => {
+      if (!state.settings) state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      state.settings.lang = langSel.value || 'pt-BR';
+      saveState();
+    });
+  }
+
+  // 3) Seletor de Tutorial
+  const tutPicker = document.getElementById('modal-tutorial-picker');
+  if (tutPicker) {
+    tutPicker.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tut-pick-btn');
+      if (!btn) return;
+      const pick = btn.dataset.tutPick;
+      tutPicker.classList.remove('open');
+      if (pick === 'city') {
+        replayYugiTutorialFromCity();
+      } else if (pick === 'duel') {
+        if (typeof duel !== 'undefined' && duel) {
+          if (typeof startYugiTutorial === 'function') startYugiTutorial('duel', true);
+        } else {
+          if (typeof closeModernInterior === 'function') closeModernInterior();
+          if (typeof switchTab === 'function') switchTab('arena');
+          if (state && state.tutorialSeen) state.tutorialSeen.duel = false;
+          setTimeout(() => {
+            if (typeof startDuel === 'function') startDuel('tutorial', null);
+          }, 220);
+        }
+      } else if (typeof startYugiTutorial === 'function') {
+        startYugiTutorial(pick, true);
+      }
+    });
+  }
+
+  // 4) Resgate de Código Promocional (Debug secreto + Supabase anti-exploit)
+  const promoBtn = document.getElementById('btn-promo-redeem');
+  const promoInp = document.getElementById('promo-code-input');
+  const promoFb = document.getElementById('promo-code-feedback');
+  if (promoBtn && promoInp && promoFb) {
+    const showFb = (msg, ok) => {
+      promoFb.style.display = 'block';
+      promoFb.style.color = ok ? '#4ade80' : '#f87171';
+      promoFb.textContent = msg;
+    };
+    promoBtn.addEventListener('click', async () => {
+      const code = String(promoInp.value || '').trim().toUpperCase();
+      if (!code) {
+        showFb('Digite um código antes de resgatar.', false);
+        return;
+      }
+      const dbg = tryHandleDebugPromoCode(code);
+      if (dbg) {
+        showFb(dbg.msg, true);
+        promoInp.value = '';
+        return;
+      }
+      promoBtn.disabled = true;
+      promoBtn.textContent = 'VALIDANDO...';
+      try {
+        if (typeof redeemPromoCodeViaSupabase !== 'function') {
+          showFb('Serviço de códigos indisponível.', false);
+          return;
+        }
+        const res = await redeemPromoCodeViaSupabase(code);
+        if (!res.ok) {
+          showFb(res.error || 'Código inválido.', false);
+          return;
+        }
+        const rewardText = applyPromoRewardsLocally(res.rewards || {});
+        if (!Array.isArray(state.redeemedPromoCodes)) state.redeemedPromoCodes = [];
+        if (!state.redeemedPromoCodes.includes(code)) state.redeemedPromoCodes.push(code);
+        saveState();
+        showFb(`✓ Código resgatado! ${rewardText}`, true);
+        promoInp.value = '';
+      } catch (err) {
+        showFb('Erro ao conectar com o servidor.', false);
+      } finally {
+        promoBtn.disabled = false;
+        promoBtn.textContent = 'RESGATAR CÓDIGO';
+      }
+    });
+  }
+}
+
+
+/* ==================== FRIENDS MODAL UI LOGIC ==================== */
+let _friendsModalInit = false;
+
+function openFriendsModal() {
+  const modal = document.getElementById('modal-friends');
+  if (!modal) return;
+  modal.classList.add('open');
+  initFriendsModalListeners();
+  refreshFriendsModal();
+}
+
+function setFriendsFeedback(msg, ok = true) {
+  const el = document.getElementById('friends-feedback');
+  if (!el) return;
+  if (!msg) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
+  el.style.color = ok ? '#4ade80' : '#f87171';
+  el.textContent = msg;
+}
+
+async function refreshFriendsModal() {
+  const listEl = document.getElementById('friends-list-container');
+  const reqEl = document.getElementById('friends-req-container');
+  const cntBadge = document.getElementById('friends-count-badge');
+  const reqBadge = document.getElementById('friends-req-badge');
+  if (!listEl || !reqEl) return;
+
+  listEl.innerHTML = '<div style="font-size:11px; color:#94a3b8; text-align:center; padding:12px;">Carregando lista de amigos...</div>';
+  if (typeof fetchFriendsBundle !== 'function') return;
+
+  const res = await fetchFriendsBundle();
+  if (!res || !res.ok) {
+    const errMsg = (res && res.error) ? res.error : 'Faça login na sua conta para usar a Lista de Amigos.';
+    listEl.innerHTML = `<div style="font-size:11.5px; color:#fca5a5; text-align:center; padding:14px;">${escapeHtml(errMsg)}</div>`;
+    reqEl.innerHTML = '';
+    if (cntBadge) cntBadge.textContent = '0';
+    if (reqBadge) reqBadge.textContent = '0';
+    return;
+  }
+
+  const friends = Array.isArray(res.friends) ? res.friends : [];
+  const incoming = Array.isArray(res.incoming) ? res.incoming : [];
+  const outgoing = Array.isArray(res.outgoing) ? res.outgoing : [];
+
+  if (cntBadge) cntBadge.textContent = String(friends.length);
+  if (reqBadge) reqBadge.textContent = String(incoming.length);
+
+  if (!friends.length) {
+    listEl.innerHTML = '<div style="font-size:11px; color:#94a3b8; text-align:center; padding:14px;">Nenhum amigo adicionado ainda. Busque pelo login acima!</div>';
+  } else {
+    listEl.innerHTML = friends.map(f => `
+      <div class="fm-window" style="padding:7px 9px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="min-width:0;">
+          <div style="font-size:12px; font-weight:800; color:#f4f7ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(f.display_name || 'Duelista')}</div>
+          <div style="font-size:10px; color:#7dd3fc;">@${escapeHtml(f.login || 'sem-login')}</div>
+        </div>
+        <button type="button" class="fm-btn-crimson btn-friend-remove" data-fid="${f.friendship_id}" style="padding:4px 8px; font-size:9.5px; flex-shrink:0;">REMOVER</button>
+      </div>
+    `).join('');
+  }
+
+  const inHtml = incoming.map(r => `
+    <div class="fm-window-lapis" style="padding:7px 9px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+      <div style="min-width:0;">
+        <div style="font-size:11.5px; font-weight:800; color:#fde047;">${escapeHtml(r.display_name || 'Duelista')}</div>
+        <div style="font-size:9.5px; color:#93c5fd;">@${escapeHtml(r.login || '')} · quer ser seu amigo</div>
+      </div>
+      <div style="display:flex; gap:4px; flex-shrink:0;">
+        <button type="button" class="fm-btn-gold btn-friend-accept" data-fid="${r.friendship_id}" style="padding:4px 8px; font-size:9.5px;">✓</button>
+        <button type="button" class="fm-btn-crimson btn-friend-reject" data-fid="${r.friendship_id}" style="padding:4px 8px; font-size:9.5px;">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+  const outHtml = outgoing.map(r => `
+    <div class="fm-window" style="padding:7px 9px; display:flex; align-items:center; justify-content:space-between; gap:6px; opacity:0.85;">
+      <div style="min-width:0;">
+        <div style="font-size:11.5px; font-weight:800; color:#cbd5e1;">${escapeHtml(r.display_name || 'Duelista')}</div>
+        <div style="font-size:9.5px; color:#94a3b8;">@${escapeHtml(r.login || '')} · pedido enviado</div>
+      </div>
+      <button type="button" class="fm-btn btn-friend-reject" data-fid="${r.friendship_id}" style="padding:4px 8px; font-size:9.5px;">CANCELAR</button>
+    </div>
+  `).join('');
+
+  reqEl.innerHTML = (inHtml || outHtml)
+    ? (inHtml + outHtml)
+    : '<div style="font-size:11px; color:#94a3b8; text-align:center; padding:14px;">Nenhum pedido pendente.</div>';
+}
+
+function initFriendsModalListeners() {
+  if (_friendsModalInit) return;
+  _friendsModalInit = true;
+
+  const modal = document.getElementById('modal-friends');
+  const inp = document.getElementById('friends-search-input');
+  const searchBtn = document.getElementById('btn-friends-search');
+  const resultsEl = document.getElementById('friends-search-results');
+  const tabList = document.getElementById('btn-friends-tab-list');
+  const tabReq = document.getElementById('btn-friends-tab-req');
+  const listEl = document.getElementById('friends-list-container');
+  const reqEl = document.getElementById('friends-req-container');
+
+  if (tabList && tabReq && listEl && reqEl) {
+    const setTab = (t) => {
+      const isList = t === 'list';
+      tabList.className = isList ? 'fm-btn-gold' : 'fm-btn';
+      tabReq.className = isList ? 'fm-btn' : 'fm-btn-gold';
+      listEl.style.display = isList ? 'flex' : 'none';
+      reqEl.style.display = isList ? 'none' : 'flex';
+    };
+    tabList.addEventListener('click', () => setTab('list'));
+    tabReq.addEventListener('click', () => setTab('req'));
+  }
+
+  if (searchBtn && inp && resultsEl) {
+    const doSearch = async () => {
+      setFriendsFeedback('');
+      const q = inp.value.trim();
+      if (q.length < 2) {
+        setFriendsFeedback('Digite pelo menos 2 caracteres do login.', false);
+        return;
+      }
+      searchBtn.disabled = true;
+      searchBtn.textContent = '...';
+      const res = await searchDuelistsByLogin(q);
+      searchBtn.disabled = false;
+      searchBtn.textContent = 'BUSCAR';
+
+      if (!res.ok) {
+        setFriendsFeedback(res.error || 'Erro ao buscar.', false);
+        resultsEl.style.display = 'none';
+        return;
+      }
+      if (!res.results.length) {
+        resultsEl.style.display = 'none';
+        setFriendsFeedback('Nenhum duelista encontrado com esse login.', false);
+        return;
+      }
+      resultsEl.style.display = 'flex';
+      resultsEl.innerHTML = res.results.map(u => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 6px; background:rgba(12,22,48,0.85); border:1px solid rgba(59,130,246,0.3);">
+          <div style="min-width:0;">
+            <div style="font-size:11.5px; font-weight:800; color:#f1f5f9;">${escapeHtml(u.display_name || 'Duelista')}</div>
+            <div style="font-size:9.5px; color:#7dd3fc;">@${escapeHtml(u.login || '')}</div>
+          </div>
+          <button type="button" class="fm-btn-gold btn-friend-add" data-uid="${u.user_id}" style="padding:4px 9px; font-size:9.5px; flex-shrink:0;">+ ADICIONAR</button>
+        </div>
+      `).join('');
+    };
+    searchBtn.addEventListener('click', doSearch);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+  }
+
+  if (modal) {
+    modal.addEventListener('click', async (e) => {
+      const addBtn = e.target.closest('.btn-friend-add');
+      if (addBtn) {
+        addBtn.disabled = true;
+        const r = await sendFriendRequestByUserId(addBtn.dataset.uid);
+        if (r.ok) {
+          addBtn.textContent = 'ENVIADO ✓';
+          setFriendsFeedback('Pedido de amizade enviado!', true);
+          refreshFriendsModal();
+        } else {
+          addBtn.disabled = false;
+          setFriendsFeedback(r.error || 'Erro ao adicionar.', false);
+        }
+        return;
+      }
+      const accBtn = e.target.closest('.btn-friend-accept');
+      if (accBtn) {
+        const r = await respondFriendRequest(Number(accBtn.dataset.fid), true);
+        setFriendsFeedback(r.ok ? 'Amigo adicionado!' : (r.error || 'Erro'), r.ok);
+        refreshFriendsModal();
+        return;
+      }
+      const rejBtn = e.target.closest('.btn-friend-reject');
+      if (rejBtn) {
+        const r = await respondFriendRequest(Number(rejBtn.dataset.fid), false);
+        setFriendsFeedback(r.ok ? 'Pedido removido.' : (r.error || 'Erro'), r.ok);
+        refreshFriendsModal();
+        return;
+      }
+      const remBtn = e.target.closest('.btn-friend-remove');
+      if (remBtn) {
+        const r = await removeFriendship(Number(remBtn.dataset.fid));
+        setFriendsFeedback(r.ok ? 'Amigo removido.' : (r.error || 'Erro'), r.ok);
+        refreshFriendsModal();
+      }
+    });
+  }
+}

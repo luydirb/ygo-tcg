@@ -44,6 +44,24 @@ body.in-duel #view-arena {
   opacity: 0.42;
   pointer-events: none;
 }
+#duel-board-grid.pocket-arena.board-theme-cafe {
+  background-color: #16100c !important;
+  background-image: url('../assets/playmat/field-cafe.jpg?v=1') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+#duel-board-grid.pocket-arena.board-theme-arena {
+  background-color: #161d2e !important;
+  background-image: url('../assets/playmat/field-arena.jpg?v=2') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+#duel-board-grid.pocket-arena.board-theme-cafe::before,
+#duel-board-grid.pocket-arena.board-theme-arena::before {
+  display: none !important;
+}
 
 .duel-field-zone-rect {
   position: relative;
@@ -1232,4 +1250,85 @@ canvas#duel-webgl-vfx {
   letter-spacing: 0.05em;
   white-space: nowrap;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 10px rgba(250, 204, 21, 0.65);
+}
+
+
+/* ==================== POLISHED THEMES FOR CAFÉ TABLE & ARENA STADIUM ==================== */
+#duel-board-grid.board-theme-cafe .duel-board-stage,
+#duel-board-grid.board-theme-arena .duel-board-stage {
+  inset: 96px 34px 96px 34px;
+}
+
+#duel-board-grid.board-theme-cafe .arena-rim {
+  border-color: rgba(218, 178, 96, 0.28);
+}
+#duel-board-grid.board-theme-arena .arena-rim {
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+/* CAFÉ: azul-marinho translúcido + dourado quente */
+#duel-board-grid.board-theme-cafe .duel-half-box {
+  background: rgba(9, 16, 34, 0.34);
+  border: 1.5px solid rgba(212, 169, 78, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(254, 240, 138, 0.16), 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+#duel-board-grid.board-theme-cafe #row-opp-mon .board-slot,
+#duel-board-grid.board-theme-cafe #row-plr-mon .board-slot {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='18,2 82,2 82,18 98,18 98,82 82,82 82,98 18,98 18,82 2,82 2,18 18,18' fill='rgba(12,22,46,0.52)' stroke='%23d4a94e' stroke-width='1.8'/%3E%3Cpolygon points='21,5 79,5 79,21 95,21 95,79 79,79 79,95 21,95 21,79 5,79 5,21 21,21' fill='none' stroke='rgba(254,240,138,0.34)' stroke-width='1'/%3E%3C/svg%3E");
+}
+#duel-board-grid.board-theme-cafe #row-opp-st .board-slot,
+#duel-board-grid.board-theme-cafe #row-plr-st .board-slot {
+  background: rgba(12, 22, 46, 0.52);
+  border: 1.5px solid rgba(212, 169, 78, 0.65);
+  box-shadow: inset 0 0 0 2px rgba(254, 240, 138, 0.14);
+}
+#duel-board-grid.board-theme-cafe #row-opp-st .board-slot:first-child:empty::after,
+#duel-board-grid.board-theme-cafe #row-opp-st .board-slot:last-child:empty::after,
+#duel-board-grid.board-theme-cafe #row-plr-st .board-slot:first-child:empty::after,
+#duel-board-grid.board-theme-cafe #row-plr-st .board-slot:last-child:empty::after {
+  color: rgba(243, 200, 92, 0.65);
+}
+
+/* ARENA: pedra azul-ardósia translúcida + ouro brilhante e detalhes azul-celeste */
+#duel-board-grid.board-theme-arena .duel-half-box {
+  background: rgba(14, 22, 42, 0.30);
+  border: 1.5px solid rgba(232, 192, 98, 0.72);
+  box-shadow: inset 0 0 12px rgba(125, 211, 252, 0.14), 0 6px 20px rgba(0, 0, 0, 0.42);
+}
+#duel-board-grid.board-theme-arena #row-opp-mon .board-slot,
+#duel-board-grid.board-theme-arena #row-plr-mon .board-slot {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='18,2 82,2 82,18 98,18 98,82 82,82 82,98 18,98 18,82 2,82 2,18 18,18' fill='rgba(15,24,46,0.46)' stroke='%23e8c062' stroke-width='1.8'/%3E%3Cpolygon points='21,5 79,5 79,21 95,21 95,79 79,79 79,95 21,95 21,79 5,79 5,21 21,21' fill='none' stroke='rgba(125,211,252,0.45)' stroke-width='1'/%3E%3C/svg%3E");
+}
+#duel-board-grid.board-theme-arena #row-opp-st .board-slot,
+#duel-board-grid.board-theme-arena #row-plr-st .board-slot {
+  background: rgba(15, 24, 46, 0.46);
+  border: 1.5px solid rgba(232, 192, 98, 0.72);
+  box-shadow: inset 0 0 8px rgba(125, 211, 252, 0.16);
+}
+#duel-board-grid.board-theme-arena #row-opp-st .board-slot:first-child:empty::after,
+#duel-board-grid.board-theme-arena #row-opp-st .board-slot:last-child:empty::after,
+#duel-board-grid.board-theme-arena #row-plr-st .board-slot:first-child:empty::after,
+#duel-board-grid.board-theme-arena #row-plr-st .board-slot:last-child:empty::after {
+  color: rgba(125, 211, 252, 0.72);
+}
+
+/* Pilhas laterais (DECK, GY, TERR.) nos dois temas escuros */
+#duel-board-grid.board-theme-cafe .edge-pile,
+#duel-board-grid.board-theme-arena .edge-pile {
+  background: linear-gradient(180deg, rgba(12, 22, 46, 0.92), rgba(6, 11, 26, 0.95));
+  border-color: rgba(212, 169, 78, 0.72);
+  color: #f8fafc;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+#duel-board-grid.board-theme-arena .edge-pile {
+  border-color: rgba(56, 189, 248, 0.72);
+}
+#duel-board-grid.board-theme-cafe .edge-pile.z-field,
+#duel-board-grid.board-theme-arena .edge-pile.z-field {
+  border-color: rgba(74, 222, 128, 0.72);
+}
+#duel-board-grid.board-theme-cafe .duel-center-medallion,
+#duel-board-grid.board-theme-arena .duel-center-medallion {
+  border-color: #facc15;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
 }

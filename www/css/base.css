@@ -2755,3 +2755,67 @@ body.in-museum-md .screen-help-btn {
   opacity: 0.35;
   cursor: default;
 }
+
+
+/* ==================== COMPACT MISSIONS DRAWER & SETTINGS ==================== */
+.missions-drawer.compact-missions {
+  position: relative;
+  width: min(90%, 340px) !important;
+  height: auto !important;
+  max-height: 70vh !important;
+  margin: auto !important;
+  border-radius: 6px;
+  background: linear-gradient(175deg, rgba(16, 30, 66, 0.98), rgba(7, 13, 32, 0.99)) !important;
+  border: 1.5px solid rgba(243, 200, 92, 0.72) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85) !important;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  padding: 13px 12px !important;
+  gap: 8px !important;
+}
+.missions-drawer-backdrop.open {
+  align-items: center !important;
+  justify-content: center !important;
+}
+.md-setting-row {
+  background: rgba(8, 16, 38, 0.72);
+  border: 1px solid rgba(59, 130, 246, 0.32);
+  padding: 9px 10px;
+  border-radius: 4px;
+}
+
+
+/* ==================== DUAL BATTLEFIELD THEMES (CAFÉ TABLE vs ARENA STADIUM) ==================== */
+#duel-board-grid.board-theme-cafe {
+  background-image:
+    radial-gradient(ellipse at 50% 50%, rgba(7, 11, 22, 0.14) 0%, rgba(6, 9, 18, 0.42) 100%),
+    url('../assets/playmat/field-cafe.jpg?v=1') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+#duel-board-grid.board-theme-arena {
+  background-image:
+    radial-gradient(ellipse at 50% 50%, rgba(5, 10, 26, 0.12) 0%, rgba(4, 8, 20, 0.40) 100%),
+    url('../assets/playmat/field-arena.jpg?v=1') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+#duel-board-grid.board-theme-cafe .duel-field-zone-rect,
+#duel-board-grid.board-theme-arena .duel-field-zone-rect {
+  background: rgba(6, 12, 28, 0.28) !important;
+  border-color: rgba(243, 200, 92, 0.35) !important;
+}
+#duel-board-grid.board-theme-cafe .duel-field-backdrop,
+#duel-board-grid.board-theme-arena .duel-field-backdrop {
+  opacity: 0.12;
+}
+
+
+/* Prevent Chrome Android SVG tile flicker on living city hub */
+#modern-outer,
+.modern-scene-svg {
+  isolation: isolate;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}

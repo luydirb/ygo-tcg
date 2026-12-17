@@ -1266,7 +1266,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 0, round: 'Fase 1 · Eliminatórias', name: 'Joey Wheeler', title: 'Duelista da Cidade',
     themeLabel: '⚔️ Guerreiros & Dragão Negro', races: ['Warrior', 'Beast-Warrior', 'Dragon'],
-    reward: 170, lp: 8000, maxDeckPower: 3800, portrait: 'assets/bosses/tour_joey.png',
+    reward: 500, dustReward: 50, lp: 8000, maxDeckPower: 3800, portrait: 'assets/bosses/tour_joey.png',
     aceIds: [74677422, 6368038, 29616941],
     lines: [
       'E aí! Nada melhor do que abrir o Torneio Mundial enfrentando um amigo de verdade.',
@@ -1276,7 +1276,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 1, round: 'Fase 1 · Eliminatórias', name: 'Rex Raptor', title: 'Rei dos Dinossauros',
     themeLabel: '🦕 Dinossauros', races: ['Dinosaur', 'Reptile'],
-    reward: 200, lp: 8000, maxDeckPower: 4000, portrait: 'assets/bosses/tour_rex.png',
+    reward: 650, dustReward: 60, lp: 8000, maxDeckPower: 4000, portrait: 'assets/bosses/tour_rex.png',
     aceIds: [30113682, 4179849, 86318356],
     lines: [
       'Hahaha! Achou mesmo que ia passar das eliminatórias sem enfrentar meus Dinossauros?',
@@ -1286,7 +1286,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 2, round: 'Fase 1 · Eliminatórias', name: 'Weevil Underwood', title: 'Campeão dos Insetos',
     themeLabel: '🐛 Insetos', races: ['Insect'],
-    reward: 220, lp: 8000, maxDeckPower: 4200, portrait: 'assets/bosses/tour_weevil.png',
+    reward: 800, dustReward: 70, lp: 8000, maxDeckPower: 4200, portrait: 'assets/bosses/tour_weevil.png',
     aceIds: [10538007, 4179849, 50913601],
     lines: [
       'Hehehe... Meu enxame de Insetos já cercou o campo inteiro antes mesmo de você comprar a primeira carta.',
@@ -1296,7 +1296,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 3, round: 'Fase 1 · Eliminatórias', name: 'Mai Valentine', title: 'Dama das Harpias',
     themeLabel: '🪶 Bestas Aladas & Harpias', races: ['Winged Beast'],
-    reward: 250, lp: 8000, maxDeckPower: 4400, portrait: 'assets/bosses/tour_mai.png',
+    reward: 1000, dustReward: 80, lp: 8000, maxDeckPower: 4400, portrait: 'assets/bosses/tour_mai.png',
     aceIds: [27054370, 69140098, 50913601],
     lines: [
       'Espero que você saiba jogar de verdade — minhas Harpias não têm paciência com amadores.',
@@ -1306,7 +1306,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 4, round: 'Fase 2 · Quartas de Final', name: 'Bandit Keith', title: 'Campeão Intercontinental',
     themeLabel: '⚙️ Máquinas', races: ['Machine'],
-    reward: 290, lp: 8000, maxDeckPower: 4700, portrait: 'assets/bosses/tour_keith.png',
+    reward: 1250, dustReward: 100, lp: 8000, maxDeckPower: 4700, portrait: 'assets/bosses/tour_keith.png',
     aceIds: [48649353, 28563545, 59197169],
     lines: [
       'Acha que sorte vence aço puro? Minhas Máquinas foram feitas pra destruir qualquer estratégia.',
@@ -1316,7 +1316,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 5, round: 'Fase 2 · Quartas de Final', name: 'Shadi', title: 'Guardião das Relíquias',
     themeLabel: '🔮 Magos & Guardiões', races: ['Spellcaster', 'Rock'],
-    reward: 320, lp: 8000, maxDeckPower: 5000, portrait: 'assets/bosses/tour_shadi.png',
+    reward: 1500, dustReward: 115, lp: 8000, maxDeckPower: 5000, portrait: 'assets/bosses/tour_shadi.png',
     aceIds: [46986414, 68171737, 59197169],
     lines: [
       'As Relíquias do Milênio testam apenas aqueles de coração firme e mente serena.',
@@ -1326,7 +1326,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 6, round: 'Fase 2 · Quartas de Final', name: 'Yami Bakura', title: 'Portador do Anel',
     themeLabel: '😈 Demônios & Zumbis', races: ['Fiend', 'Zombie'],
-    reward: 360, lp: 8000, maxDeckPower: 5300, portrait: 'assets/bosses/tour_bakura.png',
+    reward: 1800, dustReward: 130, lp: 8000, maxDeckPower: 5300, portrait: 'assets/bosses/tour_bakura.png',
     aceIds: [70781052, 48649353, 59197169],
     lines: [
       'Que fascinante... Sinto o poder das Relíquias pulsando perto de você.',
@@ -1336,7 +1336,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 7, round: 'Fase 3 · Semifinal & Final', name: 'Isis', title: 'Guardiã do Destino',
     themeLabel: '🌊 Água & Fadas', races: ['Aqua', 'Fairy', 'Fish'],
-    reward: 410, lp: 8000, maxDeckPower: 5700, portrait: 'assets/bosses/tour_isis.png',
+    reward: 2200, dustReward: 150, lp: 8000, maxDeckPower: 5700, portrait: 'assets/bosses/tour_isis.png',
     aceIds: [6740720, 22702055, 46986414],
     lines: [
       'O Colar do Milênio já me revelou o fluxo desta partida... Mas um verdadeiro duelista pode desafiar o destino.',
@@ -1346,7 +1346,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 8, round: 'Fase 3 · Semifinal & Final', name: 'Maximillion Pegasus', title: 'Criador do Duelo de Monstros',
     themeLabel: '✨ Ilusões, Fadas & Magos', races: ['Spellcaster', 'Fairy', 'Fiend'],
-    reward: 470, lp: 8000, maxDeckPower: 6100, portrait: 'assets/bosses/tour_pegasus.png',
+    reward: 2600, dustReward: 180, lp: 8000, maxDeckPower: 6100, portrait: 'assets/bosses/tour_pegasus.png',
     aceIds: [46986414, 70781052, 59197169],
     lines: [
       'Ah, meu caro duelista... O Olho do Milênio já enxergou cada segredo escondido na sua mão.',
@@ -1356,7 +1356,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 9, round: 'Fase 3 · Semifinal & Final', name: 'Seto Kaiba', title: 'Presidente da KaibaCorp',
     themeLabel: '🐉 Dragões (Olhos Azuis)', races: ['Dragon'],
-    reward: 560, lp: 8000, maxDeckPower: 6600, portrait: 'assets/bosses/tour_kaiba.png',
+    reward: 3200, dustReward: 220, lp: 8000, maxDeckPower: 6600, portrait: 'assets/bosses/tour_kaiba.png',
     aceIds: [89631139, 39111158, 50913601],
     lines: [
       'Chegou até aqui? Impressionante... mas contra a fúria dos meus Dragões, coragem não basta.',
@@ -1366,7 +1366,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 10, round: 'Fase 3 · Semifinal & Final', name: 'Yami Yugi', title: 'Rei dos Jogos',
     themeLabel: '👑 Magos & Guerreiros do Faraó', races: ['Spellcaster', 'Warrior', 'Fiend'],
-    reward: 750, lp: 8000, maxDeckPower: 7400, portrait: 'assets/bosses/tour_yugi.png',
+    reward: 5000, dustReward: 300, lp: 8000, maxDeckPower: 7400, portrait: 'assets/bosses/tour_yugi.png',
     aceIds: [46986414, 70781052, 89631139],
     lines: [
       'A grande final do Torneio Mundial! Sinto a confiança que você deposita no coração das cartas.',
@@ -2006,7 +2006,33 @@ const ARENA_CHALLENGES = [
   }
 ];
 
-const RANKED_TIERS = ['MADEIRA', 'FERRO', 'BRONZE', 'PRATA', 'OURO', 'PLATINA', 'REI DOS JOGOS'];
+const RANKED_TIERS = [
+  'BRONZE',
+  'PRATA',
+  'OURO',
+  'DIAMANTE',
+  'ESMERALDA',
+  'CAMPEÃO',
+  'LENDA',
+  'MESTRE DOS DUELISTAS'
+];
+const TOURNAMENT_REQUIRED_RANK_IDX = 5; // CAMPEÃO
+const RANKED_DP_CAPS = [3000, 3600, 4300, 5100, 6000, 7000, 8200, null]; // null = sem limite no Mestre dos Duelistas
+
+function getCurrentSeasonKey() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  return `${d.getFullYear()}-${m}`;
+}
+function isCurrentSeasonTournamentCleared() {
+  if (typeof state === 'undefined' || !state) return false;
+  return Boolean(state.tournamentSeasonCleared && state.tournamentSeasonCleared[getCurrentSeasonKey()]);
+}
+function hasUnlockedCafeTournamentDuelists() {
+  if (typeof state === 'undefined' || !state) return false;
+  if (state.campaignClearedFinal) return true;
+  return Boolean(state.tournamentSeasonCleared && Object.keys(state.tournamentSeasonCleared).length > 0);
+}
 const FUSION_DUST_COST = {
   'Comum': 50,
   'Rara': 150,

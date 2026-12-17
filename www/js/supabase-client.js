@@ -326,3 +326,91 @@ async function initSupabaseAuth() {
     }
   } catch (e) {}
 }
+
+
+/* ==================== PROMO CODES (SUPABASE ANTI-EXPLOIT RPC) ==================== */
+async function redeemPromoCodeViaSupabase(rawCode) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) return { ok: false, error: 'Digite um código promocional.' };
+
+  if (typeof sb === 'undefined' || !sb) {
+    return { ok: false, error: 'Conexão com o servidor indisponível.' };
+  }
+  const { data: sessData } = await sb.auth.getSession();
+  const user = sessData && sessData.session ? sessData.session.user : null;
+  if (!user) {
+    return { ok: false, error: 'Faça login na sua conta para resgatar códigos promocionais.' };
+  }
+
+  const { data, error } = await sb.rpc('redeem_promo_code', { p_code: code });
+  if (error) {
+    return { ok: false, error: error.message || 'Erro ao validar o código.' };
+  }
+  if (!data || !data.ok) {
+    return { ok: false, error: (data && data.error) ? data.error : 'Código inválido ou já utilizado.' };
+  }
+  return { ok: true, code, usageTag: data.usage_tag || 'multi', rewards: data.rewards || {} };
+}
+
+
+/* ==================== FRIENDS LIST SYSTEM (SUPABASE) ==================== */
+async function searchDuelistsByLogin(query) {
+  const q = String(query || '').trim();
+  if (q.length < 2) return { ok: false, error: 'Digite pelo menos 2 caracteres do login.', results: [] };
+  if (typeof sb === 'undefined' || !sb) return { ok: false, error: 'Servidor indisponível.', results: [] };
+  const { data: sData } = await sb.auth.getSession();
+  if (!sData || !sData.session) return { ok: false, error: 'Faça login para buscar e adicionar amigos.', results: [] };
+
+  const { data, error } = await sb.rpc('search_duelist_by_login', { p_query: q });
+  if (error) return { ok: false, error: error.message || 'Erro ao buscar duelistas.', results: [] };
+  return { ok: true, results: Array.isArray(data) ? data : [] };
+}
+
+async function fetchFriendsBundle() {
+  if (typeof sb === 'undefined' || !sb) return { ok: false, error: 'Servidor indisponível.' };
+  const { data: sData } = await sb.auth.getSession();
+  if (!sData || !sData.session) return { ok: false, error: 'Faça login para usar a Lista de Amigos.' };
+
+  const { data, error } = await sb.rpc('get_my_friends_bundle');
+  if (error) return { ok: false, error: error.message || 'Erro ao carregar amigos.' };
+  return data || { ok: true, friends: [], incoming: [], outgoing: [] };
+}
+
+async function sendFriendRequestByUserId(targetUserId) {
+  if (typeof sb === 'undefined' || !sb) return { ok: false, error: 'Servidor indisponível.' };
+  const { data: sData } = await sb.auth.getSession();
+  const me = sData && sData.session ? sData.session.user : null;
+  if (!me) return { ok: false, error: 'Faça login primeiro.' };
+  if (!targetUserId || targetUserId === me.id) return { ok: false, error: 'Usuário inválido.' };
+
+  const { error } = await sb.from('friendships').insert({
+    requester_id: me.id,
+    addressee_id: targetUserId,
+    status: 'pending'
+  });
+  if (error) {
+    if (error.code === '23505') return { ok: false, error: 'Pedido já enviado ou vocês já são amigos.' };
+    return { ok: false, error: error.message || 'Não foi possível enviar o pedido.' };
+  }
+  return { ok: true };
+}
+
+async function respondFriendRequest(friendshipId, accept) {
+  if (typeof sb === 'undefined' || !sb) return { ok: false, error: 'Servidor indisponível.' };
+  if (accept) {
+    const { error } = await sb.from('friendships').update({ status: 'accepted' }).eq('id', friendshipId);
+    if (error) return { ok: false, error: error.message || 'Erro ao aceitar pedido.' };
+    return { ok: true };
+  } else {
+    const { error } = await sb.from('friendships').delete().eq('id', friendshipId);
+    if (error) return { ok: false, error: error.message || 'Erro ao recusar pedido.' };
+    return { ok: true };
+  }
+}
+
+async function removeFriendship(friendshipId) {
+  if (typeof sb === 'undefined' || !sb) return { ok: false, error: 'Servidor indisponível.' };
+  const { error } = await sb.from('friendships').delete().eq('id', friendshipId);
+  if (error) return { ok: false, error: error.message || 'Erro ao remover amigo.' };
+  return { ok: true };
+}

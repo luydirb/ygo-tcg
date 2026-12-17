@@ -61,6 +61,16 @@ function createDefaultState() {
     favoriteCards: [],
     pinnedTrophies: [],
     tutorialSeen: {},
+    redeemedPromoCodes: [],
+    debugUnlocked: false,
+    championInvited: false,
+    tournamentSeasonCleared: {},
+    settings: {
+      musicVol: 65,
+      sfxVol: 80,
+      vibration: true,
+      lang: 'pt-BR'
+    },
     decks: [
       { name: 'Deck 1', cards: [] },
       { name: 'Deck 2', cards: [] },
@@ -176,6 +186,16 @@ function normalizeStateObject(parsed) {
     favoriteCards: Array.isArray(parsed.favoriteCards) ? parsed.favoriteCards.map(Number).filter(Boolean).slice(0, 3) : [],
     pinnedTrophies: Array.isArray(parsed.pinnedTrophies) ? parsed.pinnedTrophies.map(String).filter(Boolean).slice(0, 3) : [],
     tutorialSeen: (parsed.tutorialSeen && typeof parsed.tutorialSeen === 'object') ? parsed.tutorialSeen : {},
+    redeemedPromoCodes: Array.isArray(parsed.redeemedPromoCodes) ? parsed.redeemedPromoCodes.map(String) : [],
+    debugUnlocked: Boolean(parsed.debugUnlocked),
+    championInvited: Boolean(parsed.championInvited),
+    tournamentSeasonCleared: (parsed.tournamentSeasonCleared && typeof parsed.tournamentSeasonCleared === 'object') ? parsed.tournamentSeasonCleared : {},
+    settings: {
+      musicVol: (parsed.settings && Number.isFinite(Number(parsed.settings.musicVol))) ? Math.max(0, Math.min(100, Number(parsed.settings.musicVol))) : 65,
+      sfxVol: (parsed.settings && Number.isFinite(Number(parsed.settings.sfxVol))) ? Math.max(0, Math.min(100, Number(parsed.settings.sfxVol))) : 80,
+      vibration: (parsed.settings && typeof parsed.settings.vibration === 'boolean') ? parsed.settings.vibration : true,
+      lang: (parsed.settings && parsed.settings.lang) ? String(parsed.settings.lang) : 'pt-BR'
+    },
     decks: normalizedDeckSlots,
     activeDeckSlot: activeSlot,
     customDeck: normalizedDeckSlots[activeSlot].cards,

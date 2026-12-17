@@ -100,31 +100,25 @@ let selectedCityBuilding = 'arena';
 let openCityDrawerKey = null;
 
 const PALACE_ROOM_SUBTABS = {
-  arena: [
+  arena_campaign: [
     { key: 'arena:campaign', label: 'TORNEIO' },
+    { key: 'arena:deck',     label: '🃏 MEUS DECKS' }
+  ],
+  arena_ranked: [
     { key: 'arena:ranked',   label: 'RANQUEADA' },
-    { key: 'arena:deck',     label: 'MEUS DECKS' }
+    { key: 'arena:deck',     label: '🃏 MEUS DECKS' }
   ],
-  bazar: [
-    { key: 'shrine:temple',    label: 'BOOSTERS' },
-    { key: 'bazar:shop',       label: 'LOJA' },
-    { key: 'bazar:fusion',     label: 'FUSÃO' },
-    { key: 'bazar:collection', label: 'COLEÇÃO' }
-  ],
+  bazar: [],
   cafe_duels: [
     { key: 'cafe:training',    label: 'TREINAMENTO' },
-    { key: 'cafe:pvp',         label: 'DUELO PRIVADO' }
+    { key: 'cafe:pvp',         label: 'DUELO PRIVADO' },
+    { key: 'cafe:deck',        label: '🃏 MEUS DECKS' }
   ],
   cafe_lounge: [
     { key: 'cafe:trade',       label: 'TROCA' },
-    { key: 'cafe:deck',        label: 'MEUS DECKS' },
-    { key: 'cafe:collection',  label: 'COLEÇÃO' }
+    { key: 'cafe:deck',        label: '🃏 MEUS DECKS' }
   ],
-  palace: [
-    { key: 'palace:profile',    label: 'PERFIL' },
-    { key: 'palace:collection', label: 'COLEÇÃO' },
-    { key: 'trophies:main',     label: 'TROFÉUS' }
-  ]
+  palace: []
 };
 
 const CITY_BUILDINGS_META = {
@@ -219,14 +213,59 @@ const MODERN_INTERIOR_META = {
 };
 
 const MILLENNIUM_RELICS = [
-  { id: 'puzzle',   name: 'Enigma do Milênio',  img: 'assets/icons/relic_puzzle.png',   icon: 'assets/icons/relic_puzzle.png',   bossId: 0,  bossName: 'Joey Wheeler' },
-  { id: 'eye',      name: 'Olho do Milênio',    img: 'assets/icons/relic_eye.png',      icon: 'assets/icons/relic_eye.png',      bossId: 2,  bossName: 'Weevil Underwood' },
-  { id: 'key',      name: 'Chave do Milênio',   img: 'assets/icons/relic_key.png',      icon: 'assets/icons/relic_key.png',      bossId: 4,  bossName: 'Bandit Keith' },
+  { id: 'scale',    name: 'Balança do Milênio', img: 'assets/icons/relic_scale.png',    icon: 'assets/icons/relic_scale.png',    bossId: 4,  bossName: 'Bandit Keith' },
+  { id: 'key',      name: 'Chave do Milênio',   img: 'assets/icons/relic_key.png',      icon: 'assets/icons/relic_key.png',      bossId: 5,  bossName: 'Shadi' },
   { id: 'ring',     name: 'Anel do Milênio',    img: 'assets/icons/relic_ring.png',     icon: 'assets/icons/relic_ring.png',     bossId: 6,  bossName: 'Yami Bakura' },
   { id: 'necklace', name: 'Colar do Milênio',   img: 'assets/icons/relic_necklace.png', icon: 'assets/icons/relic_necklace.png', bossId: 7,  bossName: 'Isis' },
+  { id: 'eye',      name: 'Olho do Milênio',    img: 'assets/icons/relic_eye.png',      icon: 'assets/icons/relic_eye.png',      bossId: 8,  bossName: 'Maximillion Pegasus' },
   { id: 'rod',      name: 'Cetro do Milênio',   img: 'assets/icons/relic_rod.png',      icon: 'assets/icons/relic_rod.png',      bossId: 9,  bossName: 'Seto Kaiba' },
-  { id: 'scale',    name: 'Balança do Milênio', img: 'assets/icons/relic_scale.png',    icon: 'assets/icons/relic_scale.png',    bossId: 10, bossName: 'Yami Yugi' }
+  { id: 'puzzle',   name: 'Enigma do Milênio',  img: 'assets/icons/relic_puzzle.png',   icon: 'assets/icons/relic_puzzle.png',   bossId: 10, bossName: 'Yami Yugi' }
 ];
+
+const RANK_EMBLEM_THEMES = [
+  { name: 'BRONZE',  c1: '#d98a4e', c2: '#7c3f18', stroke: '#f4b986', gem: '#fb923c', glyph: 'I' },
+  { name: 'PRATA',   c1: '#cbd5e1', c2: '#475569', stroke: '#f8fafc', gem: '#93c5fd', glyph: 'II' },
+  { name: 'OURO',    c1: '#facc15', c2: '#92400e', stroke: '#fef08a', gem: '#fde047', glyph: '★' },
+  { name: 'DIAMANTE',c1: '#38bdf8', c2: '#1e3a8a', stroke: '#bae6fd', gem: '#e0f2fe', glyph: '◆' },
+  { name: 'ESMERALDA',c1:'#34d399', c2: '#065f46', stroke: '#a7f3d0', gem: '#6ee7b7', glyph: '❖' },
+  { name: 'CAMPEÃO', c1: '#f43f5e', c2: '#7f1d1d', stroke: '#fde047', gem: '#facc15', glyph: '♛', crown: true },
+  { name: 'LENDA',   c1: '#a855f7', c2: '#3b0764', stroke: '#fde047', gem: '#f0abfc', glyph: '✦', wings: true },
+  { name: 'MESTRE',  c1: '#fbbf24', c2: '#1e1b4b', stroke: '#fef08a', gem: '#38bdf8', glyph: '👑', wings: true, crown: true }
+];
+
+function buildRankEmblemSVG(tierIdx, size = 64) {
+  const idx = Math.max(0, Math.min(RANK_EMBLEM_THEMES.length - 1, Number(tierIdx) || 0));
+  const t = RANK_EMBLEM_THEMES[idx];
+  const gid = `rkGrad_${idx}_${size}`;
+  const wingsSvg = t.wings
+    ? `<path d="M12 42 L2 28 L18 32 Z M68 42 L78 28 L62 32 Z" fill="${t.stroke}" opacity="0.85"/>`
+    : '';
+  const crownSvg = t.crown
+    ? `<path d="M27 16 L33 8 L40 14 L47 8 L53 16 Z" fill="#fde047" stroke="#78350f" stroke-width="1.4"/>`
+    : '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 80 80" style="display:inline-block; vertical-align:middle; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.55));">
+    <defs>
+      <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${t.c1}"/>
+        <stop offset="100%" stop-color="${t.c2}"/>
+      </linearGradient>
+    </defs>
+    ${wingsSvg}
+    ${crownSvg}
+    <polygon points="40,14 64,25 60,55 40,70 20,55 16,25" fill="url(#${gid})" stroke="${t.stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+    <polygon points="40,21 57,29 54,51 40,62 26,51 23,29" fill="rgba(5,10,24,0.42)" stroke="${t.stroke}" stroke-width="1" opacity="0.9"/>
+    <text x="40" y="47" text-anchor="middle" fill="${t.gem}" font-family="Cinzel, serif" font-size="${idx === 7 ? '18' : '20'}" font-weight="900">${t.glyph}</text>
+  </svg>`;
+}
+
+function showChampionTournamentInviteModal() {
+  if (typeof showFmDialog !== 'function') return;
+  showFmDialog(
+    '👑 CONVITE OFICIAL · SETO KAIBA',
+    '“Então você finalmente alcançou o ranque CAMPEÃO... Nada mal.\n\nComo presidente da KaibaCorp, convoco você oficialmente para o TORNEIO MUNDIAL na Arena! Sem limite de DP e sem custo de Energia — venha provar se merece enfrentar os melhores do planeta!”',
+    { titleColor: '#fde047' }
+  );
+}
 
 const BOSS_PREDUEL_QUOTES = {
   0:  'Mostre-me se você realmente merece carregar um baralho neste torneio. Vamos começar com um duelo de verdade!',
@@ -507,6 +546,8 @@ function initModernHubVisuals() {
   const flashes = Array.from({ length: 5 }, () => ({ el: mk('circle', { cx: 0, cy: 0, r: 4.2, fill: '#ffffff', opacity: 0, filter: 'url(#modern-soft-blur)' }, flashesLayer), timer: 1.0 + Math.random() * 3.5, life: 0 }));
 
   let t = 0, lastTs = performance.now();
+  const isMobileGpu = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
+  let lastWaterTs = 0;
 
   function modernLoop(ts) {
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
@@ -515,9 +556,12 @@ function initModernHubVisuals() {
     if (currentMainScreen === 'hub' && !activeModernInterior) {
       t += dt;
 
-      // 1. Water & Fountain
-      if (waterTurb)  waterTurb.setAttribute('baseFrequency',  `${(0.0135 + Math.sin(t * 0.55) * 0.0028).toFixed(4)} ${(0.086 + Math.cos(t * 0.78) * 0.014).toFixed(4)}`);
-      if (waterTurb2) waterTurb2.setAttribute('baseFrequency', `${(0.021 + Math.cos(t * 0.62 + 1.2) * 0.0035).toFixed(4)} ${(0.122 + Math.sin(t * 0.85 + 0.7) * 0.018).toFixed(4)}`);
+      // 1. Water & Fountain (throttled on mobile GPUs to prevent Chrome Android SVG tile flicker)
+      if (!isMobileGpu || (ts - lastWaterTs) >= 120) {
+        lastWaterTs = ts;
+        if (waterTurb)  waterTurb.setAttribute('baseFrequency',  `${(0.0135 + Math.sin(t * 0.55) * 0.0028).toFixed(4)} ${(0.086 + Math.cos(t * 0.78) * 0.014).toFixed(4)}`);
+        if (waterTurb2) waterTurb2.setAttribute('baseFrequency', `${(0.021 + Math.cos(t * 0.62 + 1.2) * 0.0035).toFixed(4)} ${(0.122 + Math.sin(t * 0.85 + 0.7) * 0.018).toFixed(4)}`);
+      }
       for (const r of fRings) {
         const p = (t * 0.42 + r.off) % 1;
         r.el.setAttribute('rx', (5 + p * 18).toFixed(1));
@@ -740,12 +784,11 @@ function openModernBuilding(key) {
   activeModernInterior = key;
   const backBtn = document.getElementById('btn-modern-interior-back');
   if (backBtn) backBtn.classList.add('show');
-  if (typeof maybeStartYugiTutorial === 'function') {
-    maybeStartYugiTutorial(key, 560);
-  }
+  if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack(key);
 }
 
 function closeModernInterior() {
+  if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('city');
   ['shop', 'club', 'museum', 'stadium'].forEach(k => {
     const sc = document.getElementById('mscene-' + k);
     if (sc) sc.classList.remove('open');
@@ -1031,7 +1074,14 @@ function openPalaceRoom(roomKey, subKey = null) {
   }
   if (roomKey === 'arena') {
     const sub = subKey || 'arena:campaign';
-    renderRoomSubnav('arena', sub);
+    if (sub === 'arena:deck') {
+      const prevBar = activeArenaTab === 'ranked' ? 'arena_ranked' : 'arena_campaign';
+      renderRoomSubnav(prevBar, 'arena:deck');
+    } else if (sub === 'arena:ranked') {
+      renderRoomSubnav('arena_ranked', 'arena:ranked');
+    } else {
+      renderRoomSubnav('arena_campaign', 'arena:campaign');
+    }
     if (sub === 'arena:deck') {
       switchMainScreen('deck');
     } else {
@@ -2323,7 +2373,7 @@ function renderArenaChallenges() {
   const listEl = document.getElementById('arena-challenges-list');
   if (!listEl) return;
 
-  listEl.innerHTML = ARENA_CHALLENGES.map(ch => {
+  const challengesHtml = ARENA_CHALLENGES.map(ch => {
     const cleared = Boolean(state.challengeFirstClear && state.challengeFirstClear[ch.id]);
     const check = state.useCustomDeck
       ? evaluateDeckForChallenge(ch, state.customDeck)
@@ -2354,6 +2404,27 @@ function renderArenaChallenges() {
       </div>
     `;
   }).join('');
+
+  let cafeDuelistsHtml = '';
+  if (typeof hasUnlockedCafeTournamentDuelists === 'function' && hasUnlockedCafeTournamentDuelists() && typeof CAMPAIGN_BOSSES !== 'undefined') {
+    cafeDuelistsHtml = `
+      <div class="md-round-hdr" style="margin-top:6px;">☕ DUELISTAS DO TORNEIO (LIBERADOS NO CAFÉ)</div>
+      ${CAMPAIGN_BOSSES.map(b => `
+        <div class="md-duelist-card">
+          <div class="md-d-av">
+            <img src="${b.portrait || 'assets/bosses/tour_rex.png'}" alt="${escapeHtml(b.name)}" draggable="false" />
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div class="font-cinzel" style="font-size:12px; font-weight:800; color:#f4f7ff;">${escapeHtml(b.name)}</div>
+            <div style="font-size:10px; color:#5cb8ff; font-weight:700;">${escapeHtml(b.themeLabel || b.title || '')}</div>
+          </div>
+          <button type="button" class="fm-btn-gold start-cafe-boss-btn" data-cafe-boss-id="${b.id}" style="padding:7px 10px; font-size:10px; flex-shrink:0;">DUELAR</button>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  listEl.innerHTML = challengesHtml + cafeDuelistsHtml;
 }
 
 function renderArenaHub() {
@@ -2376,65 +2447,112 @@ function renderArenaHub() {
   document.getElementById('arena-tab-quiz').className = activeArenaTab === 'quiz' ? 'fm-btn-gold' : 'fm-btn';
 
   if (activeArenaTab === 'campaign') {
-    const diffCfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
-      ? TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
-      : { rewardMult: 1, dpMul: 1 };
+    const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
+    const curRankIdx = Number(state.rankedTierIdx) || 0;
+    const bossListEl = document.getElementById('campaign-boss-list');
 
-    document.querySelectorAll('#tour-diff-bar [data-tour-diff]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tourDiff === activeTournamentDifficulty);
-    });
+    if (curRankIdx < reqIdx) {
+      const reqName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[reqIdx]) ? RANKED_TIERS[reqIdx] : 'CAMPEÃO';
+      const curName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[curRankIdx]) ? RANKED_TIERS[curRankIdx] : 'BRONZE';
+      bossListEl.innerHTML = `
+        <div class="fm-window-lapis" style="padding:18px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:9px;">
+          ${buildRankEmblemSVG(reqIdx, 72)}
+          <div class="font-cinzel" style="font-size:14px; font-weight:900; color:#fde047; letter-spacing:1px;">🔒 TORNEIO BLOQUEADO</div>
+          <div style="font-size:12px; color:#e2e8f0; line-height:1.45;">
+            Apenas duelistas do ranque <strong style="color:#fde047;">${escapeHtml(reqName)}</strong> ou superior recebem o convite oficial para o Torneio Mundial!
+          </div>
+          <div style="font-size:11px; color:#94a3b8;">
+            Seu ranque atual: <strong style="color:#7dd3fc;">${escapeHtml(curName)}</strong> · Sem limite de DP · 0⚡ · 1x por Season
+          </div>
+          <button type="button" class="fm-btn-gold" onclick="activeArenaTab='ranked'; renderArenaHub();" style="padding:9px 16px; font-size:11px; margin-top:4px;">⚔️ IR PARA RANQUEADA</button>
+        </div>
+      `;
+    } else if (typeof isCurrentSeasonTournamentCleared === 'function' && isCurrentSeasonTournamentCleared()) {
+      bossListEl.innerHTML = `
+        <div class="fm-window-lapis" style="padding:18px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:9px;">
+          <div style="font-size:40px;">🏆</div>
+          <div class="font-cinzel" style="font-size:14.5px; font-weight:900; color:#4ade80; letter-spacing:1px;">CAMPEÃO DA SEASON!</div>
+          <div style="font-size:12px; color:#e2e8f0; line-height:1.45;">
+            Você já conquistou o <strong>Torneio Mundial</strong> nesta Season (${escapeHtml(getCurrentSeasonKey())})!
+          </div>
+          <div style="font-size:11px; color:#94a3b8; line-height:1.4;">
+            Os 11 duelistas do torneio agora estão liberados para revanches livres no <strong>Café dos Duelistas</strong>. O Torneio abre novamente na próxima Season!
+          </div>
+        </div>
+      `;
+    } else {
+      const diffCfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
+        ? TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
+        : { rewardMult: 1, dpMul: 1 };
 
-    // Agrupa os participantes oficiais por fase do Torneio
-    const rounds = [];
-    const byRound = {};
-    CAMPAIGN_BOSSES.forEach(b => {
-      const rName = b.round || 'Torneio Mundial';
-      if (!byRound[rName]) {
-        byRound[rName] = [];
-        rounds.push(rName);
-      }
-      byRound[rName].push(b);
-    });
+      document.querySelectorAll('#tour-diff-bar [data-tour-diff]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tourDiff === activeTournamentDifficulty);
+      });
 
-    document.getElementById('campaign-boss-list').innerHTML = rounds.map(rName => {
-      const cardsHtml = byRound[rName].map(b => {
-        const unlocked = b.id <= state.campaignUnlocked;
-        const cleared = Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]) || b.id < state.campaignUnlocked || (b.id === CAMPAIGN_BOSSES.length - 1 && state.campaignClearedFinal);
-        const isNext = unlocked && !cleared;
-        const goldVal = Math.round((cleared ? Math.min(400, Math.round(b.reward * 0.35) + 120) : b.reward) * (diffCfg.rewardMult || 1));
-        const relic = MILLENNIUM_RELICS.find(r => r.bossId === b.id);
-        const relicShort = relic ? String(relic.name).replace(/\s+do\s+Milênio/i, '') : '';
-        const cardCls = !unlocked ? 'locked' : (isNext ? 'next' : '');
-        const btnHtml = !unlocked
-          ? `<span style="font-size:12px; color:#8ea8d4; font-weight:800; padding:0 6px;">🔒</span>`
-          : `<button type="button" class="${isNext ? 'fm-btn-gold' : 'fm-btn'} start-boss-btn" data-boss-id="${b.id}" style="padding:7px 10px; font-size:10px; flex-shrink:0;">${isNext ? 'DESAFIAR' : 'REVANCHE'}</button>`;
+      const rounds = [];
+      const byRound = {};
+      CAMPAIGN_BOSSES.forEach(b => {
+        const rName = b.round || 'Torneio Mundial';
+        if (!byRound[rName]) {
+          byRound[rName] = [];
+          rounds.push(rName);
+        }
+        byRound[rName].push(b);
+      });
 
-        return `
-          <div class="md-duelist-card ${cardCls}">
-            <div class="md-d-av">
-              <img src="${b.portrait || 'assets/bosses/tour_rex.png'}" alt="${escapeHtml(b.name)}" draggable="false" />
-            </div>
-            <div style="flex:1; min-width:0;">
-              <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#86efac' : '#f4f7ff'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                ${escapeHtml(b.name)} ${cleared ? '✓' : ''}
+      bossListEl.innerHTML = `<div style="font-size:10px; color:#93c5fd; text-align:center; padding:2px 4px;">✦ Sem limite de DP · 0⚡ Energia · 1x por Season (${escapeHtml(typeof getCurrentSeasonKey === 'function' ? getCurrentSeasonKey() : '')})</div>` + rounds.map(rName => {
+        const cardsHtml = byRound[rName].map(b => {
+          const unlocked = b.id <= state.campaignUnlocked;
+          const cleared = Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]) || b.id < state.campaignUnlocked || (b.id === CAMPAIGN_BOSSES.length - 1 && state.campaignClearedFinal);
+          const isNext = unlocked && !cleared;
+          const goldVal = Math.round(b.reward * (diffCfg.rewardMult || 1));
+          const dustVal = Math.round((b.dustReward || 60) * (diffCfg.rewardMult || 1));
+          const relic = MILLENNIUM_RELICS.find(r => r.bossId === b.id);
+          const relicShort = relic ? String(relic.name).replace(/\s+do\s+Milênio/i, '') : '';
+          const cardCls = !unlocked ? 'locked' : (isNext ? 'next' : '');
+          const btnHtml = !unlocked
+            ? `<span style="font-size:12px; color:#8ea8d4; font-weight:800; padding:0 6px;">🔒</span>`
+            : `<button type="button" class="${isNext ? 'fm-btn-gold' : 'fm-btn'} start-boss-btn" data-boss-id="${b.id}" style="padding:7px 10px; font-size:10px; flex-shrink:0;">${isNext ? 'DESAFIAR' : 'REVANCHE'}</button>`;
+
+          return `
+            <div class="md-duelist-card ${cardCls}">
+              <div class="md-d-av">
+                <img src="${b.portrait || 'assets/bosses/tour_rex.png'}" alt="${escapeHtml(b.name)}" draggable="false" />
               </div>
-              <div style="font-size:10px; color:#5cb8ff; font-weight:700; margin-top:1px;">
-                ${escapeHtml(b.themeLabel || b.title || '')}
+              <div style="flex:1; min-width:0;">
+                <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#86efac' : '#f4f7ff'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${escapeHtml(b.name)} ${cleared ? '✓' : ''}
+                </div>
+                <div style="font-size:10px; color:#5cb8ff; font-weight:700; margin-top:1px;">
+                  ${escapeHtml(b.themeLabel || b.title || '')}
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
+                  <span class="md-dtag tabular">🪙 +${goldVal.toLocaleString('pt-BR')} G</span>
+                  <span class="md-dtag tabular" style="color:#f5d0fe; border-color:rgba(232,121,249,0.45);">✨ +${dustVal} Frag.</span>
+                  ${relic ? `<span class="md-dtag relic"><img src="${relic.img || relic.icon}" alt="" /> ${escapeHtml(relicShort)}${cleared ? ' ✓' : ''}</span>` : ''}
+                </div>
               </div>
-              <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
-                <span class="md-dtag tabular">🪙 +${goldVal} G</span>
-                ${relic ? `<span class="md-dtag relic"><img src="${relic.img || relic.icon}" alt="" /> ${escapeHtml(relicShort)}${cleared ? ' ✓' : ''}</span>` : ''}
-              </div>
-            </div>
-            ${btnHtml}
-          </div>`;
+              ${btnHtml}
+            </div>`;
+        }).join('');
+        return `<div class="md-round-hdr">${escapeHtml(rName)}</div>${cardsHtml}`;
       }).join('');
-      return `<div class="md-round-hdr">${escapeHtml(rName)}</div>${cardsHtml}`;
-    }).join('');
+    }
   } else if (activeArenaTab === 'challenges') {
     renderArenaChallenges();
   } else if (activeArenaTab === 'ranked') {
-    document.getElementById('ranked-tier-name').textContent = RANKED_TIERS[state.rankedTierIdx] || 'MADEIRA';
+    const tierIdx = Number(state.rankedTierIdx) || 0;
+    const tierName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[tierIdx]) ? RANKED_TIERS[tierIdx] : 'BRONZE';
+    const dpCap = (typeof RANKED_DP_CAPS !== 'undefined') ? RANKED_DP_CAPS[tierIdx] : null;
+    const emblemEl = document.getElementById('ranked-tier-emblem');
+    if (emblemEl) emblemEl.innerHTML = buildRankEmblemSVG(tierIdx, 66);
+    document.getElementById('ranked-tier-name').textContent = tierName;
+    const dpCapEl = document.getElementById('ranked-dp-cap-pill');
+    if (dpCapEl) {
+      dpCapEl.textContent = dpCap
+        ? `⚡ Limite do Rank: ${dpCap.toLocaleString('pt-BR')} DP`
+        : '⚡ Sem limite de DP (Rank Máximo!)';
+    }
     document.getElementById('ranked-win-streak').textContent = `${state.rankedWinStreak} / 5`;
     document.getElementById('ranked-loss-streak').textContent = `${state.rankedLossStreak} / 3`;
 
@@ -3121,13 +3239,13 @@ function renderProfileScreen() {
     </div>
 
     <div class="md-panel">
-      <div class="md-sec-title"><span>Conta &amp; Ajuda</span></div>
-      <div style="display:flex; gap:8px;">
-        <button type="button" class="fm-btn-gold" id="btn-prof-open-auth" style="flex:1; padding:8px; font-size:10.5px;">
-          ${state.loggedIn ? 'CONTA &amp; AVATAR' : 'ENTRAR / CADASTRAR'}
+      <div class="md-sec-title"><span>Social &amp; Conta</span></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+        <button type="button" class="fm-btn-gold" id="btn-prof-open-friends" style="padding:8px; font-size:10.5px;">
+          👥 LISTA DE AMIGOS
         </button>
-        <button type="button" class="fm-btn" id="btn-prof-replay-tutorial" style="padding:8px 11px; font-size:10.5px;">
-          🎓 REVER TUTORIAL
+        <button type="button" class="fm-btn" id="btn-prof-open-auth" style="padding:8px; font-size:10.5px;">
+          ${state.loggedIn ? 'CONTA &amp; AVATAR' : 'ENTRAR / CADASTRAR'}
         </button>
       </div>
     </div>

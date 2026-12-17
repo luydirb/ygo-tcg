@@ -33,7 +33,9 @@ function duelFxShake() {
   grid.classList.remove('duel-anim-shake');
   void grid.offsetWidth;
   grid.classList.add('duel-anim-shake');
-  if (navigator.vibrate) {
+  if (typeof AudioEngine !== 'undefined') {
+    AudioEngine.vibrate(25);
+  } else if (navigator.vibrate) {
     try { navigator.vibrate(25); } catch (e) {}
   }
 }
@@ -602,24 +604,38 @@ function buildAIDuelDeck(bossObj, challengeObj = null) {
 }
 
 function startDuel(mode, targetObj = null) {
-  const bossObj = mode === 'campaign' ? targetObj : null;
+  const bossObj = (mode === 'campaign' || mode === 'cafe_boss') ? targetObj : null;
   const challengeObj = mode === 'challenge' ? targetObj : null;
 
   sanitizeCustomDeck();
 
-  // Check Campaign 1st-clear Deck Power limit
+  // Torneio Mundial: sem limite de DP, sem gasto de energia, exige ranque CAMPEÃO e 1x por Season
   let activeMaxPower = null;
-  if (mode === 'campaign' && bossObj && bossObj.maxDeckPower) {
-    const alreadyCleared = Boolean(state.campaignFirstClear && state.campaignFirstClear[bossObj.id]);
-    if (!alreadyCleared) {
-      activeMaxPower = bossObj.maxDeckPower;
+  if (mode === 'campaign' && bossObj) {
+    const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
+    if ((Number(state.rankedTierIdx) || 0) < reqIdx) {
+      const reqName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[reqIdx]) ? RANKED_TIERS[reqIdx] : 'CAMPEÃO';
+      showFmDialog('🔒 TORNEIO BLOQUEADO', `Alcance o ranque ${reqName} na Arena PvP / Ranqueada para receber o convite oficial do Torneio Mundial!`, { titleColor: '#fde047' });
+      return;
+    }
+    if (typeof isCurrentSeasonTournamentCleared === 'function' && isCurrentSeasonTournamentCleared()) {
+      showFmDialog('🏆 SEASON CONCLUÍDA', 'Você já concluiu o Torneio Mundial nesta Season!\n\nVocê pode enfrentar qualquer duelista do torneio livremente no Café dos Duelistas.', { titleColor: '#4ade80' });
+      return;
+    }
+  }
+
+  // Ranqueada: aplica limitação de DP por rank para incentivar cartas comuns nos elos menores
+  if (mode === 'ranked' && typeof RANKED_DP_CAPS !== 'undefined') {
+    const cap = RANKED_DP_CAPS[Number(state.rankedTierIdx) || 0];
+    if (cap) {
+      activeMaxPower = cap;
       if (state.useCustomDeck && state.customDeck.length >= 15) {
         const curPower = getDeckPower(state.customDeck);
-        if (curPower > activeMaxPower) {
-          const slotName = (ensureDeckSlots().name || `Deck ${state.activeDeckSlot + 1}`);
+        if (curPower > cap) {
+          const tierName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[state.rankedTierIdx]) ? RANKED_TIERS[state.rankedTierIdx] : 'atual';
           showFmDialog(
-            '⚡ PODER DO DECK ACIMA DO LIMITE',
-            `Na 1ª vitória contra ${bossObj.name}, o limite é ${activeMaxPower.toLocaleString('pt-BR')} DP.\n\nSeu "${slotName}" tem ${curPower.toLocaleString('pt-BR')} DP.\n\nTroque para outro slot de Deck (🃏 no topo), ajuste suas cartas ou desative o Deck Custom (Auto-Deck se adapta ao limite).`,
+            '⚡ DECK ACIMA DO LIMITE DO RANK',
+            `O ranque ${tierName} permite no máximo ${cap.toLocaleString('pt-BR')} DP (seu deck atual tem ${curPower.toLocaleString('pt-BR')} DP).\n\nUse cartas mais comuns/equilibradas no seu Deck ou desative o Deck Custom (o Auto-Deck se adapta automaticamente ao limite).`,
             { titleColor: '#fde047' }
           );
           return;
@@ -649,7 +665,7 @@ function startDuel(mode, targetObj = null) {
     }
   }
 
-  if (!consumeEnergy(1)) {
+  if (mode !== 'tutorial' && mode !== 'campaign' && !consumeEnergy(1)) {
     const waitStr = getEnergyCountdownText() || '05:00';
     showFmDialog('⚡ SEM ENERGIA', `Você precisa de 1 ⚡ para duelar.\nPróxima recarga (+1 ⚡) em ${waitStr}.`, { titleColor: '#f87171' });
     return;
@@ -661,6 +677,15 @@ function startDuel(mode, targetObj = null) {
   document.getElementById('arena-panel-quiz').style.display = 'none';
   document.getElementById('arena-duel-screen').style.display = 'flex';
   document.body.classList.add('in-duel');
+  const boardGridEl = document.getElementById('duel-board-grid');
+  if (boardGridEl) {
+    const isCafeMode = (mode === 'challenge' || mode === 'cafe_boss' || mode === 'tutorial' || mode === 'pvp');
+    boardGridEl.classList.toggle('board-theme-cafe', isCafeMode);
+    boardGridEl.classList.toggle('board-theme-arena', !isCafeMode);
+  }
+  if (typeof AudioEngine !== 'undefined') {
+    AudioEngine.playTrack(mode === 'campaign' ? 'duelBoss' : 'duel');
+  }
 
   const plrDeck = buildPlayerDuelDeck(activeMaxPower);
   const aiDeck = buildAIDuelDeck(bossObj, challengeObj);
@@ -720,12 +745,17 @@ function startDuel(mode, targetObj = null) {
     });
   }
 
-  document.getElementById('duel-opp-name').textContent = challengeObj
-    ? challengeObj.name.toUpperCase()
-    : bossObj ? bossObj.name.toUpperCase() : `RIVAL ${RANKED_TIERS[state.rankedTierIdx]}`;
+  document.getElementById('duel-opp-name').textContent = mode === 'tutorial'
+    ? 'YUGI MUTO (TREINO)'
+    : challengeObj
+      ? challengeObj.name.toUpperCase()
+      : bossObj ? bossObj.name.toUpperCase() : `RIVAL ${RANKED_TIERS[state.rankedTierIdx]}`;
   const oppPortraitEl = document.getElementById('duel-opp-portrait');
   if (oppPortraitEl) {
-    if (bossObj && bossObj.portrait) {
+    if (mode === 'tutorial') {
+      oppPortraitEl.src = 'assets/icons/yugi_muto_guide.png';
+      oppPortraitEl.style.display = 'block';
+    } else if (bossObj && bossObj.portrait) {
       oppPortraitEl.src = bossObj.portrait;
       oppPortraitEl.style.display = 'block';
     } else {
@@ -2715,14 +2745,18 @@ function checkDuelEnd() {
       if (isFirstClear) {
         reward = Math.round(duel.boss.reward * mult);
         state.campaignFirstClear[duel.boss.id] = true;
-        extraLine += '★ Bônus de 1ª Vitória no Torneio!\n';
+        extraLine += '★ Vitória no Torneio Mundial!\n';
       } else {
-        reward = Math.round(Math.min(400, Math.round(duel.boss.reward * 0.35) + 120) * mult);
-        extraLine += 'Revanche concluída!\n';
+        reward = Math.round(duel.boss.reward * mult);
+        extraLine += '★ Vitória no Torneio da Season!\n';
       }
+      const baseTourDust = Math.round((duel.boss.dustReward || 60) * mult);
+      const tourDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(baseTourDust) : baseTourDust;
+      state.fusionDust = (Number(state.fusionDust) || 0) + tourDust;
+      extraLine += `✨ +${tourDust} Fragmentos do Milênio!\n`;
 
-      // Boss Card Drop: 100% on 1st clear, 40% on rematches
-      if (duel.boss.aceIds && duel.boss.aceIds.length && (isFirstClear || Math.random() < 0.40)) {
+      // Boss Card Drop: 100% on Tournament wins
+      if (duel.boss.aceIds && duel.boss.aceIds.length) {
         const dropId = duel.boss.aceIds[Math.floor(Math.random() * duel.boss.aceIds.length)];
         const found = cardPool.find(c => c.id === dropId);
         if (found) {
@@ -2734,10 +2768,30 @@ function checkDuelEnd() {
 
       if (duel.boss.id === CAMPAIGN_BOSSES.length - 1) {
         state.campaignClearedFinal = true;
+        if (!state.tournamentSeasonCleared) state.tournamentSeasonCleared = {};
+        if (typeof getCurrentSeasonKey === 'function') {
+          state.tournamentSeasonCleared[getCurrentSeasonKey()] = true;
+        }
+        // Grande Prêmio de Campeão da Season: +1 Booster de CADA coleção + 500 Frag. + 250 XP
+        const allSets = (typeof PACK_SETS !== 'undefined' && Array.isArray(PACK_SETS))
+          ? PACK_SETS.map(s => s.id)
+          : ['FM1', 'FM2', 'FM3', 'FM4', 'FM5', 'FM6'];
+        if (typeof addFreePacksForSet === 'function') {
+          allSets.forEach(sid => addFreePacksForSet(sid, 1));
+        } else {
+          state.freePacksLeft = (state.freePacksLeft || 0) + allSets.length;
+        }
+        const champDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(500) : 500;
+        state.fusionDust = (Number(state.fusionDust) || 0) + champDust;
+        if (typeof addDuelistXp === 'function') addDuelistXp(250);
+        extraLine += `🏆 CAMPEÃO DA SEASON! +1 BOOSTER DE CADA COLEÇÃO · ✨ +${champDust} Frag. · +250 XP!\n☕ Os 11 duelistas agora estão liberados no Café!\n`;
       }
       if (duel.boss.id === state.campaignUnlocked && state.campaignUnlocked < CAMPAIGN_BOSSES.length - 1) {
         state.campaignUnlocked++;
       }
+    } else if (duel.mode === 'cafe_boss' && duel.boss) {
+      reward = Math.min(360, Math.round(duel.boss.reward * 0.45) + 100);
+      extraLine += `☕ Revanche no Café contra ${duel.boss.name} vencida!\n`;
     } else if (duel.mode === 'challenge' && duel.challenge) {
       if (!state.challengeFirstClear) state.challengeFirstClear = {};
       const ch = duel.challenge;
@@ -2769,6 +2823,15 @@ function checkDuelEnd() {
         if (state.rankedTierIdx < RANKED_TIERS.length - 1) {
           state.rankedTierIdx++;
           extraLine += `⬆ PROMOVIDO para ${RANKED_TIERS[state.rankedTierIdx]}!\n`;
+          const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
+          if (state.rankedTierIdx >= reqIdx && !state.championInvited) {
+            state.championInvited = true;
+            setTimeout(() => {
+              if (typeof showChampionTournamentInviteModal === 'function') {
+                showChampionTournamentInviteModal();
+              }
+            }, 900);
+          }
         }
       }
     }
