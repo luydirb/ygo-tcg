@@ -546,21 +546,71 @@ function initModernHubVisuals() {
   const flashes = Array.from({ length: 5 }, () => ({ el: mk('circle', { cx: 0, cy: 0, r: 4.2, fill: '#ffffff', opacity: 0, filter: 'url(#modern-soft-blur)' }, flashesLayer), timer: 1.0 + Math.random() * 3.5, life: 0 }));
 
   let t = 0, lastTs = performance.now();
-  const isMobileGpu = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
-  let lastWaterTs = 0;
+  const isMobileGpu = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  let lastMobileFrameTs = 0;
+
+  // Mobile GPU/CPU protection (fixes Chrome Android SVG tile flicker & Safari iOS overheating/lag)
+  if (isMobileGpu) {
+    document.body.classList.add('is-mobile');
+    const wRipple = document.getElementById('modern-water-ripple-img');
+    const wShimmer = document.getElementById('modern-water-shimmer-img');
+    if (wRipple) wRipple.removeAttribute('filter');
+    if (wShimmer) {
+      wShimmer.removeAttribute('filter');
+      wShimmer.style.mixBlendMode = 'normal';
+    }
+    const cloudsG = document.getElementById('modern-clouds-layer');
+    if (cloudsG) cloudsG.removeAttribute('filter');
+    const spot1 = document.getElementById('modern-spot-1');
+    const spot2 = document.getElementById('modern-spot-2');
+    if (spot1) { const p = spot1.querySelector('polygon'); if (p) p.removeAttribute('filter'); }
+    if (spot2) { const p = spot2.querySelector('polygon'); if (p) p.removeAttribute('filter'); }
+    const holoLine = document.getElementById('modern-holo-line');
+    if (holoLine) holoLine.removeAttribute('filter');
+    document.querySelectorAll('#view-hub svg g[style*="mix-blend-mode"]').forEach(g => {
+      g.style.mixBlendMode = 'normal';
+    });
+  }
 
   function modernLoop(ts) {
-    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    // Pause completely when tab is hidden, title splash is covering screen, or a modal is open
+    if (document.hidden) {
+      lastTs = ts;
+      requestAnimationFrame(modernLoop);
+      return;
+    }
+    const splashEl = document.getElementById('title-splash-overlay');
+    const splashVisible = splashEl && !splashEl.classList.contains('gone');
+    const anyModalOpen = Boolean(document.querySelector('.fm-modal-backdrop.open'));
+    if (splashVisible || anyModalOpen || currentMainScreen !== 'hub' || activeModernInterior) {
+      lastTs = ts;
+      requestAnimationFrame(modernLoop);
+      return;
+    }
+
+    // Throttle mobile city loop to ~20fps so Safari iOS stays cool & responsive and Android never flickers
+    if (isMobileGpu && (ts - lastMobileFrameTs) < 50) {
+      requestAnimationFrame(modernLoop);
+      return;
+    }
+    lastMobileFrameTs = ts;
+
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
     lastTs = ts;
 
-    if (currentMainScreen === 'hub' && !activeModernInterior) {
+    {
       t += dt;
 
-      // 1. Water & Fountain (throttled on mobile GPUs to prevent Chrome Android SVG tile flicker)
-      if (!isMobileGpu || (ts - lastWaterTs) >= 120) {
-        lastWaterTs = ts;
+      // 1. Water & Fountain (PC uses full SVG feDisplacementMap; Mobile uses lightweight GPU opacity/drift)
+      if (!isMobileGpu) {
         if (waterTurb)  waterTurb.setAttribute('baseFrequency',  `${(0.0135 + Math.sin(t * 0.55) * 0.0028).toFixed(4)} ${(0.086 + Math.cos(t * 0.78) * 0.014).toFixed(4)}`);
         if (waterTurb2) waterTurb2.setAttribute('baseFrequency', `${(0.021 + Math.cos(t * 0.62 + 1.2) * 0.0035).toFixed(4)} ${(0.122 + Math.sin(t * 0.85 + 0.7) * 0.018).toFixed(4)}`);
+      } else {
+        const wShimmer = document.getElementById('modern-water-shimmer-img');
+        if (wShimmer) {
+          wShimmer.setAttribute('opacity', (0.16 + 0.16 * (0.5 + 0.5 * Math.sin(t * 1.2))).toFixed(2));
+          wShimmer.setAttribute('y', (Math.sin(t * 0.8) * 2.5).toFixed(1));
+        }
       }
       for (const r of fRings) {
         const p = (t * 0.42 + r.off) % 1;

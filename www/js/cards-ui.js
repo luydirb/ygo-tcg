@@ -244,7 +244,28 @@ function bindAllInteractiveCards() {
 }
 
 let animClock = null;
+let _lastShineTs = 0;
+const _isMobileShine = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
 function continuousCardShineLoop(ts) {
+  if (document.hidden) {
+    requestAnimationFrame(continuousCardShineLoop);
+    return;
+  }
+  const inspectEl = document.getElementById('modal-card-inspect');
+  const packEl = document.getElementById('pack-opening-overlay');
+  const inspectOpen = Boolean(inspectEl && inspectEl.classList.contains('open'));
+  const packOpen = Boolean(packEl && packEl.classList.contains('active'));
+
+  if (!inspectOpen && !packOpen) {
+    requestAnimationFrame(continuousCardShineLoop);
+    return;
+  }
+  if (_isMobileShine && (ts - _lastShineTs) < 33) {
+    requestAnimationFrame(continuousCardShineLoop);
+    return;
+  }
+  _lastShineTs = ts;
+
   if (!animClock) animClock = ts;
   const t = (ts - animClock) / 1000;
 
@@ -252,9 +273,6 @@ function continuousCardShineLoop(ts) {
     gyroState.smoothX += (gyroState.targetX - gyroState.smoothX) * 0.16;
     gyroState.smoothY += (gyroState.targetY - gyroState.smoothY) * 0.16;
   }
-
-  const inspectOpen = document.getElementById('modal-card-inspect').classList.contains('open');
-  const packOpen = document.getElementById('pack-opening-overlay').classList.contains('active');
 
   if (inspectOpen) {
     document.querySelectorAll('#inspect-card-stage .interactive-tilt-card').forEach(el => {

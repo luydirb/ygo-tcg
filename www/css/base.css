@@ -2819,3 +2819,16 @@ body.in-museum-md .screen-help-btn {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
+
+
+/* Mobile performance profile: avoid Safari iOS backdrop-filter lag & Android SVG tile flicker */
+body.is-mobile .fm-modal-backdrop,
+body.is-mobile .missions-drawer-backdrop,
+body.is-mobile #top-hud,
+body.is-mobile .md-panel {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.is-mobile .modern-svg-glow {
+  animation: none !important;
+}
