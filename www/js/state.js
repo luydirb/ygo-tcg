@@ -407,17 +407,18 @@ function syncFreePacks() {
   const today = getTodayStr();
   let changed = false;
 
-  // Novo dia: garante pelo menos 3 boosters grátis em CADA coleção ativa!
+  const boosterSets = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
+  // Novo dia: garante pelo menos 3 boosters grátis em CADA booster ativo!
   if (state.freePacksDate !== today) {
     state.freePacksDate = today;
-    SETS_META.forEach(s => {
+    boosterSets.forEach(s => {
       const cur = typeof state.freePacksBySet[s.code] === 'number' ? state.freePacksBySet[s.code] : 0;
       state.freePacksBySet[s.code] = Math.max(cur, FREE_PACK_MAX);
     });
     changed = true;
   } else {
-    // Garante inicialização de coleções recém-ativadas (3/3)
-    SETS_META.forEach(s => {
+    // Garante inicialização de boosters recém-ativados (3/3)
+    boosterSets.forEach(s => {
       if (typeof state.freePacksBySet[s.code] !== 'number' || Number.isNaN(state.freePacksBySet[s.code])) {
         state.freePacksBySet[s.code] = FREE_PACK_MAX;
         changed = true;
@@ -642,23 +643,52 @@ function getCardDeckCopyLimit(cardId) {
 function getCardPower(card) {
   if (!card) return 60;
   const typeStr = String(card.type || '');
+  const cid = Number(card.id) || 0;
   if (typeStr.includes('Monster')) {
-    if (card.id === 33396948) return 350; // Exodia, o Proibido (Cabeça)
-    if (card.id === 7902349 || card.id === 70903634 || card.id === 44519536 || card.id === 8124921) return 300; // Membros do Exodia (Kit total = 1.550 DP)
-    if (card.id === 64631466 || card.id === 63519819) return 280; // Relinquished / Thousand-Eyes
-    if (card.id === 36584821) return 240; // Gren Maju Da Eiza (ATK dinâmico até 4000)
+    if (cid === 33396948) return 380; // Exodia, o Proibido (Cabeça)
+    if (cid === 7902349 || cid === 70903634 || cid === 44519536 || cid === 8124921) return 320; // Membros do Exodia (Kit total = 1.660 DP)
+    if (cid === 64631466 || cid === 63519819) return 300; // Relinquished / Thousand-Eyes
+    if (cid === 36584821) return 250; // Gren Maju Da Eiza
     const atk = Number(card.atk) || 0;
     const def = Number(card.def) || 0;
-    const sum = atk + def;
-    // Curva progressiva: valoriza cartas fracas (25–85 DP) e equilibra decks de 30 cartas dentro dos limites
-    if (sum <= 1600) return Math.max(25, Math.round(sum / 22));
-    if (sum <= 2800) return Math.round(sum / 19);
-    if (sum <= 3800) return Math.round(sum / 15);
-    return Math.round(sum / 12);
+    const lv = Number(card.level) || 4;
+    const isEff = typeStr.includes('Effect') || typeStr.includes('Flip') || typeStr.includes('Toon');
+    const best = Math.max(atk, Math.round(def * 0.88));
+
+    // Monstros Normais < 1.000 ATK (e DEF < 1.400): super econômicos em DP (20–42 DP) e elegíveis para Invocação Auxiliar!
+    if (!isEff && atk < 1000 && def < 1400) {
+      return Math.max(20, Math.min(42, Math.round((atk + def * 0.5) / 28)));
+    }
+    if (isEff && atk < 1000 && def < 1400) {
+      if (card.rarity === 'Ultra Rara' || card.rarity === 'Secreta Rara') return 185;
+      if (card.rarity === 'Super Rara') return 150;
+      return 110;
+    }
+    if (lv <= 4) {
+      let p;
+      if (best >= 1800) p = 195 + Math.round((best - 1800) / 8);
+      else if (best >= 1500) p = 140 + Math.round((best - 1500) / 7);
+      else if (best >= 1300) p = 95 + Math.round((best - 1300) / 6);
+      else p = 55 + Math.round(Math.max(0, best - 900) / 11);
+      if (isEff) p += 25;
+      return p;
+    }
+    if (lv === 5 || lv === 6) {
+      let p = 145 + Math.round(Math.max(0, best - 1600) / 8.5);
+      if (isEff) p += 25;
+      return p;
+    }
+    let p = 240 + Math.round(Math.max(0, best - 2100) / 8.5);
+    if (isEff) p += 25;
+    return p;
   }
   const nameAll = `${card.name || ''} ${card.nameEn || ''}`;
-  if (POWER_STAPLE_KEYWORDS.some(kw => nameAll.includes(kw))) return 220;
-  return 90;
+  if (POWER_STAPLE_KEYWORDS.some(kw => nameAll.includes(kw)) || card.rarity === 'Ultra Rara' || card.rarity === 'Secreta Rara') {
+    return 240;
+  }
+  if (card.rarity === 'Super Rara') return 155;
+  if (card.rarity === 'Rara') return 115;
+  return 70;
 }
 
 function getDeckPower(cardList) {
@@ -693,8 +723,9 @@ function evaluateDeckForChallenge(challenge, cardIds) {
   const power = getDeckPower(cards);
   const reasons = [];
 
-  if (count < 15 || count > 30) {
-    reasons.push(`Deck precisa ter 15–30 cartas (atual: ${count})`);
+  const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
+  if (count !== reqSize) {
+    reasons.push(`Deck precisa ter exatamente ${reqSize} cartas (atual: ${count})`);
   }
   if (challenge.maxDeckPower && power > challenge.maxDeckPower) {
     reasons.push(`Poder ${power.toLocaleString('pt-BR')} DP excede ${challenge.maxDeckPower.toLocaleString('pt-BR')} DP`);

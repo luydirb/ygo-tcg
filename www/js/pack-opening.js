@@ -10,7 +10,11 @@ let isRevealSwiping = false;
 let revealSwipeTimer = null;
 
 function rollBoosterCards(setCode) {
-  const setCards = cardPool.filter(c => c.set === setCode);
+  const includedCodes = (typeof getBoosterIncludedSets === 'function')
+    ? getBoosterIncludedSets(setCode)
+    : [setCode];
+  const includedSet = new Set(includedCodes);
+  const setCards = cardPool.filter(c => includedSet.has(c.set));
   const pool = setCards.length ? setCards : cardPool;
 
   const byRarity = {
@@ -29,7 +33,16 @@ function rollBoosterCards(setCode) {
   const pickFrom = (arr, fallback = pool) =>
     (arr && arr.length ? arr[Math.floor(Math.random() * arr.length)] : fallback[Math.floor(Math.random() * fallback.length)]);
 
-  const goldPool = getGoldCardsForSet(setCode);
+  const goldSeen = new Set();
+  const goldPool = [];
+  includedCodes.forEach(sc => {
+    getGoldCardsForSet(sc).forEach(gc => {
+      if (gc && !goldSeen.has(gc.id)) {
+        goldSeen.add(gc.id);
+        goldPool.push(gc);
+      }
+    });
+  });
   const foilPool = byRarity['Secreta Rara'].length
     ? byRarity['Secreta Rara']
     : cardPool.filter(c => c.rarity === 'Secreta Rara');
@@ -203,7 +216,8 @@ function startBoosterOpening(isFree, packCount = 1) {
   if (typeof syncFreePacks === 'function') syncFreePacks();
   enableGyroscope(false);
   recalibrateGyro();
-  const setMeta = SETS_META.find(s => s.code === activeTempleSet) || SETS_META[0];
+  const boosterList = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
+  const setMeta = boosterList.find(s => s.code === activeTempleSet) || boosterList[0];
   const qty = Math.max(1, Number(packCount) || 1);
   const availFree = typeof getFreePacksForSet === 'function' ? getFreePacksForSet(setMeta.code) : Math.max(0, Number(state.freePacksLeft) || 0);
   const freeUsed = Math.min(qty, availFree);
@@ -253,7 +267,7 @@ function startBoosterOpening(isFree, packCount = 1) {
   isRevealSwiping = false;
   resetTearStripVisuals();
 
-  document.getElementById('pack-open-set-title').textContent = `${setMeta.code} • ${setMeta.name}`;
+  document.getElementById('pack-open-set-title').textContent = `${setMeta.code} • ${setMeta.boosterTitle || setMeta.name}`;
   document.getElementById('pack-open-counter').textContent = qty > 1 ? `Lacre Selado (${qty}x)` : 'Lacre Selado';
   document.getElementById('sealed-pack-count-label').textContent = qty > 1
     ? `YGO TCG • ${qty}x (${allPulls.length} CARTAS)`

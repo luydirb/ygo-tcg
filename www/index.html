@@ -551,9 +551,11 @@
         <div id="shop-buy-panel" style="flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:6px;">
           <div style="display:flex; gap:5px; flex-shrink:0;">
             <select id="shop-set-filter" style="flex:0.95; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:5px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;">
-              <option value="FM1" selected>FM1 — Memórias Proibidas 1</option>
-              <!-- FM2 reservada para liberação futura após validação completa da FM1 -->
-              <option value="ALL">Todas as Coleções</option>
+              <option value="ALL" selected>Todas as Coleções (FM1–FM4)</option>
+              <option value="FM1">FM1 — Vol. 1 (Mago Negro)</option>
+              <option value="FM2">FM2 — Vol. 2 (Dragão Branco)</option>
+              <option value="FM3">FM3 — Vol. 3 (Caveira Invocada)</option>
+              <option value="FM4">FM4 — Vol. 4 (Exodia)</option>
             </select>
             <input type="text" id="shop-search-input" placeholder="Buscar comum..." style="flex:1.05; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:5px 7px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;" />
           </div>
@@ -1044,7 +1046,7 @@
             <span class="font-cinzel" style="font-size:11.5px; font-weight:900; color:var(--gold-bright);">🃏 CONSTRUTOR DE DECKS</span>
             <div class="tabular" style="display:flex; align-items:center; gap:6px; font-size:10.5px; font-weight:800;">
               <span id="deck-power-badge" style="color:#7dd3fc;">0 DP</span>
-              <span id="deck-builder-count" style="color:#fde047;">0 / 30 (Mín. 15)</span>
+              <span id="deck-builder-count" style="color:#fde047;">0 / 30</span>
               <button type="button" class="screen-help-btn" data-help-screen="deck" title="Ajuda do Construtor de Decks">?</button>
             </div>
           </div>
@@ -1066,13 +1068,13 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
             <select id="deck-auto-dp" style="width:100%; min-width:0; background:#101728; color:#7dd3fc; border:1px solid rgba(212,163,56,0.52); border-radius:6px; padding:3px 5px; font-family:'Exo 2',sans-serif; font-size:10px; font-weight:700;">
               <option value="0">DP: Sem Limite (Mestre / Torneio)</option>
-              <option value="3000">DP: ≤ 3.000 (Bronze)</option>
-              <option value="3600">DP: ≤ 3.600 (Prata)</option>
-              <option value="4300">DP: ≤ 4.300 (Ouro)</option>
-              <option value="5100">DP: ≤ 5.100 (Diamante)</option>
-              <option value="6000">DP: ≤ 6.000 (Esmeralda)</option>
-              <option value="7000">DP: ≤ 7.000 (Campeão)</option>
-              <option value="8200">DP: ≤ 8.200 (Lenda)</option>
+              <option value="2400">DP: ≤ 2.400 (Bronze)</option>
+              <option value="3000">DP: ≤ 3.000 (Prata)</option>
+              <option value="3700">DP: ≤ 3.700 (Ouro)</option>
+              <option value="4500">DP: ≤ 4.500 (Diamante)</option>
+              <option value="5300">DP: ≤ 5.300 (Esmeralda)</option>
+              <option value="6100">DP: ≤ 6.100 (Campeão)</option>
+              <option value="7000">DP: ≤ 7.000 (Lenda)</option>
             </select>
             <select id="deck-auto-attr" style="width:100%; min-width:0; background:#101728; color:#fde047; border:1px solid rgba(212,163,56,0.52); border-radius:6px; padding:3px 5px; font-family:'Exo 2',sans-serif; font-size:10px; font-weight:700;">
               <option value="ALL">Auto Foco: Equilibrado</option>
@@ -1686,22 +1688,22 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/data.js?v=146"></script>
-  <script src="js/state.js?v=146"></script>
+  <script src="js/data.js?v=148"></script>
+  <script src="js/state.js?v=148"></script>
   <script src="js/audio.js?v=140"></script>
   <script src="js/telemetry.js?v=111"></script>
   <script src="js/supabase-client.js?v=146"></script>
-  <script src="js/api.js?v=111"></script>
+  <script src="js/api.js?v=148"></script>
   <script src="js/cards-ui.js?v=147"></script>
-  <script src="js/pack-opening.js?v=129"></script>
-  <script src="js/views.js?v=147"></script>
+  <script src="js/pack-opening.js?v=148"></script>
+  <script src="js/views.js?v=148"></script>
   <script src="js/duel-vfx.js?v=111"></script>
   <script src="js/card-effects.js?v=111"></script>
   <script src="js/monster-effects.js?v=111"></script>
-  <script src="js/duel.js?v=146"></script>
-  <script src="js/pvp.js?v=145"></script>
-  <script src="js/trade.js?v=131"></script>
-  <script src="js/tutorial.js?v=139"></script>
-  <script src="js/main.js?v=146"></script>
+  <script src="js/duel.js?v=148"></script>
+  <script src="js/pvp.js?v=148"></script>
+  <script src="js/trade.js?v=148"></script>
+  <script src="js/tutorial.js?v=148"></script>
+  <script src="js/main.js?v=148"></script>
 </body>
 </html>

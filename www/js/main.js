@@ -2,28 +2,28 @@
 
 const SCREEN_HELP_CONTENT = {
   temple: {
-    title: '🏛️ AJUDA — TEMPLO DE BOOSTERS',
-    body: '• Sempre que estiver com menos de 3 Boosters Grátis, o contador de 12 horas inicia e, ao zerar, recarrega de volta para 3/3 (não cumulativo).\n• Escolha entre as 2 coleções exclusivas de Forbidden Memories: Memórias Proibidas 1 (FM1) e Memórias Proibidas 2 (FM2).\n• Cada pacote contém 9 cartas: 6 Comuns, 2 Raras e 1 Super/Ultra/Secreta.\n• A 9ª carta pode vir em edição especial: Holo (H), Foil (F) ou Gold 24K (G), além da chance rara de Lucky Pack!'
+    title: '📦 AJUDA — BOOSTERS DA LOJA',
+    body: '• Você recebe 3 Boosters Grátis por dia em cada um dos 2 Boosters (recarregam diariamente).\n• Booster 1 traz as coleções FM1 + FM3 (Mago Negro, Caveira Invocada, Dragão Negro) e Booster 2 traz FM2 + FM4 (Dragão Branco, Exodia, Guardiões).\n• Cada pacote contém 5 cartas: 4 Comuns e 1 Hit garantido (Rara, Super, Ultra ou Secreta).\n• A 5ª carta pode vir em edição especial: ✧ Holo (Ultra), ✦ Foil (Secreta) ou ★ Gold 24K, além da chance rara de Lucky Pack!'
   },
   collection: {
     title: '📖 AJUDA — COLEÇÃO',
-    body: '• Acompanhe todas as cartas descobertas de cada coleção clássica.\n• No final de cada coleção ficam as Variações Especiais: Holo (H) para Ultra Raras, Foil (F) para Secretas e Gold 24K (G) para o Top 3 do set.\n• Toque em qualquer carta descoberta para abrir a inspeção 3D interativa.'
+    body: '• Acompanhe todas as 480 cartas descobertas das coleções FM1 a FM4.\n• No final de cada coleção ficam as Variações Especiais: ✧ Holo, ✦ Foil e ★ Gold 24K.\n• Toque em qualquer carta descoberta para abrir a inspeção 3D interativa.'
   },
   shop: {
-    title: '🪙 AJUDA — LOJA DO MERCADOR',
-    body: '• COMPRAR: adquira cartas Comuns específicas por 60 G para fechar decks ou baralhos temáticos.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Ouro.\n• FUSÃO: combine 5 cartas da mesma raridade + Fragmentos do Milênio (ganhos na Ranqueada e no Quiz) para forjar 1 carta da raridade seguinte!'
+    title: '🪙 AJUDA — COMPRA & VENDA',
+    body: '• COMPRAR: adquira cartas Comuns (★1–★3 e ★4 básicos até 1.450 ATK) por 60 G.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Moedas.\n• FUSÃO: combine 5 cartas da mesma raridade + Fragmentos do Milênio para forjar 1 carta garantida da raridade seguinte!'
   },
   arena: {
-    title: '⚔️ AJUDA — ARENA DE DUELOS',
-    body: '• Cada duelo custa 1 ⚡ Energia (recarrega +1 a cada 5 min; Quiz é grátis).\n• Sistema de Estrelas ★: comece com 4★ e ganhe +1★ por turno (até 12★) para invocar monstros.\n• Quando todos os seus monstros em ATK atacarem, o turno se encerra automaticamente.\n• CAMPANHA: na 1ª vitória contra cada chefe há limite de Poder do Deck (DP); após vencer, fica livre!\n• DESAFIOS: use decks por Elemento e Poder limitado para ganhar Ouro e Boosters Grátis.'
+    title: '⚔️ AJUDA — REGRAS DE DUELO',
+    body: '• 8.000 LP · Deck de 30 cartas · 3 zonas de Monstro + 3 zonas M/A + 1 Terreno.\n• 1 Invocação-Normal por turno (★1–4: 0 Tributos · ★5–6: 1 Tributo · ★7+: 2 Tributos).\n• +1 Invocação Auxiliar extra por turno para Monstros Normais (sem efeito) com < 1.000 ATK!\n• RANQUEADA: cada elo tem um limite de DP; alcance CAMPEÃO para desbloquear o Torneio Mundial!'
   },
   trophies: {
     title: '🏆 AJUDA — SALÃO DOS TROFÉUS',
-    body: '• BARALHOS: reúna as 15 cartas de um personagem e clique em SELAR para ganhar Boosters Grátis (suas cartas NÃO são consumidas).\n• PRESTÍGIO & METAS: contabilizam apenas cartas únicas (repetidas não contam) para recompensar sua coleção real com Ouro!'
+    body: '• TROFÉUS: evoluem de Bronze até Platina conforme você duela, abre boosters e usa diferentes tipos de monstros. Resgate cada nível para ganhar XP e Moedas!\n• BARALHOS: reúna as 15 cartas temáticas de um personagem e clique em SELAR para ganhar Boosters Grátis (suas cartas permanecem na coleção).'
   },
   deck: {
     title: '🃏 AJUDA — CONSTRUTOR DE DECKS',
-    body: '• Crie, renomeie e salve até 3 Decks diferentes (15 a 30 cartas cada, máx. 3 cópias por carta).\n• Cada carta tem um Poder (DP) exibido no canto azul — cartas de ATK menor custam menos DP e ajudam a cumprir os limites da Campanha e Desafios!\n• Use a busca por nome e filtros de Elemento/Estrelas/DP para montar estratégias rapidamente.'
+    body: '• Crie, renomeie e salve até 3 Decks de exatamente 30 cartas (máx. 3 cópias por carta, ou 1 se for Limitada).\n• Monstros Normais de < 1.000 ATK custam pouquíssimo DP (20–42 DP) e ganham 1 Invocação Auxiliar grátis por turno — ideais para acelerar Tributos e respeitar o DP da Ranqueada!'
   }
 };
 
@@ -262,10 +262,11 @@ document.addEventListener('click', (e) => {
   }
 
   if (e.target.closest('#btn-temple-prev') || e.target.closest('#btn-temple-next')) {
-    const curIdx = Math.max(0, SETS_META.findIndex(s => s.code === activeTempleSet));
+    const boosterList = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
+    const curIdx = Math.max(0, boosterList.findIndex(s => s.code === activeTempleSet));
     const step = e.target.closest('#btn-temple-next') ? 1 : -1;
-    const nextIdx = (curIdx + step + SETS_META.length) % SETS_META.length;
-    activeTempleSet = SETS_META[nextIdx].code;
+    const nextIdx = (curIdx + step + boosterList.length) % boosterList.length;
+    activeTempleSet = boosterList[nextIdx].code;
     renderTemple();
     return;
   }
@@ -316,9 +317,11 @@ document.addEventListener('click', (e) => {
   if (sellOneBtn) {
     const id = Number(sellOneBtn.dataset.sellId);
     const card = cardPool.find(c => c.id === id);
-    if (!card || (state.owned[id] || 0) <= 1) return;
+    const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(id, 'normal') : (state.owned[id] || 0);
+    if (!card || normalCnt <= 1) return;
     const gain = (RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum']).sell;
     state.owned[id]--;
+    sanitizeCustomDeck();
     state.coins += gain;
     state.stats.dupsSold++;
     state.stats.goldEarned += gain;
@@ -332,11 +335,12 @@ document.addEventListener('click', (e) => {
   if (sellAllOneBtn) {
     const id = Number(sellAllOneBtn.dataset.sellId);
     const card = cardPool.find(c => c.id === id);
-    const cnt = state.owned[id] || 0;
-    if (!card || cnt <= 1) return;
-    const extra = cnt - 1;
+    const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(id, 'normal') : (state.owned[id] || 0);
+    if (!card || normalCnt <= 1) return;
+    const extra = normalCnt - 1;
     const gain = extra * (RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum']).sell;
-    state.owned[id] = 1;
+    state.owned[id] = Math.max(1, (state.owned[id] || 0) - extra);
+    sanitizeCustomDeck();
     state.coins += gain;
     state.stats.dupsSold += extra;
     state.stats.goldEarned += gain;
@@ -390,7 +394,9 @@ document.addEventListener('click', (e) => {
     if (slotIdx >= 0 && slotIdx <= 2) {
       state.activeDeckSlot = slotIdx;
       const slot = ensureDeckSlots();
-      if (slot.cards && slot.cards.length >= 15) state.useCustomDeck = true;
+      const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
+      if (slot.cards && slot.cards.length === reqSize) state.useCustomDeck = true;
+      else if (state.useCustomDeck && (!slot.cards || slot.cards.length !== reqSize)) state.useCustomDeck = false;
       saveState();
       renderDeckBuilder();
     }
@@ -995,16 +1001,17 @@ document.getElementById('btn-sell-all-dups').addEventListener('click', () => {
   cardPool.forEach(card => {
     if (seenSellAll.has(card.id)) return;
     seenSellAll.add(card.id);
-    const cnt = state.owned[card.id] || 0;
-    if (cnt > 1) {
-      const extra = cnt - 1;
+    const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(card.id, 'normal') : (state.owned[card.id] || 0);
+    if (normalCnt > 1) {
+      const extra = normalCnt - 1;
       const unit = (RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum']).sell;
-      state.owned[card.id] = 1;
+      state.owned[card.id] = Math.max(1, (state.owned[card.id] || 0) - extra);
       sold += extra;
       gain += extra * unit;
     }
   });
   if (sold > 0) {
+    sanitizeCustomDeck();
     state.coins += gain;
     state.stats.dupsSold += sold;
     state.stats.goldEarned += gain;
@@ -1048,8 +1055,9 @@ document.getElementById('deck-name-input').addEventListener('input', (e) => {
 
 document.getElementById('btn-deck-toggle-mode').addEventListener('click', () => {
   sanitizeCustomDeck();
-  if (!state.useCustomDeck && state.customDeck.length < 15) {
-    showFmDialog('DECK INCOMPLETO', 'Adicione entre 15 e 30 cartas ao deck personalizado (ou clique em MONTAR AUTO) antes de ativá-lo.');
+  const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
+  if (!state.useCustomDeck && state.customDeck.length !== reqSize) {
+    showFmDialog('DECK INCOMPLETO', `Seu deck personalizado precisa ter exatamente ${reqSize} cartas (ou clique em ⚡ MONTAR AUTO) antes de ativá-lo.`);
     return;
   }
   state.useCustomDeck = !state.useCustomDeck;
@@ -1208,7 +1216,8 @@ document.querySelectorAll('.debug-gold-btn').forEach(btn => {
 });
 
 document.getElementById('btn-debug-refill-packs').addEventListener('click', () => {
-  SETS_META.forEach(s => {
+  const boosterList = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
+  boosterList.forEach(s => {
     if (typeof setFreePacksForSet === 'function') setFreePacksForSet(s.code, FREE_PACK_MAX);
   });
   saveState();
@@ -1452,7 +1461,7 @@ if (btnRankedHelp) {
     if (typeof showFmDialog === 'function') {
       showFmDialog(
         '⚔️ REGRAS DA RANQUEADA',
-        '• 8.000 LP · Deck de 15–30 cartas\n• 1 Invocação-Normal/turno (★1–4 livre · ★5–6: 1 Tributo · ★7+: 2 Tributos)\n• Limite de 6 cartas na Fase Final\n\nPromoção: 5 vitórias seguidas sobem de liga.\nQueda: 3 derrotas seguidas descem 1 liga.',
+        '• 8.000 LP · Deck de 30 cartas\n• 1 Invocação-Normal/turno (★1–4 livre · ★5–6: 1 Tributo · ★7+: 2 Tributos)\n• +1 Invocação Auxiliar/turno para Monstros Normais com < 1.000 ATK!\n• Limite de 6 cartas na Fase Final\n\nPromoção: 5 vitórias seguidas sobem de liga.\nQueda: 3 derrotas seguidas descem 1 liga.',
         { titleColor: '#f3c85c' }
       );
     }

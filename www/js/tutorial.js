@@ -176,7 +176,7 @@ const YUGI_TUTORIAL_CHAPTERS = {
       tag: 'INVOCAÇÃO · 3/7',
       selector: '#row-plr-mon',
       pos: 'top',
-      text: 'Você pode fazer <b>1 Invocação Normal por turno</b>. Monstros de <b>★1 a ★4</b> entram direto em campo! Já os mais poderosos (<b>★5 ou mais</b>) pedem <b>1 Tributo</b>: basta sacrificar um monstro seu já em campo.'
+      text: 'Você tem <b>1 Invocação Normal/turno</b> (★1–4 entram direto; <b>★5–6</b> pedem <b>1 Tributo</b> e <b>★7+</b> pedem <b>2 Tributos</b>) + <b>1 Invocação Auxiliar extra</b> para um Monstro Normal de <b>&lt; 1.000 ATK</b>!'
     },
     {
       tag: 'ATAQUE OU DEFESA · 4/7',
@@ -231,7 +231,7 @@ const YUGI_TUTORIAL_CHAPTERS = {
       tag: 'DECKS · 1/3',
       selector: '#view-deck',
       pos: 'bottom',
-      text: 'Aqui você monta até <b>3 Decks personalizados</b>! Um deck válido precisa ter entre <b>15 e 30 cartas</b>, com no máximo <b>3 cópias</b> da mesma carta.'
+      text: 'Aqui você monta até <b>3 Decks personalizados</b>! Todo deck precisa ter exatamente <b>30 cartas</b>, com no máximo <b>3 cópias</b> da mesma carta (ou 1 se for Limitada).'
     },
     {
       tag: 'DECKS · 2/3',
@@ -243,7 +243,7 @@ const YUGI_TUTORIAL_CHAPTERS = {
       tag: 'DECKS · 3/3',
       selector: '#view-deck',
       pos: 'bottom',
-      text: 'Equilíbrio é tudo: misture monstros <b>★1–4</b> (entram sem tributo), alguns chefes <b>★5+</b> (1 tributo) e boas <b>Magias &amp; Armadilhas</b> para virar jogos difíceis!'
+      text: 'Dica tática: inclua Monstros Normais de <b>&lt; 1.000 ATK</b> (custam pouco DP e ganham <b>1 Invocação Auxiliar extra/turno</b>) para acelerar os Tributos dos seus chefes <b>★5–6 (1 Tributo)</b> e <b>★7+ (2 Tributos)</b>!'
     }
   ],
 

@@ -1,18 +1,29 @@
 'use strict';
 
-// Coleções ativas no lançamento (Vol. 1 e Vol. 2 = 240 cartas; Vol. 3–6 preservados no banco!)
-const ENABLED_SET_CODES = new Set(['FM1', 'FM2']);
+// Coleções ativas na Coleção/Loja/Fusão (Vol. 1 a Vol. 4 = 480 cartas; Vol. 5–6 preservados no banco!)
+const ENABLED_SET_CODES = new Set(['FM1', 'FM2', 'FM3', 'FM4']);
+const BOOSTER_SET_CODES = new Set(['FM1', 'FM2']);
+const BOOSTER_INCLUDED_SETS = {
+  FM1: ['FM1', 'FM3'], // Booster 1 sorteia Vol. 1 (Mago Negro) + Vol. 3 (Caveira Invocada & Red-Eyes)
+  FM2: ['FM2', 'FM4']  // Booster 2 sorteia Vol. 2 (Dragão Branco) + Vol. 4 (Exodia & Guardiões)
+};
+function getBoosterIncludedSets(setCode) {
+  return BOOSTER_INCLUDED_SETS[setCode] || [setCode];
+}
+const DECK_REQUIRED_SIZE = 30;
 
 const ALL_SETS_META = [
-  { code: 'FM1', name: 'Memórias Proibidas Vol. 1 — A Magia do Mago Negro', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg?v=3', glow: 'rgba(245, 158, 11, 0.54)' },
-  { code: 'FM2', name: 'Memórias Proibidas Vol. 2 — A Lenda do Dragão Branco', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg?v=3', glow: 'rgba(56, 189, 248, 0.54)' },
-  { code: 'FM3', name: 'Memórias Proibidas Vol. 3 — A Invocação da Caveira', year: '2000', coverId: 70781052, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(168, 85, 247, 0.54)' },
-  { code: 'FM4', name: 'Memórias Proibidas Vol. 4 — Exodia, o Proibido', year: '2000', coverId: 33396948, packImg: 'assets/packs/FM2.jpg', glow: 'rgba(250, 204, 21, 0.54)' },
+  { code: 'FM1', name: 'Memórias Proibidas Vol. 1 — A Magia do Mago Negro', boosterTitle: 'Booster Vol. 1 & 3 — Mago Negro & Caveira Invocada', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg?v=3', glow: 'rgba(245, 158, 11, 0.54)' },
+  { code: 'FM2', name: 'Memórias Proibidas Vol. 2 — A Lenda do Dragão Branco', boosterTitle: 'Booster Vol. 2 & 4 — Dragão Branco & Exodia', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg?v=3', glow: 'rgba(56, 189, 248, 0.54)' },
+  { code: 'FM3', name: 'Memórias Proibidas Vol. 3 — A Invocação da Caveira', parentBooster: 'FM1', year: '2000', coverId: 70781052, packImg: 'assets/packs/FM1.jpg?v=3', glow: 'rgba(168, 85, 247, 0.54)' },
+  { code: 'FM4', name: 'Memórias Proibidas Vol. 4 — Exodia, o Proibido', parentBooster: 'FM2', year: '2000', coverId: 33396948, packImg: 'assets/packs/FM2.jpg?v=3', glow: 'rgba(250, 204, 21, 0.54)' },
   { code: 'FM5', name: 'Memórias Proibidas Vol. 5 — Fusões e Sacrifícios', year: '2001', coverId: 23995346, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(236, 72, 153, 0.54)' },
   { code: 'FM6', name: 'Memórias Proibidas Vol. 6 — Rituais e Oferendas', year: '2001', coverId: 5405694, packImg: 'assets/packs/FM2.jpg', glow: 'rgba(59, 130, 246, 0.54)' }
 ];
 
 const SETS_META = ALL_SETS_META.filter(s => ENABLED_SET_CODES.has(s.code));
+const BOOSTER_SETS_META = ALL_SETS_META.filter(s => BOOSTER_SET_CODES.has(s.code));
+const PACK_SETS = BOOSTER_SETS_META.map(s => ({ id: s.code, ...s }));
 
 const ICONIC_SPECIAL_IDS = new Set([46986414, 89631139, 70781052, 33396948, 70903634, 7902349, 8124921, 44519536, 6368038, 39111158, 6740720, 69140098, 71625222, 53129443, 72302403, 41356845, 18807109, 29267084]);
 
@@ -96,7 +107,7 @@ const FALLBACK_CARDS = [
     "atk": 1400,
     "def": 1200,
     "level": 4,
-    "rarity": "Super Rara",
+    "rarity": "Comum",
     "desc": "Um elfo que aprendeu a empunhar uma espada e confunde os inimigos com ataques relâmpagos."
   },
   {
@@ -128,7 +139,7 @@ const FALLBACK_CARDS = [
     "atk": 1800,
     "def": 1000,
     "level": 4,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "Um gênio da lâmpada que está sempre à disposição do seu mestre."
   },
   {
@@ -160,7 +171,7 @@ const FALLBACK_CARDS = [
     "atk": 2000,
     "def": 800,
     "level": 4,
-    "rarity": "Rara",
+    "rarity": "Super Rara",
     "desc": "Este card requer um custo de 1000 Life Points para atacar."
   },
   {
@@ -176,7 +187,7 @@ const FALLBACK_CARDS = [
     "atk": 2200,
     "def": 1500,
     "level": 6,
-    "rarity": "Comum",
+    "rarity": "Super Rara",
     "desc": "Este guerreiro luta até o fim com a sua clava e nunca se rende."
   },
   {
@@ -352,7 +363,7 @@ const FALLBACK_CARDS = [
     "atk": 2600,
     "def": 2200,
     "level": 7,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "Durante o cálculo de dano do turno do seu oponente, se este card estiver sendo atacado: você pode escolher o monstro atacante; o ATK do alvo se torna 0 apenas durante o cálculo de dano (este é um Efeito Rápido). Este efeito só pode ser usado uma vez enquanto este card estiver com a face para cima no campo."
   },
   {
@@ -368,7 +379,7 @@ const FALLBACK_CARDS = [
     "atk": 2500,
     "def": 2400,
     "level": 7,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "Durante o cálculo de dano do turno do seu oponente, se este card estiver sendo atacado: você pode escolher o monstro atacante; o ATK do alvo se torna 0 apenas durante o cálculo de dano (este é um Efeito Rápido). Este efeito só pode ser usado uma vez enquanto este card estiver com a face para cima no campo."
   },
   {
@@ -384,7 +395,7 @@ const FALLBACK_CARDS = [
     "atk": 2400,
     "def": 2200,
     "level": 7,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "Durante o cálculo de dano do turno do seu oponente, se este card estiver sendo atacado: você pode escolher o monstro atacante; o ATK do alvo se torna 0 apenas durante o cálculo de dano (este é um Efeito Rápido). Este efeito só pode ser usado uma vez enquanto este card estiver com a face para cima no campo."
   },
   {
@@ -400,7 +411,7 @@ const FALLBACK_CARDS = [
     "atk": 3000,
     "def": 2500,
     "level": 8,
-    "rarity": "Rara",
+    "rarity": "Secreta Rara",
     "desc": "Você pode Invocar este card por Invocação-Ritual com \"Ritual do Lustro Negro\"."
   },
   {
@@ -416,7 +427,7 @@ const FALLBACK_CARDS = [
     "atk": 2800,
     "def": 2600,
     "level": 8,
-    "rarity": "Comum",
+    "rarity": "Ultra Rara",
     "desc": "Você pode Invocar este card por Invocação-Ritual com \"Ritual de Magia Negra\"."
   },
   {
@@ -432,7 +443,7 @@ const FALLBACK_CARDS = [
     "atk": 2900,
     "def": 2450,
     "level": 8,
-    "rarity": "Ultra Rara",
+    "rarity": "Secreta Rara",
     "desc": "Rainha das galáxias e patrona das estrelas."
   },
   {
@@ -464,7 +475,7 @@ const FALLBACK_CARDS = [
     "atk": 2650,
     "def": 2250,
     "level": 7,
-    "rarity": "Comum",
+    "rarity": "Ultra Rara",
     "desc": "\"Sabedoria Corrompida\" + \"Cérebro Ancião\""
   },
   {
@@ -496,7 +507,7 @@ const FALLBACK_CARDS = [
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "Destrua todos os monstros no campo."
   },
   {
@@ -512,7 +523,7 @@ const FALLBACK_CARDS = [
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Super Rara",
+    "rarity": "Ultra Rara",
     "desc": "Depois da ativação deste card, ele permanece no campo, mas você deve destruí-lo durante a Fase Final do 3º turno do seu oponente. Quando este card for ativado: se seu oponente controlar um monstro com a face para baixo, vire com a face para cima todos os monstros que ele controla. Enquanto este card estiver com a face para cima no campo, os monstros do seu oponente não podem declarar um ataque."
   },
   {
@@ -656,7 +667,7 @@ const FALLBACK_CARDS = [
     "atk": 0,
     "def": 0,
     "level": 0,
-    "rarity": "Comum",
+    "rarity": "Rara",
     "desc": "Ative 1 ou os dois efeitos abaixo (simultaneamente).\n●Quando um monstro do oponente declarar um ataque: escolha o monstro atacante; mude o alvo para a Posição de Defesa.\n●Escolha 1 monstro com a face para cima que você controla; equipe este card no alvo. Ele ganha 500 de ATK."
   }
 ];
@@ -1257,27 +1268,27 @@ const TROPHY_DEFINITIONS = [
 ];
 
 const TOURNAMENT_DIFFICULTIES = {
-  normal: { key: 'normal', title: 'I · NORMAL',   sub: 'Deck Básico · 1x',   lp: 8000, rewardMult: 1,   dpMul: 1.0,  maxAtk: 1750, highCount: 4, spellCount: 4, allowPowerSpells: false },
-  hard:   { key: 'hard',   title: 'II · DIFÍCIL', sub: 'Deck Avançado · 1.5x', lp: 8000, rewardMult: 1.5, dpMul: 1.35, maxAtk: 2450, highCount: 7, spellCount: 6, allowPowerSpells: true },
-  legend: { key: 'legend', title: 'III · LENDÁRIO', sub: 'Deck Máximo · 2x', lp: 8000, rewardMult: 2,   dpMul: 1.7,  maxAtk: 9999, highCount: 9, spellCount: 7, allowPowerSpells: true }
+  normal: { key: 'normal', title: 'I · NORMAL',     sub: 'Deck Campeão · 1x',   lp: 8000, rewardMult: 1,   dpMul: 1.0,  topPoolRatio: 0.20, minFrontAtk: 1500, aceCopies: 2, highCount: 6, spellCount: 9, stapleQuota: 3, allowPowerSpells: true },
+  hard:   { key: 'hard',   title: 'II · DIFÍCIL',   sub: 'Deck Elite · 1.5x',   lp: 8000, rewardMult: 1.5, dpMul: 1.25, topPoolRatio: 0.13, minFrontAtk: 1650, aceCopies: 3, highCount: 7, spellCount: 9, stapleQuota: 5, allowPowerSpells: true },
+  legend: { key: 'legend', title: 'III · LENDÁRIO', sub: 'Deck Supremo · 2x',   lp: 8000, rewardMult: 2,   dpMul: 1.5,  topPoolRatio: 0.08, minFrontAtk: 1750, aceCopies: 3, highCount: 8, spellCount: 9, stapleQuota: 7, allowPowerSpells: true }
 };
 
 const CAMPAIGN_BOSSES = [
   {
     id: 0, round: 'Fase 1 · Eliminatórias', name: 'Joey Wheeler', title: 'Duelista da Cidade',
     themeLabel: '⚔️ Guerreiros & Dragão Negro', races: ['Warrior', 'Beast-Warrior', 'Dragon'],
-    reward: 500, dustReward: 50, lp: 8000, maxDeckPower: 3800, portrait: 'assets/bosses/tour_joey.png',
-    aceIds: [74677422, 6368038, 29616941],
+    reward: 500, dustReward: 50, lp: 8000, maxDeckPower: 5500, portrait: 'assets/bosses/tour_joey.png',
+    aceIds: [74677422, 6368038, 30113682],
     lines: [
       'E aí! Nada melhor do que abrir o Torneio Mundial enfrentando um amigo de verdade.',
-      'Não vou pegar leve — segura a força dos meus Guerreiros!'
+      'Não vou pegar leve — segura a força dos meus Guerreiros e do Dragão Negro!'
     ]
   },
   {
     id: 1, round: 'Fase 1 · Eliminatórias', name: 'Rex Raptor', title: 'Rei dos Dinossauros',
-    themeLabel: '🦕 Dinossauros', races: ['Dinosaur', 'Reptile'],
-    reward: 650, dustReward: 60, lp: 8000, maxDeckPower: 4000, portrait: 'assets/bosses/tour_rex.png',
-    aceIds: [30113682, 4179849, 86318356],
+    themeLabel: '🦕 Dinossauros & Dragões Selvagens', races: ['Dinosaur', 'Reptile', 'Dragon'],
+    reward: 650, dustReward: 60, lp: 8000, maxDeckPower: 5650, portrait: 'assets/bosses/tour_rex.png',
+    aceIds: [66516792, 75390004, 13069066],
     lines: [
       'Hahaha! Achou mesmo que ia passar das eliminatórias sem enfrentar meus Dinossauros?',
       'Prepara o seu deck — vou esmagar seus monstros em dois turnos!'
@@ -1286,8 +1297,8 @@ const CAMPAIGN_BOSSES = [
   {
     id: 2, round: 'Fase 1 · Eliminatórias', name: 'Weevil Underwood', title: 'Campeão dos Insetos',
     themeLabel: '🐛 Insetos', races: ['Insect'],
-    reward: 800, dustReward: 70, lp: 8000, maxDeckPower: 4200, portrait: 'assets/bosses/tour_weevil.png',
-    aceIds: [10538007, 4179849, 50913601],
+    reward: 800, dustReward: 70, lp: 8000, maxDeckPower: 5800, portrait: 'assets/bosses/tour_weevil.png',
+    aceIds: [14141448, 94773007, 54652250],
     lines: [
       'Hehehe... Meu enxame de Insetos já cercou o campo inteiro antes mesmo de você comprar a primeira carta.',
       'Vamos ver quanto tempo você aguenta antes de cair na minha armadilha!'
@@ -1296,8 +1307,8 @@ const CAMPAIGN_BOSSES = [
   {
     id: 3, round: 'Fase 1 · Eliminatórias', name: 'Mai Valentine', title: 'Dama das Harpias',
     themeLabel: '🪶 Bestas Aladas & Harpias', races: ['Winged Beast'],
-    reward: 1000, dustReward: 80, lp: 8000, maxDeckPower: 4400, portrait: 'assets/bosses/tour_mai.png',
-    aceIds: [27054370, 69140098, 50913601],
+    reward: 1000, dustReward: 80, lp: 8000, maxDeckPower: 5950, portrait: 'assets/bosses/tour_mai.png',
+    aceIds: [52040216, 12206212, 27054370],
     lines: [
       'Espero que você saiba jogar de verdade — minhas Harpias não têm paciência com amadores.',
       'Mostre o que tem, duelista!'
@@ -1306,8 +1317,8 @@ const CAMPAIGN_BOSSES = [
   {
     id: 4, round: 'Fase 2 · Quartas de Final', name: 'Bandit Keith', title: 'Campeão Intercontinental',
     themeLabel: '⚙️ Máquinas', races: ['Machine'],
-    reward: 1250, dustReward: 100, lp: 8000, maxDeckPower: 4700, portrait: 'assets/bosses/tour_keith.png',
-    aceIds: [48649353, 28563545, 59197169],
+    reward: 1250, dustReward: 100, lp: 8000, maxDeckPower: 6200, portrait: 'assets/bosses/tour_keith.png',
+    aceIds: [50705071, 87322377, 7359741],
     lines: [
       'Acha que sorte vence aço puro? Minhas Máquinas foram feitas pra destruir qualquer estratégia.',
       'Pode vir — o prêmio desse torneio já tem dono!'
@@ -1316,8 +1327,8 @@ const CAMPAIGN_BOSSES = [
   {
     id: 5, round: 'Fase 2 · Quartas de Final', name: 'Shadi', title: 'Guardião das Relíquias',
     themeLabel: '🔮 Magos & Guardiões', races: ['Spellcaster', 'Rock'],
-    reward: 1500, dustReward: 115, lp: 8000, maxDeckPower: 5000, portrait: 'assets/bosses/tour_shadi.png',
-    aceIds: [46986414, 68171737, 59197169],
+    reward: 1500, dustReward: 115, lp: 8000, maxDeckPower: 6400, portrait: 'assets/bosses/tour_shadi.png',
+    aceIds: [62340868, 47986555, 69140098],
     lines: [
       'As Relíquias do Milênio testam apenas aqueles de coração firme e mente serena.',
       'Mostre-me a verdade do seu baralho neste duelo!'
@@ -1326,8 +1337,8 @@ const CAMPAIGN_BOSSES = [
   {
     id: 6, round: 'Fase 2 · Quartas de Final', name: 'Yami Bakura', title: 'Portador do Anel',
     themeLabel: '😈 Demônios & Zumbis', races: ['Fiend', 'Zombie'],
-    reward: 1800, dustReward: 130, lp: 8000, maxDeckPower: 5300, portrait: 'assets/bosses/tour_bakura.png',
-    aceIds: [70781052, 48649353, 59197169],
+    reward: 1800, dustReward: 130, lp: 8000, maxDeckPower: 6600, portrait: 'assets/bosses/tour_bakura.png',
+    aceIds: [70781052, 48649353, 29155212],
     lines: [
       'Que fascinante... Sinto o poder das Relíquias pulsando perto de você.',
       'Se perder aqui, sua alma e suas cartas pertencem às Sombras!'
@@ -1336,8 +1347,8 @@ const CAMPAIGN_BOSSES = [
   {
     id: 7, round: 'Fase 3 · Semifinal & Final', name: 'Isis', title: 'Guardiã do Destino',
     themeLabel: '🌊 Água & Fadas', races: ['Aqua', 'Fairy', 'Fish'],
-    reward: 2200, dustReward: 150, lp: 8000, maxDeckPower: 5700, portrait: 'assets/bosses/tour_isis.png',
-    aceIds: [6740720, 22702055, 46986414],
+    reward: 2200, dustReward: 150, lp: 8000, maxDeckPower: 6850, portrait: 'assets/bosses/tour_isis.png',
+    aceIds: [98434877, 31122090, 23771716],
     lines: [
       'O Colar do Milênio já me revelou o fluxo desta partida... Mas um verdadeiro duelista pode desafiar o destino.',
       'Aceite o meu desafio!'
@@ -1346,8 +1357,8 @@ const CAMPAIGN_BOSSES = [
   {
     id: 8, round: 'Fase 3 · Semifinal & Final', name: 'Maximillion Pegasus', title: 'Criador do Duelo de Monstros',
     themeLabel: '✨ Ilusões, Fadas & Magos', races: ['Spellcaster', 'Fairy', 'Fiend'],
-    reward: 2600, dustReward: 180, lp: 8000, maxDeckPower: 6100, portrait: 'assets/bosses/tour_pegasus.png',
-    aceIds: [46986414, 70781052, 59197169],
+    reward: 2600, dustReward: 180, lp: 8000, maxDeckPower: 7100, portrait: 'assets/bosses/tour_pegasus.png',
+    aceIds: [38999506, 46986414, 33508719],
     lines: [
       'Ah, meu caro duelista... O Olho do Milênio já enxergou cada segredo escondido na sua mão.',
       'Vamos tornar este espetáculo inesquecível!'
@@ -1355,9 +1366,9 @@ const CAMPAIGN_BOSSES = [
   },
   {
     id: 9, round: 'Fase 3 · Semifinal & Final', name: 'Seto Kaiba', title: 'Presidente da KaibaCorp',
-    themeLabel: '🐉 Dragões (Olhos Azuis)', races: ['Dragon'],
-    reward: 3200, dustReward: 220, lp: 8000, maxDeckPower: 6600, portrait: 'assets/bosses/tour_kaiba.png',
-    aceIds: [89631139, 39111158, 50913601],
+    themeLabel: '🐉 Dragões (Olhos Azuis) & Arsenal Kaiba', races: ['Dragon', 'Fiend', 'Machine'],
+    reward: 3200, dustReward: 220, lp: 8000, maxDeckPower: 7400, portrait: 'assets/bosses/tour_kaiba.png',
+    aceIds: [89631139, 39111158, 6740720],
     lines: [
       'Chegou até aqui? Impressionante... mas contra a fúria dos meus Dragões, coragem não basta.',
       'Duelo! Mostre se é digno de encarar o Dragão Branco de Olhos Azuis!'
@@ -1366,8 +1377,8 @@ const CAMPAIGN_BOSSES = [
   {
     id: 10, round: 'Fase 3 · Semifinal & Final', name: 'Yami Yugi', title: 'Rei dos Jogos',
     themeLabel: '👑 Magos & Guerreiros do Faraó', races: ['Spellcaster', 'Warrior', 'Fiend'],
-    reward: 5000, dustReward: 300, lp: 8000, maxDeckPower: 7400, portrait: 'assets/bosses/tour_yugi.png',
-    aceIds: [46986414, 70781052, 89631139],
+    reward: 5000, dustReward: 300, lp: 8000, maxDeckPower: 7800, portrait: 'assets/bosses/tour_yugi.png',
+    aceIds: [46986414, 70781052, 76232340],
     lines: [
       'A grande final do Torneio Mundial! Sinto a confiança que você deposita no coração das cartas.',
       'É hora do duelo! Vamos decidir quem é o verdadeiro Campeão!'
@@ -1995,7 +2006,7 @@ const RANKED_TIERS = [
   'MESTRE DOS DUELISTAS'
 ];
 const TOURNAMENT_REQUIRED_RANK_IDX = 5; // CAMPEÃO
-const RANKED_DP_CAPS = [3000, 3600, 4300, 5100, 6000, 7000, 8200, null]; // null = sem limite no Mestre dos Duelistas
+const RANKED_DP_CAPS = [2400, 3000, 3700, 4500, 5300, 6100, 7000, null]; // null = sem limite no Mestre dos Duelistas
 
 function getCurrentSeasonKey() {
   if (typeof window !== 'undefined' && window._serverSeasonKey) {

@@ -37,7 +37,10 @@ function getTradeTierMeta(tierKey) {
 function getOwnedCountForTrade(cardId, variant) {
   if (variant === 'holo') return Number(state.holos[cardId]) || 0;
   if (variant === 'foil') return Number(state.foils[cardId]) || 0;
-  return Number(state.owned[cardId]) || 0;
+  if (typeof getOwnedCountForVariant === 'function') return getOwnedCountForVariant(cardId, 'normal');
+  const total = Number(state.owned[cardId]) || 0;
+  const specials = (Number(state.golds && state.golds[cardId]) || 0) + (Number(state.foils && state.foils[cardId]) || 0) + (Number(state.holos && state.holos[cardId]) || 0);
+  return Math.max(0, total - specials);
 }
 
 function evaluateTradeOffer(offerA, offerB) {
@@ -163,28 +166,37 @@ function executeLocalTradeSwap() {
     state.fusionDust = curDust - dustCost;
   }
 
-  // Remove sent cards
+  // Remove sent cards (state.owned é o total geral normal+holo+foil+gold, sempre decrementa junto!)
   trade.myOffer.forEach(item => {
-    if (item.variant === 'holo') state.holos[item.id] = Math.max(0, (state.holos[item.id] || 0) - 1);
-    else if (item.variant === 'foil') state.foils[item.id] = Math.max(0, (state.foils[item.id] || 0) - 1);
-    else state.owned[item.id] = Math.max(0, (state.owned[item.id] || 0) - 1);
+    const cid = Number(item.id);
+    if (item.variant === 'holo') {
+      state.holos[cid] = Math.max(0, (state.holos[cid] || 0) - 1);
+      state.owned[cid] = Math.max(0, (state.owned[cid] || 0) - 1);
+    } else if (item.variant === 'foil') {
+      state.foils[cid] = Math.max(0, (state.foils[cid] || 0) - 1);
+      state.owned[cid] = Math.max(0, (state.owned[cid] || 0) - 1);
+    } else {
+      state.owned[cid] = Math.max(0, (state.owned[cid] || 0) - 1);
+    }
   });
 
-  // Add received cards
+  // Add received cards (valida ID contra cardPool e soma +1 em state.owned sem apagar cópia Normal prévia!)
   const receivedNames = [];
   trade.peerOffer.forEach(item => {
-    const card = cardPool.find(c => c.id === item.id);
+    const cid = Number(item.id);
+    const card = cardPool.find(c => c.id === cid);
+    if (!card || item.variant === 'gold') return;
     if (item.variant === 'holo') {
-      state.holos[item.id] = (state.holos[item.id] || 0) + 1;
-      state.owned[item.id] = Math.max(1, state.owned[item.id] || 0);
+      state.holos[cid] = (state.holos[cid] || 0) + 1;
+      state.owned[cid] = (state.owned[cid] || 0) + 1;
     } else if (item.variant === 'foil') {
-      state.foils[item.id] = (state.foils[item.id] || 0) + 1;
-      state.owned[item.id] = Math.max(1, state.owned[item.id] || 0);
+      state.foils[cid] = (state.foils[cid] || 0) + 1;
+      state.owned[cid] = (state.owned[cid] || 0) + 1;
     } else {
-      state.owned[item.id] = (state.owned[item.id] || 0) + 1;
+      state.owned[cid] = (state.owned[cid] || 0) + 1;
     }
-    if (card) recordCardAcquisition(card);
-    receivedNames.push(item.name || (card ? card.name : `#${item.id}`));
+    recordCardAcquisition(card);
+    receivedNames.push(card.name);
   });
 
   if (typeof sanitizeCustomDeck === 'function') sanitizeCustomDeck();

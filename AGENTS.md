@@ -56,7 +56,9 @@ Este arquivo documenta a arquitetura, regras de negócio, identidade visual e co
 4. **Museu do Milênio (`#mscene-museum`):** `Perfil & Relíquias` (3 cartas favoritas, 3 troféus exibidos, bônus de nível), `Coleção` e `Troféus` (17 troféus em 4 níveis Bronze→Platina com medalhão da Relíquia do Milênio e ícones em `assets/icons/types-nobg/`).
 
 ### F. Regras do Duelo & Bônus de Nível
-- **Duelo:** 8.000 LP, 3 zonas de monstro + 3 zonas de M/A + 1 Terreno compartilhado, mão máx. 6 cartas, 1 Invocação Normal/turno, ★1–4 = 0 tributos, ★5+ = 1 tributo, Turno 1 sem ataque, timer de 30s (pausado durante animações, pickers e tutorial do Yugi).
+- **Duelo:** 8.000 LP, Deck fixo de **30 cartas**, 3 zonas de monstro + 3 zonas de M/A + 1 Terreno compartilhado, mão máx. 6 cartas, 1 Invocação Normal/turno (**★1–4 = 0 tributos · ★5–6 = 1 tributo · ★7+ = 2 tributos**), **+1 Invocação Auxiliar extra por turno** para Monstros Normais (sem efeito) com **`< 1.000 ATK` (`DEF < 1.400`)**, Turno 1 sem ataque, timer de 30s (pausado durante animações, pickers e tutorial do Yugi).
+- **Boosters & Raridades por Estrelas:** Coleções `FM1`–`FM4` ativas (480 cartas; `FM5`–`FM6` preservadas no banco): Booster 1 sorteia `FM1 + FM3` e Booster 2 sorteia `FM2 + FM4`. Raridades alinhadas às estrelas (`Comum` = ★1–3 e ★4 básicos até 1.450 ATK; `Rara` = ★5 e ★4 1.500–1.750/efeito; `Super Rara` = ★6 e ★4 1.800+; `Ultra Rara` = ★7–8 e ícones como Caveira/Exodia; `Secreta Rara` = ★9+ e lendas supremas).
+- **Ranqueada (8 Elos, Tetos de DP p/ 30 cartas):** `Bronze (2.400)` → `Prata (3.000)` → `Ouro (3.700)` → `Diamante (4.500)` → `Esmeralda (5.300)` → `Campeão (6.100, libera Torneio)` → `Lenda (7.000)` → `Mestre dos Duelistas (Sem limite)`.
 - **Bônus de Nível:** começa no Nv. 2 (`+0,02%` raro/especial, `+2%` moedas/fragmentos, `+2%` XP) e tem teto no **Nv. 50** (`+5,00%` raro/especial, `+100%` moedas/fragmentos, `+50%` XP).
 
 ### G. O Que Preservar Intacto

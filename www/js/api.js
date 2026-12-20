@@ -19,7 +19,7 @@ async function syncClassicSetsFromAPI() {
   const loadedMap = new Map();
   let loadedLocal = false;
   try {
-    const localRes = await fetch('assets/cards-db.json?v=79');
+    const localRes = await fetch('assets/cards-db.json?v=80');
     if (localRes.ok) {
       const localList = await localRes.json();
       if (Array.isArray(localList) && localList.length > 0) {
@@ -37,25 +37,34 @@ async function syncClassicSetsFromAPI() {
   }
 
   const bySet = {};
+  const allFmList = [];
   Array.from(loadedMap.values()).forEach(c => {
     if (!bySet[c.set]) bySet[c.set] = [];
     bySet[c.set].push(c);
   });
-  const finalPool = [];
-  SETS_META.forEach(s => {
+  ALL_SETS_META.forEach(s => {
     const list = bySet[s.code] || [];
     list.sort((a, b) => (a.num || 9999) - (b.num || 9999));
     list.forEach((c, i) => {
       c.num = i + 1;
-      finalPool.push(c);
+      allFmList.push(c);
     });
+  });
+  if (typeof window !== 'undefined') {
+    window.allFmCardPool = allFmList;
+  }
+  const finalPool = [];
+  SETS_META.forEach(s => {
+    const list = bySet[s.code] || [];
+    list.forEach(c => finalPool.push(c));
   });
 
   cardPool = finalPool;
-  // Migração suave: limpa cartas antigas de fora do catálogo FM (mantendo FM2 preservado para quando for reativado!)
+  // Migração suave: limpa apenas IDs inexistentes no catálogo FM, preservando variantes (:holo/:foil/:gold)
   if (typeof state !== 'undefined' && state && loadedLocal && cardPool.length >= 300) {
     const activeSet = new Set(cardPool.map(c => Number(c.id)));
-    const allFmSet = new Set(Array.from(loadedMap.values()).map(c => Number(c.id)));
+    const allFmSet = new Set(allFmList.map(c => Number(c.id)));
+    const entryIdOf = (entry) => (typeof parseDeckEntry === 'function' ? parseDeckEntry(entry).id : Number(String(entry || '').split(':')[0]));
     let refunded = 0;
     let changed = false;
     if (state.owned) {
@@ -71,7 +80,7 @@ async function syncClassicSetsFromAPI() {
     if (Array.isArray(state.decks)) {
       state.decks.forEach(d => {
         if (Array.isArray(d.cards)) {
-          const filtered = d.cards.filter(cid => activeSet.has(Number(cid)));
+          const filtered = d.cards.filter(entry => activeSet.has(entryIdOf(entry)));
           if (filtered.length !== d.cards.length) {
             d.cards = filtered;
             changed = true;
@@ -80,14 +89,14 @@ async function syncClassicSetsFromAPI() {
       });
     }
     if (Array.isArray(state.deck)) {
-      const filtered = state.deck.filter(cid => activeSet.has(Number(cid)));
+      const filtered = state.deck.filter(entry => activeSet.has(entryIdOf(entry)));
       if (filtered.length !== state.deck.length) {
         state.deck = filtered;
         changed = true;
       }
     }
     if (changed) {
-      if (refunded > 0) state.gold = (state.gold || 0) + refunded;
+      if (refunded > 0) state.coins = (Number(state.coins) || 0) + refunded;
       if (typeof saveState === 'function') saveState(true);
     }
   }

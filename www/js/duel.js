@@ -8,18 +8,32 @@ const MAX_END_HAND_SIZE = 6;
 function isSpecialOnlyMonster(card) {
   if (!card || !String(card.type || '').includes('Monster')) return false;
   const t = String(card.type || '');
-  return t.includes('Fusion') || t.includes('Ritual') || Number(card.id) === 25833572;
+  const cid = Number(card.id);
+  return t.includes('Fusion') || t.includes('Ritual') || cid === 25833572 || cid === 48579379;
+}
+
+const EXODIA_IDS = [33396948, 7902349, 70903634, 44519536, 8124921];
+
+// Monstros Normais (sem efeito) com < 1.000 ATK e < 1.400 DEF ganham 1 Invocação Auxiliar extra por turno!
+function isAuxiliarySummonMonster(card) {
+  if (!card) return false;
+  const t = String(card.type || '');
+  if (!t.includes('Monster')) return false;
+  if (t.includes('Effect') || t.includes('Flip') || t.includes('Fusion') || t.includes('Ritual') || t.includes('Toon')) return false;
+  if (EXODIA_IDS.includes(Number(card.id))) return false;
+  const atk = Number(card.atk) || 0;
+  const def = Number(card.def) || 0;
+  return atk < 1000 && def < 1400;
 }
 
 function getRequiredTributes(card) {
   if (!card || !String(card.type || '').includes('Monster')) return 0;
   const lv = typeof getCardStarCost === 'function' ? getCardStarCost(card) : (Number(card.level) || 4);
-  // Opção 2 (Tributo Compacto para 3 zonas): ★1–4 = 0 tributos; ★5+ = 1 tributo no campo!
+  // Escala Oficial de Tributos: ★1–4 = 0 tributos · ★5–6 = 1 tributo · ★7+ = 2 tributos!
+  if (lv >= 7) return 2;
   if (lv >= 5) return 1;
   return 0;
 }
-
-const EXODIA_IDS = [33396948, 7902349, 70903634, 44519536, 8124921];
 
 function hasCardName(card, term) {
   if (!card) return false;
@@ -407,8 +421,9 @@ function tryTriggerPlayerKuriboh(incomingDamage) {
 }
 
 function buildPlayerDuelDeck(maxDeckPower = null) {
+  const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
   sanitizeCustomDeck();
-  if (state.useCustomDeck && state.customDeck.length >= 15 && state.customDeck.length <= 30) {
+  if (state.useCustomDeck && state.customDeck.length === reqSize) {
     const customCards = state.customDeck.map(entry => {
       const { id: cid, variant } = parseDeckEntry(entry);
       const found = cardPool.find(c => c.id === cid) || FALLBACK_CARDS[0];
@@ -418,8 +433,10 @@ function buildPlayerDuelDeck(maxDeckPower = null) {
   }
 
   const ownedCards = cardPool.filter(c => (state.owned[c.id] || 0) > 0);
-  const useOwned = ownedCards.length >= 12;
-  const source = useOwned ? ownedCards : cardPool.slice(0, 30);
+  const totalOwnedCopies = ownedCards.reduce((acc, c) => acc + Math.min(3, state.owned[c.id] || 0), 0);
+  const useOwned = totalOwnedCopies >= reqSize;
+  const starterCommons = cardPool.filter(c => c.rarity === 'Comum' && !isSpecialOnlyMonster(c));
+  const source = useOwned ? ownedCards : (starterCommons.length >= 15 ? starterCommons : cardPool.slice(0, 40));
 
   if (typeof buildBalancedDeckIds === 'function') {
     const ids = buildBalancedDeckIds(source, {
@@ -427,20 +444,16 @@ function buildPlayerDuelDeck(maxDeckPower = null) {
       focus: 'ALL',
       respectOwned: useOwned
     });
-    if (ids.length >= 15) {
+    if (ids.length === reqSize) {
       return ids
         .map(cid => ({ ...(cardPool.find(c => c.id === cid) || FALLBACK_CARDS[0]) }))
         .sort(() => Math.random() - 0.5);
     }
   }
 
-  const sorted = [...source].sort((a, b) => {
-    const sA = a.type.includes('Monster') ? (a.level <= 4 ? a.atk + 500 : a.atk) : 1850;
-    const sB = b.type.includes('Monster') ? (b.level <= 4 ? b.atk + 500 : b.atk) : 1850;
-    return sB - sA;
-  });
+  const sorted = [...source].sort((a, b) => getCardPower(a) - getCardPower(b));
   const deck = [];
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < reqSize; i++) {
     deck.push({ ...sorted[i % sorted.length] });
   }
   return deck.sort(() => Math.random() - 0.5);
@@ -458,149 +471,337 @@ function getTurnMaxStars(turnNum) {
   return Math.min(12, 3 + Math.max(1, turnNum));
 }
 
-function buildAIDuelDeck(bossObj, challengeObj = null) {
-  // Torneio Mundial: monta deck temático exclusivo da raça do personagem usando FM1-FM6 (SEM Ritual e SEM Fusão!), escalado pela dificuldade selecionada
+const RANKED_AI_PROFILES = [
+  // 0: BRONZE (teto 2.400 DP) — duelo de entrada com motores <1000 ATK + ★3/★4 básicos + equips +300
+  { targetDP: 2360, minLowAtk: 500,  maxLowAtk: 1400, maxHighAtk: 1750, auxQuota: 8, midQuota: 2, highQuota: 0, stQuota: 8, stapleQuota: 0, topSlice: 0.70, themed: false },
+  // 1: PRATA (teto 3.000 DP)
+  { targetDP: 2960, minLowAtk: 750,  maxLowAtk: 1550, maxHighAtk: 2000, auxQuota: 6, midQuota: 3, highQuota: 0, stQuota: 8, stapleQuota: 1, topSlice: 0.58, themed: false },
+  // 2: OURO (teto 3.700 DP)
+  { targetDP: 3660, minLowAtk: 1100, maxLowAtk: 1700, maxHighAtk: 2250, auxQuota: 5, midQuota: 4, highQuota: 1, stQuota: 8, stapleQuota: 1, topSlice: 0.45, themed: true },
+  // 3: DIAMANTE (teto 4.500 DP)
+  { targetDP: 4460, minLowAtk: 1300, maxLowAtk: 1800, maxHighAtk: 2500, auxQuota: 5, midQuota: 4, highQuota: 2, stQuota: 9, stapleQuota: 2, topSlice: 0.36, themed: true },
+  // 4: ESMERALDA (teto 5.300 DP)
+  { targetDP: 5260, minLowAtk: 1400, maxLowAtk: 1900, maxHighAtk: 2750, auxQuota: 4, midQuota: 4, highQuota: 2, stQuota: 9, stapleQuota: 3, topSlice: 0.28, themed: true },
+  // 5: CAMPEÃO (teto 6.100 DP — portão do Torneio Mundial!)
+  { targetDP: 6060, minLowAtk: 1500, maxLowAtk: 2000, maxHighAtk: 3000, auxQuota: 4, midQuota: 4, highQuota: 3, stQuota: 9, stapleQuota: 4, topSlice: 0.22, themed: true },
+  // 6: LENDA (teto 7.000 DP)
+  { targetDP: 6960, minLowAtk: 1600, maxLowAtk: 2200, maxHighAtk: 9999, auxQuota: 3, midQuota: 4, highQuota: 3, stQuota: 9, stapleQuota: 5, topSlice: 0.16, themed: true },
+  // 7: MESTRE DOS DUELISTAS (Sem limite de DP)
+  { targetDP: 8400, minLowAtk: 1700, maxLowAtk: 9999, maxHighAtk: 9999, auxQuota: 3, midQuota: 4, highQuota: 4, stQuota: 9, stapleQuota: 6, topSlice: 0.12, themed: true }
+];
+
+const AI_SYNERGY_THEMES = [
+  { races: ['Spellcaster', 'Fiend'], fieldId: 59197169 },        // Yami
+  { races: ['Warrior', 'Beast-Warrior'], fieldId: 86318356 },    // Sogen
+  { races: ['Dragon', 'Winged Beast', 'Thunder'], fieldId: 50913601 }, // Montanha
+  { races: ['Machine'], fieldId: null },                         // Máquinas Pesadas
+  { races: ['Aqua', 'Fish', 'Sea Serpent', 'Thunder'], fieldId: 22702055 }, // Umi
+  { races: ['Dinosaur', 'Zombie', 'Rock'], fieldId: 23424603 }   // Terra Árida
+];
+
+function isAiPlayableCard(card) {
+  if (!card) return false;
+  const cid = Number(card.id);
+  const tp = String(card.type || '');
+  if (tp.includes('Monster')) {
+    if (isSpecialOnlyMonster(card)) return false;
+    if (EXODIA_IDS.includes(cid)) return false;
+    return true;
+  }
+  // Exclui Polimerização e Cartas de Ritual (a IA não invoca Fusão/Ritual)
+  if (cid === 24094653 || hasCardName(card, 'Polymerization')) return false;
+  if (typeof RITUAL_RECIPES !== 'undefined' && RITUAL_RECIPES[cid]) return false;
+  if (String(card.race || '') === 'Ritual' || /ritual|juramento/i.test(String(card.name || ''))) return false;
+  return tp.includes('Spell') || tp.includes('Trap');
+}
+
+function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
+  const DECK_SIZE = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
+  const fullCatalog = (typeof window !== 'undefined' && Array.isArray(window.allFmCardPool) && window.allFmCardPool.length >= 480)
+    ? window.allFmCardPool
+    : cardPool;
+  const useFullFm = Boolean(bossObj && !challengeObj);
+  const rawPool = useFullFm ? fullCatalog : cardPool;
+
+  // Deduplica por ID para não furar limite de cópias entre sets
+  const seenIds = new Set();
+  const basePool = [];
+  for (const c of rawPool) {
+    if (!c || seenIds.has(c.id) || !isAiPlayableCard(c)) continue;
+    seenIds.add(c.id);
+    basePool.push(c);
+  }
+
+  const usedCounts = {};
+  const deck = [];
+  const copyLimitOf = (c, maxPerCard = 2) => {
+    const banLim = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(c.id) : 3;
+    return Math.min(banLim, maxPerCard);
+  };
+  const tryPush = (c, maxPerCard = 2) => {
+    if (!c || deck.length >= DECK_SIZE) return false;
+    if ((usedCounts[c.id] || 0) >= copyLimitOf(c, maxPerCard)) return false;
+    usedCounts[c.id] = (usedCounts[c.id] || 0) + 1;
+    deck.push({ ...c });
+    return true;
+  };
+  const fillRandomFrom = (candidates, quota, maxPerCard = 2) => {
+    if (!candidates || !candidates.length || quota <= 0) return 0;
+    const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+    let added = 0;
+    for (let pass = 0; pass < maxPerCard && added < quota && deck.length < DECK_SIZE; pass++) {
+      for (const c of shuffled) {
+        if (added >= quota || deck.length >= DECK_SIZE) break;
+        if (tryPush(c, maxPerCard)) added++;
+      }
+    }
+    return added;
+  };
+
+  const monCombatRank = (c) => {
+    const atk = Number(c.atk) || 0;
+    const def = Number(c.def) || 0;
+    const isEff = String(c.type || '').includes('Effect') || String(c.type || '').includes('Flip');
+    return Math.max(atk + def * 0.22, def * 0.85 + atk * 0.15) + (isEff ? 240 : 0);
+  };
+
+  const allMons = basePool.filter(c => String(c.type || '').includes('Monster'));
+  const allST = basePool.filter(c => !String(c.type || '').includes('Monster'));
+  const isPowerStaple = (c) => {
+    const nm = `${c.name || ''} ${c.nameEn || ''}`;
+    return (typeof POWER_STAPLE_KEYWORDS !== 'undefined' && POWER_STAPLE_KEYWORDS.some(kw => nm.includes(kw)))
+      || c.rarity === 'Ultra Rara' || c.rarity === 'Secreta Rara';
+  };
+
+  // ==================== CASO 0: DUELO TUTORIAL DO YUGI (INICIANTE LEVE ~2.050 DP) ====================
+  if (duelMode === 'tutorial') {
+    const tutAux = allMons.filter(c => isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= 500);
+    const tutLow = allMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) >= 950 && (Number(c.atk) || 0) <= 1350 && !isAuxiliarySummonMonster(c));
+    const tutMid = allMons.filter(c => (Number(c.level) || 4) === 5 && (Number(c.atk) || 0) <= 1650);
+    fillRandomFrom(tutAux, 8, 2);
+    fillRandomFrom(tutLow, 12, 2);
+    fillRandomFrom(tutMid, 2, 1);
+    const tutMons = deck.filter(c => String(c.type || '').includes('Monster'));
+    const tutST = allST.filter(c => !isPowerStaple(c) && c.rarity === 'Comum' && (typeof scoreSpellTrapForDeck !== 'function' || scoreSpellTrapForDeck(c, tutMons) > 0));
+    fillRandomFrom(tutST, 8, 2);
+    fillRandomFrom(tutLow, DECK_SIZE - deck.length, 3);
+    return deck.slice(0, DECK_SIZE).sort(() => Math.random() - 0.5);
+  }
+
+  // ==================== CASO 1: TORNEIO MUNDIAL & REVANCHES DO CAFÉ (TEMÁTICO CALIBRADO PARA CAMPEÃO+) ====================
   if (bossObj && !challengeObj && Array.isArray(bossObj.races) && bossObj.races.length) {
     const diffKey = (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
       ? activeTournamentDifficulty
       : 'normal';
     const diff = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[diffKey])
       ? TOURNAMENT_DIFFICULTIES[diffKey]
-      : { maxAtk: 1750, highCount: 4, spellCount: 4, allowPowerSpells: false };
+      : { topPoolRatio: 0.42, aceCopies: 2, highCount: 6, spellCount: 8, stapleQuota: 2, allowPowerSpells: true };
 
+    const stageRatio = Math.max(0.14, (diff.topPoolRatio || 0.42) - (Number(bossObj.id) || 0) * 0.015);
     const raceSet = new Set(bossObj.races.map(r => String(r).toLowerCase()));
-    const isAllowedCard = (c) => {
-      const tp = String(c.type || '').toLowerCase();
-      if (tp.includes('ritual') || tp.includes('fusion')) return false;
-      return true;
-    };
+    const themeMons = allMons.filter(c => raceSet.has(String(c.race || '').toLowerCase()));
+    const poolMons = themeMons.length >= 10 ? themeMons : allMons;
 
-    const allValidMons = cardPool.filter(c => isAllowedCard(c) && String(c.type || '').includes('Monster'));
-    const themeMons = allValidMons.filter(c => raceSet.has(String(c.race || '').toLowerCase()));
-    const poolMons = themeMons.length >= 6 ? themeMons : allValidMons;
-
-    const stageAtkBoost = Math.min(400, (Number(bossObj.id) || 0) * 35);
-    const atkLimit = diff.maxAtk >= 9000 ? 9999 : (diff.maxAtk + stageAtkBoost);
-
-    let lowMons = poolMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) <= atkLimit);
-    let highMons = poolMons.filter(c => (Number(c.level) || 4) >= 5 && (Number(c.atk) || 0) <= atkLimit);
-
-    if (lowMons.length < 4) lowMons = poolMons.filter(c => (Number(c.level) || 4) <= 4);
-    if (lowMons.length < 4) lowMons = allValidMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) <= atkLimit);
-    if (highMons.length < 2) highMons = poolMons.filter(c => (Number(c.level) || 4) >= 5);
-
-    if (diffKey !== 'normal') {
-      lowMons = [...lowMons].sort((a, b) => (Number(b.atk) || 0) - (Number(a.atk) || 0)).slice(0, Math.max(10, Math.ceil(lowMons.length * 0.65)));
-      highMons = [...highMons].sort((a, b) => (Number(b.atk) || 0) - (Number(a.atk) || 0)).slice(0, Math.max(6, Math.ceil(highMons.length * 0.6)));
-    }
-
-    const spellsTraps = cardPool.filter(c => {
-      if (!isAllowedCard(c)) return false;
-      const t = String(c.type || '');
-      if (!t.includes('Spell') && !t.includes('Trap')) return false;
-      if (!diff.allowPowerSpells && (hasCardName(c, 'Raigeki') || hasCardName(c, 'Dark Hole') || hasCardName(c, 'Mirror Force'))) {
-        return false;
+    // 1. Garante os Ases icônicos do personagem primeiro!
+    const aceCopies = Math.max(1, Number(diff.aceCopies) || 2);
+    (bossObj.aceIds || []).forEach(aid => {
+      const found = basePool.find(c => Number(c.id) === Number(aid));
+      if (found && String(found.type || '').includes('Monster')) {
+        for (let k = 0; k < aceCopies; k++) tryPush(found, aceCopies);
       }
-      return true;
     });
 
-    const pickMany = (arr, n) => {
-      if (!arr || !arr.length) return [];
-      const copy = [...arr].sort(() => Math.random() - 0.5);
-      const out = [];
-      for (let i = 0; i < n; i++) out.push({ ...copy[i % copy.length] });
-      return out;
-    };
+    // 2. Motores de Invocação Auxiliar (<1000 ATK Normais da temática) para acelerar os Tributos dos Ases ★6–8!
+    const themeAux = [...poolMons.filter(isAuxiliarySummonMonster)].sort((a, b) => ((Number(b.atk) || 0) + (Number(b.def) || 0)) - ((Number(a.atk) || 0) + (Number(a.def) || 0)));
+    const fallbackAux = [...allMons.filter(isAuxiliarySummonMonster)].sort((a, b) => ((Number(b.atk) || 0) + (Number(b.def) || 0)) - ((Number(a.atk) || 0) + (Number(a.def) || 0)));
+    const auxSlice = (themeAux.length >= 3 ? themeAux : fallbackAux).slice(0, 6);
+    fillRandomFrom(auxSlice, diffKey === 'legend' ? 3 : 4, 2);
 
-    const aces = (bossObj.aceIds || [])
-      .map(id => cardPool.find(c => c.id === id && isAllowedCard(c)))
-      .filter(Boolean)
-      .slice(0, diffKey === 'legend' ? 3 : diffKey === 'hard' ? 2 : 1)
-      .map(c => ({ ...c }));
-
-    const highCount = Math.min(10, diff.highCount || 4);
-    const spellCount = Math.min(8, diff.spellCount || 4);
-    const lowCount = Math.max(10, 30 - highCount - spellCount - aces.length);
-
-    const deck = [
-      ...pickMany(lowMons, lowCount),
-      ...pickMany(highMons.length ? highMons : lowMons, highCount),
-      ...pickMany(spellsTraps, spellCount),
-      ...aces
-    ];
-    while (deck.length < 30) {
-      const fb = lowMons.length ? lowMons : allValidMons;
-      deck.push({ ...fb[Math.floor(Math.random() * fb.length)] });
+    // 3. Monstros de Tributo (★5+) — apenas o topo real da raça!
+    const sortedHigh = [...poolMons.filter(c => (Number(c.level) || 4) >= 5)].sort((a, b) => monCombatRank(b) - monCombatRank(a));
+    const topHigh = sortedHigh.slice(0, Math.max(5, Math.ceil(sortedHigh.length * Math.min(0.5, stageRatio + 0.08))));
+    const curHigh = deck.filter(c => (Number(c.level) || 4) >= 5).length;
+    const wantHigh = Math.max(curHigh, Number(diff.highCount) || 6);
+    if (wantHigh > curHigh) {
+      fillRandomFrom(topHigh, wantHigh - curHigh, diffKey === 'normal' ? 2 : 3);
     }
-    return deck.slice(0, 30).sort(() => Math.random() - 0.5);
+
+    // 4. Linha de frente ★1–4 (corta todo o lixo fraco e exige piso digno de Campeão+!)
+    const minFront = Number(diff.minFrontAtk) || 1500;
+    const sortedLow = [...poolMons.filter(c => (Number(c.level) || 4) <= 4 && !isAuxiliarySummonMonster(c))].sort((a, b) => monCombatRank(b) - monCombatRank(a));
+    const strongThemeLow = sortedLow.filter(c => (Number(c.atk) || 0) >= minFront || (Number(c.def) || 0) >= 1800);
+    let topLow = (strongThemeLow.length >= 5 ? strongThemeLow : sortedLow).slice(0, Math.max(6, Math.ceil(sortedLow.length * stageRatio)));
+    // Se a raça pura tiver poucos ★4 de 1500+ ATK (ex: Inseto/Dinossauro/Besta Alada), suplementa com vanguarda tática forte
+    if (topLow.filter(c => (Number(c.atk) || 0) >= minFront).length < 5) {
+      const tacticalSupport = allMons.filter(c =>
+        [54652250, 40640057, 78010363, 13039848, 34124316, 97590747, 7359741, 69140098].includes(Number(c.id))
+      );
+      topLow = [...topLow, ...tacticalSupport];
+    }
+    const targetMons = DECK_SIZE - (Number(diff.spellCount) || 9);
+    fillRandomFrom(topLow, Math.max(0, targetMons - deck.length), 3);
+
+    // 5. Magias & Armadilhas 100% compatíveis com os monstros do chefe (prioriza Super/Ultra & Equips +500/+1000!)
+    const chosenMons = deck.filter(c => String(c.type || '').includes('Monster'));
+    const compatST = allST
+      .map(c => ({ card: c, score: typeof scoreSpellTrapForDeck === 'function' ? scoreSpellTrapForDeck(c, chosenMons) : 1500 }))
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    const staples = compatST.filter(x => isPowerStaple(x.card)).map(x => x.card);
+    const synergyST = compatST.filter(x => !isPowerStaple(x.card)).map(x => x.card);
+    const stapleQuota = Math.min(Number(diff.stapleQuota) || 3, Math.max(2, Math.floor(((Number(bossObj.id) || 0) + 3) / 2)) + (diffKey === 'legend' ? 3 : diffKey === 'hard' ? 2 : 0));
+
+    // Garante 1 Terreno sinérgico da raça do chefe!
+    const bestField = compatST.find(x => typeof FIELD_SPELL_RULES !== 'undefined' && FIELD_SPELL_RULES[x.card.id] && x.score >= 1850);
+    if (bestField) tryPush(bestField.card, 1);
+
+    fillRandomFrom(staples.slice(0, 10), stapleQuota, 1);
+    fillRandomFrom(synergyST.slice(0, 8), DECK_SIZE - deck.length, 2);
+    fillRandomFrom(topLow, DECK_SIZE - deck.length, 3);
+    fillRandomFrom(allMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) >= 1500), DECK_SIZE - deck.length, 3);
+    return deck.slice(0, DECK_SIZE).sort(() => Math.random() - 0.5);
   }
 
-  const bossAtkCaps = [1250, 1450, 1600, 1750, 1900, 2050, 2200, 2350, 2500, 2600, 2700, 2800, 2900, 3000, 3200, 9999];
-  const rankedAtkCaps = [1450, 1750, 2050, 2350, 2650, 2950, 9999];
-  const maxAtk = challengeObj
-    ? (challengeObj.aiAtkCap || 1800)
-    : bossObj
-      ? (bossAtkCaps[bossObj.id] ?? 2600)
-      : (rankedAtkCaps[state.rankedTierIdx] ?? 2000);
-  const allowPowerSpells = challengeObj
-    ? (challengeObj.aiAtkCap >= 2100)
-    : bossObj ? bossObj.id >= 7 : state.rankedTierIdx >= 3;
+  // ==================== CASO 2: DUELISTAS DO CAFÉ (TREINO ESCALADO SEM CARTAS MORTAS) ====================
+  if (challengeObj) {
+    const cap = Number(challengeObj.aiAtkCap) || 1750;
+    const minAtk = Math.max(600, cap - 550);
+    const reqAttr = challengeObj.requiredAttr ? String(challengeObj.requiredAttr).toUpperCase() : null;
+    const maxStar = challengeObj.maxStars ? Number(challengeObj.maxStars) : 12;
+    const filterAttr = (arr) => {
+      if (!reqAttr) return arr;
+      const f = arr.filter(c => String(c.attribute || '').toUpperCase() === reqAttr);
+      return f.length >= 6 ? f : arr;
+    };
+    const auxList = filterAttr(allMons.filter(c => isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= 500));
+    const lowList = [...filterAttr(allMons.filter(c => (Number(c.level) || 4) <= Math.min(4, maxStar) && !isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= minAtk && (Number(c.atk) || 0) <= cap))]
+      .sort((a, b) => monCombatRank(b) - monCombatRank(a));
+    const highList = maxStar <= 4 ? [] : [...filterAttr(allMons.filter(c => (Number(c.level) || 4) >= 5 && (Number(c.level) || 4) <= maxStar && (Number(c.atk) || 0) <= cap + 250))]
+      .sort((a, b) => monCombatRank(b) - monCombatRank(a));
 
-  const reqAttr = (challengeObj && challengeObj.requiredAttr) ? String(challengeObj.requiredAttr).toUpperCase() : null;
-  const maxStarCap = (challengeObj && challengeObj.maxStars) ? Number(challengeObj.maxStars) : null;
+    fillRandomFrom(auxList.slice(0, 10), cap <= 1600 ? 6 : 4, 2);
+    fillRandomFrom(highList.slice(0, 10), maxStar <= 4 ? 0 : (cap >= 2000 ? 5 : 3), 2);
+    fillRandomFrom(lowList.slice(0, 16), 22 - deck.length, 3);
 
-  const baseLow = cardPool.filter(c =>
-    String(c.type || '').includes('Monster') &&
-    (Number(c.level) || 4) <= 4 &&
-    (Number(c.atk) || 0) <= maxAtk &&
-    (!maxStarCap || (Number(c.level) || 4) <= maxStarCap)
-  );
-  const baseHigh = maxStarCap && maxStarCap <= 4
-    ? []
-    : cardPool.filter(c =>
-        String(c.type || '').includes('Monster') &&
-        (Number(c.level) || 4) >= 5 &&
-        (Number(c.atk) || 0) <= maxAtk &&
-        (!maxStarCap || (Number(c.level) || 4) <= maxStarCap)
-      );
+    const chosenMons = deck.filter(c => String(c.type || '').includes('Monster'));
+    const compatST = allST
+      .filter(c => cap >= 2100 || !isPowerStaple(c))
+      .map(c => ({ card: c, score: typeof scoreSpellTrapForDeck === 'function' ? scoreSpellTrapForDeck(c, chosenMons) : 1500 }))
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map(x => x.card);
+    fillRandomFrom(compatST.slice(0, 14), DECK_SIZE - deck.length, 2);
+    fillRandomFrom(lowList, DECK_SIZE - deck.length, 3);
+    return deck.slice(0, DECK_SIZE).sort(() => Math.random() - 0.5);
+  }
 
-  const attrLow = reqAttr ? baseLow.filter(c => String(c.attribute || '').toUpperCase() === reqAttr) : [];
-  const attrHigh = reqAttr ? baseHigh.filter(c => String(c.attribute || '').toUpperCase() === reqAttr) : [];
+  // ==================== CASO 3: ARENA RANQUEADA (8 ELOS CALIBRADOS AO DP + SINERGIA DE ARQUÉTIPO) ====================
+  const tierIdx = Math.max(0, Math.min(RANKED_AI_PROFILES.length - 1, Number(state.rankedTierIdx) || 0));
+  const prof = RANKED_AI_PROFILES[tierIdx];
+  const theme = prof.themed ? AI_SYNERGY_THEMES[Math.floor(Math.random() * AI_SYNERGY_THEMES.length)] : null;
+  const themeRaces = theme ? new Set(theme.races) : null;
 
-  const lowMons = attrLow.length >= 6 ? attrLow : baseLow;
-  const highMons = attrHigh.length >= 2 ? attrHigh : baseHigh;
-  const spellsTraps = cardPool.filter(c => {
-    const t = String(c.type || '');
-    if (!t.includes('Spell') && !t.includes('Trap')) return false;
-    if (!allowPowerSpells && (hasCardName(c, 'Raigeki') || hasCardName(c, 'Dark Hole') || hasCardName(c, 'Mirror Force'))) {
-      return false;
-    }
-    return true;
-  });
-
-  const pickMany = (arr, n) => {
-    const copy = [...arr].sort(() => Math.random() - 0.5);
-    const out = [];
-    for (let i = 0; i < n && copy.length; i++) out.push({ ...copy[i % copy.length] });
-    return out;
+  const preferTheme = (arr, minNeeded) => {
+    if (!themeRaces) return arr;
+    const themed = arr.filter(c => themeRaces.has(String(c.race || '')));
+    return themed.length >= minNeeded ? themed : [...themed, ...arr.filter(c => !themeRaces.has(String(c.race || '')))];
   };
 
-  const aces = (bossObj ? bossObj.aceIds : [])
-    .map(id => cardPool.find(c => c.id === id))
-    .filter(Boolean)
-    .map(c => ({ ...c }));
+  // 1. Motores Normais < 1.000 ATK (Invocação Auxiliar + economia de DP igual ao jogador!)
+  const auxCands = preferTheme(
+    [...allMons.filter(c => isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= 500)]
+      .sort((a, b) => ((Number(b.atk) || 0) + (Number(b.def) || 0)) - ((Number(a.atk) || 0) + (Number(a.def) || 0))),
+    4
+  );
+  fillRandomFrom(auxCands.slice(0, 10), prof.auxQuota, 2);
 
-  const deck = [
-    ...pickMany(lowMons.length ? lowMons : cardPool, 16),
-    ...pickMany(highMons.length ? highMons : (lowMons.length ? lowMons : cardPool), 6),
-    ...pickMany(spellsTraps, 5),
-    ...aces.slice(0, 3)
-  ];
-  while (deck.length < 30) {
-    const fb = lowMons.length ? lowMons : cardPool;
-    deck.push({ ...fb[Math.floor(Math.random() * fb.length)] });
+  // 2. Chefes ★7+ (2 Tributos) e Intermediários ★5–6 (1 Tributo)
+  if (prof.highQuota > 0) {
+    const highCands = preferTheme(
+      [...allMons.filter(c => (Number(c.level) || 4) >= 7 && (Number(c.atk) || 0) <= prof.maxHighAtk)]
+        .sort((a, b) => monCombatRank(b) - monCombatRank(a)),
+      2
+    );
+    const sliceN = Math.max(4, Math.ceil(highCands.length * prof.topSlice));
+    fillRandomFrom(highCands.slice(0, sliceN), prof.highQuota, 2);
   }
-  return deck.slice(0, 30).sort(() => Math.random() - 0.5);
+  if (prof.midQuota > 0) {
+    const midCands = preferTheme(
+      [...allMons.filter(c => {
+        const lv = Number(c.level) || 4;
+        const atk = Number(c.atk) || 0;
+        return (lv === 5 || lv === 6) && atk >= Math.min(1650, prof.minLowAtk + 200) && atk <= prof.maxHighAtk;
+      })].sort((a, b) => monCombatRank(b) - monCombatRank(a)),
+      3
+    );
+    const sliceN = Math.max(5, Math.ceil(midCands.length * Math.min(0.6, prof.topSlice + 0.1)));
+    fillRandomFrom(midCands.slice(0, sliceN), prof.midQuota, 2);
+  }
+
+  // 3. Linha de frente ★1–4 com piso real (minLowAtk) — adeus monstros de 400 ATK puxados sem querer!
+  const lowCands = preferTheme(
+    [...allMons.filter(c => {
+      const lv = Number(c.level) || 4;
+      const atk = Number(c.atk) || 0;
+      const def = Number(c.def) || 0;
+      if (lv > 4 || isAuxiliarySummonMonster(c)) return false;
+      const isTacticalFx = (String(c.type || '').includes('Effect') || String(c.type || '').includes('Flip')) && tierIdx >= 2;
+      return (atk >= prof.minLowAtk && atk <= prof.maxLowAtk) || (def >= prof.minLowAtk + 350 && tierIdx >= 1) || isTacticalFx;
+    })].sort((a, b) => monCombatRank(b) - monCombatRank(a)),
+    7
+  );
+  const lowSlice = Math.max(8, Math.ceil(lowCands.length * Math.min(0.65, prof.topSlice + 0.12)));
+  const targetMonCount = DECK_SIZE - prof.stQuota;
+  fillRandomFrom(lowCands.slice(0, lowSlice), Math.max(0, targetMonCount - deck.length), 3);
+
+  // 4. Magias & Armadilhas sinérgicas + Staples do elo
+  const chosenMons = deck.filter(c => String(c.type || '').includes('Monster'));
+  if (theme && theme.fieldId) {
+    const fldCard = allST.find(c => Number(c.id) === theme.fieldId);
+    if (fldCard && (typeof scoreSpellTrapForDeck !== 'function' || scoreSpellTrapForDeck(fldCard, chosenMons) > 0)) {
+      tryPush(fldCard, 1);
+    }
+  }
+  const compatST = allST
+    .map(c => ({ card: c, score: typeof scoreSpellTrapForDeck === 'function' ? scoreSpellTrapForDeck(c, chosenMons) : 1500 }))
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  const staples = compatST.filter(x => isPowerStaple(x.card)).map(x => x.card);
+  const regularST = compatST.filter(x => !isPowerStaple(x.card)).map(x => x.card);
+
+  if (prof.stapleQuota > 0) {
+    fillRandomFrom(staples.slice(0, 10), prof.stapleQuota, 1);
+  }
+  fillRandomFrom(regularST.slice(0, 14), DECK_SIZE - deck.length, 2);
+  fillRandomFrom(lowCands, DECK_SIZE - deck.length, 3);
+  fillRandomFrom(auxCands, DECK_SIZE - deck.length, 3);
+
+  // 5. Ajuste fino de DP: garante que o deck da IA respeite o mesmo teto do Ranque (fair play 100%) ficando colado no topo do limite!
+  const rankCap = (typeof RANKED_DP_CAPS !== 'undefined') ? RANKED_DP_CAPS[tierIdx] : null;
+  if (rankCap && typeof getDeckPower === 'function' && getDeckPower(deck) > rankCap) {
+    const cheapPool = [...auxCands.slice(0, 12), ...regularST.filter(c => c.rarity === 'Comum')].sort((a, b) => getCardPower(a) - getCardPower(b));
+    let guard = 0;
+    while (getDeckPower(deck) > rankCap && guard < 80) {
+      guard++;
+      let maxI = -1;
+      let maxP = -1;
+      for (let i = 0; i < deck.length; i++) {
+        const p = getCardPower(deck[i]);
+        if (p > maxP) { maxP = p; maxI = i; }
+      }
+      if (maxI === -1) break;
+      const oldCard = deck[maxI];
+      const rep = cheapPool.find(c => c.id !== oldCard.id && getCardPower(c) < maxP && (usedCounts[c.id] || 0) < copyLimitOf(c, 3));
+      if (!rep) break;
+      usedCounts[oldCard.id] = Math.max(0, (usedCounts[oldCard.id] || 1) - 1);
+      usedCounts[rep.id] = (usedCounts[rep.id] || 0) + 1;
+      deck[maxI] = { ...rep };
+    }
+  }
+
+  return deck.slice(0, DECK_SIZE).sort(() => Math.random() - 0.5);
 }
 
 function startDuel(mode, targetObj = null) {
@@ -624,12 +825,22 @@ function startDuel(mode, targetObj = null) {
     }
   }
 
+  const reqDeckSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
+  if (mode !== 'tutorial' && state.useCustomDeck && state.customDeck.length !== reqDeckSize) {
+    showFmDialog(
+      '🃏 DECK INCOMPLETO (30 CARTAS)',
+      `Seu Deck Custom ativo tem ${state.customDeck.length}/${reqDeckSize} cartas.\n\nTodo baralho precisa ter exatamente ${reqDeckSize} cartas (abra Meus Decks e clique em ⚡ MONTAR AUTO, ou alterne para o modo Auto-Deck).`,
+      { titleColor: '#fde047' }
+    );
+    return;
+  }
+
   // Ranqueada: aplica limitação de DP por rank para incentivar cartas comuns nos elos menores
   if (mode === 'ranked' && typeof RANKED_DP_CAPS !== 'undefined') {
     const cap = RANKED_DP_CAPS[Number(state.rankedTierIdx) || 0];
     if (cap) {
       activeMaxPower = cap;
-      if (state.useCustomDeck && state.customDeck.length >= 15) {
+      if (state.useCustomDeck && state.customDeck.length === reqDeckSize) {
         const curPower = getDeckPower(state.customDeck);
         if (curPower > cap) {
           const tierName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[state.rankedTierIdx]) ? RANKED_TIERS[state.rankedTierIdx] : 'atual';
@@ -649,7 +860,7 @@ function startDuel(mode, targetObj = null) {
     if (!state.useCustomDeck) {
       showFmDialog(
         '🃏 DECK PERSONALIZADO NECESSÁRIO',
-        `Desafios exigem um Deck Custom ativo (15–30 cartas) que cumpra as regras:\n${challengeObj.desc}\n\nAbra o Construtor de Deck (🃏 no topo) para montar e ativar um dos seus 3 decks!`,
+        `Desafios exigem um Deck Custom ativo (${reqDeckSize} cartas) que cumpra as regras:\n${challengeObj.desc}\n\nAbra o Construtor de Deck (🃏 no topo) para montar e ativar um dos seus 3 decks!`,
         { titleColor: '#fde047' }
       );
       return;
@@ -688,7 +899,7 @@ function startDuel(mode, targetObj = null) {
   }
 
   const plrDeck = buildPlayerDuelDeck(activeMaxPower);
-  const aiDeck = buildAIDuelDeck(bossObj, challengeObj);
+  const aiDeck = buildAIDuelDeck(bossObj, challengeObj, mode);
   const oppStartLP = challengeObj
     ? (challengeObj.lp || 7000)
     : 8000;
@@ -706,6 +917,8 @@ function startDuel(mode, targetObj = null) {
     oppStars: initStars,
     normalSummonUsed: false,
     oppNormalSummonUsed: false,
+    auxSummonUsed: false,
+    oppAuxSummonUsed: false,
     attackedThisTurn: false,
     battleLockedThisTurn: false,
     spellTrapUsed: false,
@@ -1226,14 +1439,19 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     return `${card.name}: Sem monstros no Cemitério ou espaço livre.`;
   }
   if (hasCardName(card, 'Monster Reborn') || hasCardName(card, 'Call of the Haunted')) {
+    const isReborn = hasCardName(card, 'Monster Reborn');
     const emptySlot = ownMon.findIndex(s => s === null);
-    const monInGY = ownGY.filter(c => c.type.includes('Monster')).sort((a, b) => b.atk - a.atk);
-    if (emptySlot !== -1 && monInGY.length > 0) {
-      const revived = monInGY[0];
-      const gyIdx = ownGY.indexOf(revived);
-      if (gyIdx !== -1) ownGY.splice(gyIdx, 1);
-      ownMon[emptySlot] = { card: { ...revived }, pos: 'ATK', attacked: duel.turn === 1 && isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
-      return `${card.name}: Reviveu ${revived.name}!`;
+    const ownMons = ownGY.filter(c => c && c.type && c.type.includes('Monster') && !isSpecialOnlyMonster(c)).map(c => ({ c, src: ownGY, fromFoe: false }));
+    const foeMons = isReborn
+      ? foeGY.filter(c => c && c.type && c.type.includes('Monster') && !isSpecialOnlyMonster(c)).map(c => ({ c, src: foeGY, fromFoe: true }))
+      : [];
+    const candidates = [...ownMons, ...foeMons].sort((a, b) => (Number(b.c.atk) || 0) - (Number(a.c.atk) || 0));
+    if (emptySlot !== -1 && candidates.length > 0) {
+      const best = candidates[0];
+      const gyIdx = best.src.indexOf(best.c);
+      if (gyIdx !== -1) best.src.splice(gyIdx, 1);
+      ownMon[emptySlot] = { card: { ...best.c }, pos: 'ATK', attacked: duel.turn === 1 && isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      return `${card.name}: Reviveu ${best.c.name}${best.fromFoe ? ' do Cemitério rival' : ''}!`;
     }
     return `${card.name}: Sem monstros no Cemitério ou espaço livre.`;
   }
@@ -1388,14 +1606,44 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
       setDuelLog(`ARMADILHA ATIVADA: ${trapCard.name}! Fase de Batalha bloqueada!`);
       return true;
     }
+    // IA ativa Feitiço Sombra (29267084), Círculo da Profecia (18807109) e Kunai com Corrente (37390589) contra atacantes fortes!
+    if (defenderSide === 'opp' && actMon[targetSlotIdx]) {
+      const attacker = actMon[targetSlotIdx];
+      const atkVal = getDynamicAtk(attacker, actingSide);
+      const bindIdx = defST.findIndex(s => s && (s.setTurn || 0) < duel.turn && (Number(s.card.id) === 29267084 || Number(s.card.id) === 18807109));
+      if (bindIdx !== -1 && atkVal >= 1300) {
+        const trapCard = defST[bindIdx].card;
+        defGY.push(trapCard);
+        defST[bindIdx] = null;
+        if (Number(trapCard.id) === 29267084) {
+          attacker.atkMod = (attacker.atkMod || 0) - 700;
+        }
+        attacker.bindTurns = 2;
+        attacker.attacked = true;
+        duelFxSpellOrTrap(trapCard, true);
+        setDuelLog(`⛓️ ARMADILHA RIVAL: ${trapCard.name} aprisionou ${attacker.card.name}!`);
+        return true;
+      }
+      const kunaiIdx = defST.findIndex(s => s && (s.setTurn || 0) < duel.turn && Number(s.card.id) === 37390589);
+      if (kunaiIdx !== -1 && atkVal >= 1350) {
+        const trapCard = defST[kunaiIdx].card;
+        defGY.push(trapCard);
+        defST[kunaiIdx] = null;
+        attacker.pos = 'DEF';
+        attacker.changedPos = true;
+        attacker.attacked = true;
+        duelFxSpellOrTrap(trapCard, true);
+        setDuelLog(`⛓️ ARMADILHA RIVAL: ${trapCard.name} forçou ${attacker.card.name} para Defesa!`);
+        return true;
+      }
+    }
   }
 
   if (eventType === 'ON_SUMMON') {
     const summoned = actMon[targetSlotIdx];
     if (!summoned) return false;
     const thIdx = defST.findIndex(s => s && (Number(s.card.id) === 4206964 || /^trap hole$/i.test(String(s.card.nameEn || ''))));
-    // Para o jogador, armadilhas de invocação (Trap Hole, Buraco Armadilha Ácido, Armadilha de Urso, Fita Adesiva) perguntam no modal interativo!
-    if (thIdx !== -1 && defenderSide !== 'plr' && getDynamicAtk(summoned, actingSide) >= 1000) {
+    if (thIdx !== -1 && defenderSide !== 'plr' && !summoned.facedown && getDynamicAtk(summoned, actingSide) >= 1000) {
       const trapCard = defST[thIdx].card;
       defGY.push(trapCard);
       defST[thIdx] = null;
@@ -1404,6 +1652,28 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
       duelFxSpellOrTrap(trapCard, true);
       setDuelLog(`ARMADILHA ATIVADA: ${trapCard.name} destruiu ${summoned.card.name}!`);
       return true;
+    }
+    // IA ativa Buraco Armadilha Ácido (41356845) em monstros baixados em DEF (ou invocados com DEF <= 2000 e ATK >= 1450)!
+    if (defenderSide === 'opp') {
+      const acidIdx = defST.findIndex(s => s && (s.setTurn || 0) < duel.turn && Number(s.card.id) === 41356845);
+      const shouldAcid = summoned.facedown || (getDynamicAtk(summoned, actingSide) >= 1450 && getDynamicDef(summoned, actingSide) <= 2000);
+      if (acidIdx !== -1 && shouldAcid) {
+        const trapCard = defST[acidIdx].card;
+        defGY.push(trapCard);
+        defST[acidIdx] = null;
+        summoned.facedown = false;
+        const defVal = getDynamicDef(summoned, actingSide);
+        duelFxSpellOrTrap(trapCard, true);
+        if (defVal <= 2000) {
+          actGY.push(summoned.card);
+          actMon[targetSlotIdx] = null;
+          triggerBlackPendantBurn(summoned, actingSide);
+          setDuelLog(`🧪 ARMADILHA RIVAL: ${trapCard.name} destruiu ${summoned.card.name} (DEF ${defVal})!`);
+        } else {
+          setDuelLog(`🧪 ARMADILHA RIVAL: ${trapCard.name} revelou ${summoned.card.name} (DEF ${defVal} > 2000 — resistiu)!`);
+        }
+        return true;
+      }
     }
     const ttIdx = defST.findIndex(s => s && hasCardName(s.card, 'Torrential Tribute'));
     if (ttIdx !== -1) {
@@ -1456,8 +1726,8 @@ function renderDuelBoard() {
   if (plrFill) plrFill.style.width = plrPct;
   if (plrGhost) plrGhost.style.width = plrPct;
 
-  document.getElementById('duel-opp-stars').textContent = duel.oppNormalSummonUsed ? '0/1' : '1/1';
-  document.getElementById('duel-plr-stars').textContent = duel.normalSummonUsed ? '0/1' : '1/1';
+  document.getElementById('duel-opp-stars').textContent = `${duel.oppNormalSummonUsed ? '0/1' : '1/1'}${duel.oppAuxSummonUsed ? '' : '+A'}`;
+  document.getElementById('duel-plr-stars').textContent = `${duel.normalSummonUsed ? '0/1' : '1/1'}${duel.auxSummonUsed ? '' : '+A'}`;
   document.getElementById('duel-turn-badge').textContent = `T${duel.turn}`;
 
   // Update Rival Face-Down Hand, Deck/GY Counters, Shared Field Zone & Phase Strip
@@ -1620,9 +1890,12 @@ function renderDuelBoard() {
   document.getElementById('duel-hand-bar').innerHTML = duel.plrHand.map((c, idx) => {
     const isMon = c.type.includes('Monster');
     const isSpecOnly = isMon && isSpecialOnlyMonster(c);
+    const isAux = isMon && isAuxiliarySummonMonster(c);
     const tribNeed = isMon ? getRequiredTributes(c) : 0;
+    const canUseAux = isAux && !duel.auxSummonUsed && plrHasMonSlot;
+    const canUseNormal = !duel.normalSummonUsed && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot);
     const playable = isMon
-      ? (!isSpecOnly && !duel.normalSummonUsed && !duel.attackedThisTurn && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot))
+      ? (!isSpecOnly && !duel.attackedThisTurn && (canUseAux || canUseNormal))
       : !duel.spellTrapUsed;
     return `
       <div class="hand-card-item ${duel.selectedHandIdx === idx ? 'selected' : ''}" data-hand-idx="${idx}" style="opacity:${playable ? '1' : '0.52'};">
@@ -1634,9 +1907,11 @@ function renderDuelBoard() {
   const selCard = duel.selectedHandIdx !== null ? duel.plrHand[duel.selectedHandIdx] : null;
   const selIsMon = selCard && selCard.type.includes('Monster');
   const selSpecOnly = selIsMon && isSpecialOnlyMonster(selCard);
+  const selIsAux = selIsMon && isAuxiliarySummonMonster(selCard);
   const selTrib = selIsMon ? getRequiredTributes(selCard) : 0;
+  const selWillUseAux = selIsAux && !duel.auxSummonUsed && plrHasMonSlot;
   const canSummonSel = selIsMon
-    ? (!selSpecOnly && !duel.normalSummonUsed && !duel.attackedThisTurn && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot))
+    ? (!selSpecOnly && !duel.attackedThisTurn && (selWillUseAux || (!duel.normalSummonUsed && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot))))
     : !duel.spellTrapUsed;
   const canAct = duel.isPlayerTurn && selCard !== null && canSummonSel;
   const btnPrimary = document.getElementById('btn-duel-summon-atk');
@@ -1665,6 +1940,9 @@ function renderDuelBoard() {
     if (duel.attackedThisTurn) {
       btnPrimary.textContent = 'PÓS-ATAQUE';
       btnSecondary.textContent = 'TRAVADO';
+    } else if (selWillUseAux) {
+      btnPrimary.textContent = 'AUX ATK (+A)';
+      btnSecondary.textContent = 'AUX DEF (+A)';
     } else if (duel.normalSummonUsed) {
       btnPrimary.textContent = 'JÁ INVOCOU';
       btnSecondary.textContent = '1/TURNO';
@@ -1704,13 +1982,21 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
     setDuelLog('Você já atacou neste turno — não é mais possível invocar ou tributar monstros!');
     return;
   }
-  if (duel.normalSummonUsed) {
+  const needed = getRequiredTributes(card);
+  const canUseAuxNow = needed === 0 && isAuxiliarySummonMonster(card) && !duel.auxSummonUsed && duel.plrMon.some(s => s === null);
+  if (!canUseAuxNow && duel.normalSummonUsed) {
     setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
     return;
   }
-  const needed = getRequiredTributes(card);
   if (tributeIndices.length < needed) {
     setDuelLog(`Precisa sacrificar ${needed} monstro(s) no campo para invocar ${card.name}!`);
+    return;
+  }
+  if (duel.mode === 'pvp' && pvp.role === 'guest') {
+    duel.pendingTribute = null;
+    duel.selectedHandIdx = null;
+    renderDuelBoard();
+    sendPvpMsg({ kind: 'ACTION', action: { type: 'PLAY_HAND', handIdx, actionMode: pos, tributeIndices } });
     return;
   }
   const sacrificedNames = [];
@@ -1729,7 +2015,11 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   }
 
   const isSetDef = pos === 'DEF';
-  duel.normalSummonUsed = true;
+  if (canUseAuxNow) {
+    duel.auxSummonUsed = true;
+  } else {
+    duel.normalSummonUsed = true;
+  }
   duel.pendingTribute = null;
   duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: duel.turn === 1, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
   if (typeof recordCardUsedInDuel === 'function') recordCardUsedInDuel(card);
@@ -1737,18 +2027,20 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   duel.selectedHandIdx = null;
   if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
   const tribMsg = sacrificedNames.length ? ` (sacrificou ${sacrificedNames.join(' + ')})` : '';
+  const auxTag = canUseAuxNow ? ' [Invocação Auxiliar]' : '';
   if (typeof recordDuelAction === 'function') {
     recordDuelAction('plr', isSetDef ? 'set_def' : 'summon', {
       card: card.name,
       id: card.id,
       atk: Number(card.atk) || 0,
       def: Number(card.def) || 0,
+      aux: canUseAuxNow,
       tributes: sacrificedNames
     });
   }
   setDuelLog(isSetDef
-    ? `Baixou ${card.name} virado para baixo em DEF${tribMsg}!`
-    : `Invocou ${card.name} em ATK${tribMsg}!`);
+    ? `Baixou ${card.name} virado para baixo em DEF${tribMsg}${auxTag}!`
+    : `Invocou ${card.name} em ATK${tribMsg}${auxTag}!`);
 
   if (!checkReactiveTraps('ON_SUMMON', 'plr', emptyIdx)) {
     if (!isSetDef) {
@@ -1791,13 +2083,15 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
 async function playerPlaySelectedCard(actionMode) {
   if (!duel || duel.busy || !duel.isPlayerTurn || duel.selectedHandIdx === null) return;
   const handIdx = duel.selectedHandIdx;
-  if (duel.mode === 'pvp' && pvp.role === 'guest') {
+  const card = duel.plrHand[handIdx];
+  if (!card) return;
+
+  if (!card.type.includes('Monster') && duel.mode === 'pvp' && pvp.role === 'guest') {
     duel.selectedHandIdx = null;
     renderDuelBoard();
     sendPvpMsg({ kind: 'ACTION', action: { type: 'PLAY_HAND', handIdx, actionMode } });
     return;
   }
-  const card = duel.plrHand[handIdx];
 
   if (!card.type.includes('Monster')) {
     if (duel.spellTrapUsed) {
@@ -1875,16 +2169,17 @@ async function playerPlaySelectedCard(actionMode) {
     return;
   }
 
-  // Opção 2: Tributo Compacto (1 por turno; ★1-4 = 0 tributos; ★5+ = 1 tributo no campo)
+  // Escala Oficial de Tributos (★1-4 = 0 · ★5-6 = 1 · ★7+ = 2) + 1 Invocação Auxiliar/turno para Normais < 1.000 ATK!
   if (duel.attackedThisTurn) {
     setDuelLog('Você já entrou na Fase de Batalha neste turno — não pode mais invocar monstros!');
     return;
   }
-  if (duel.normalSummonUsed) {
+  const needed = getRequiredTributes(card);
+  const canUseAux = needed === 0 && isAuxiliarySummonMonster(card) && !duel.auxSummonUsed && duel.plrMon.some(s => s === null);
+  if (!canUseAux && duel.normalSummonUsed) {
     setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
     return;
   }
-  const needed = getRequiredTributes(card);
   const onBoardCount = duel.plrMon.filter(Boolean).length;
   if (needed > 0) {
     if (onBoardCount < needed) {
@@ -2210,74 +2505,152 @@ async function runTacticalAITurn() {
   if (!duel) return;
 
   duel.phase = 'M1';
+  duel.oppAuxSummonUsed = false;
+  duel.oppMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; m.extraAttackUsed = false; } });
   if (typeof applyStandbyMonsterEffects === 'function') applyStandbyMonsterEffects('opp');
-  duel.oppMon.forEach(m => { if (m) m.extraAttackUsed = false; });
   renderDuelBoard();
 
-  // Helper: decide se a IA deve ativar uma Magia agora (evita desperdiçar magias sem alvo!)
-  const shouldAiPlaySpell = (sp, phase) => {
+  // 0. Ativa Armadilhas proativas da IA baixadas em turnos anteriores (Chamado dos Assombrados / Buraco Armadilha Ácido)
+  if (!isJinzoOnField()) {
+    for (let stIdx = 0; stIdx < 3; stIdx++) {
+      if (!duel) return;
+      const st = duel.oppST[stIdx];
+      if (!st || !st.card || (st.setTurn || 0) >= duel.turn) continue;
+      const cid = Number(st.card.id);
+      if (cid === 97077563 || hasCardName(st.card, 'Call of the Haunted')) {
+        const hasFree = duel.oppMon.some(s => s === null);
+        const bestGy = duel.oppGY.filter(c => c && c.type && c.type.includes('Monster') && !isSpecialOnlyMonster(c) && (Number(c.atk) || 0) >= 1650);
+        if (hasFree && bestGy.length > 0) {
+          const trapCard = st.card;
+          duel.oppST[stIdx] = null;
+          duel.oppGY.push(trapCard);
+          duelFxSpellOrTrap(trapCard, true);
+          const msg = applyCardEffect(trapCard, 'opp');
+          aiLogs.push(`Rival: ${msg}`);
+          setDuelLog(`Rival: ${msg}`);
+          renderDuelBoard();
+          await wait(950);
+          if (!duel || checkDuelEnd()) { if (duel) duel.busy = false; return; }
+        }
+      } else if (cid === 41356845) {
+        // Buraco Armadilha Ácido proativo contra monstro virado para baixo do jogador!
+        const fdIdx = duel.plrMon.findIndex(m => m && m.facedown);
+        if (fdIdx !== -1) {
+          const trapCard = st.card;
+          duel.oppST[stIdx] = null;
+          duel.oppGY.push(trapCard);
+          const targetMon = duel.plrMon[fdIdx];
+          targetMon.facedown = false;
+          const defVal = getDynamicDef(targetMon, 'plr');
+          duelFxSpellOrTrap(trapCard, true);
+          if (defVal <= 2000) {
+            duel.plrGY.push(targetMon.card);
+            duel.plrMon[fdIdx] = null;
+            triggerBlackPendantBurn(targetMon, 'plr');
+            setDuelLog(`🧪 Rival ativou ${trapCard.name} e destruiu ${targetMon.card.name} (DEF ${defVal})!`);
+          } else {
+            setDuelLog(`🧪 Rival ativou ${trapCard.name}: ${targetMon.card.name} resistiu (DEF ${defVal})!`);
+          }
+          aiLogs.push(document.getElementById('duel-log-line').textContent);
+          renderDuelBoard();
+          await wait(900);
+          if (!duel || checkDuelEnd()) { if (duel) duel.busy = false; return; }
+        }
+      }
+    }
+  }
+
+  // Helper: decide se a IA deve ativar uma Magia agora e dá nota de prioridade tática!
+  const scoreAiSpell = (sp, phase) => {
     const check = canActivateSpell(sp, 'opp');
-    if (!check.ok) return false;
+    if (!check.ok) return -1;
+    const cid = Number(sp.id);
+    if (cid === 24094653 || (typeof RITUAL_RECIPES !== 'undefined' && RITUAL_RECIPES[cid])) return -1;
+
     const plrMons = duel.plrMon.filter(Boolean);
     const oppMons = duel.oppMon.filter(Boolean);
-    const plrMax = Math.max(0, ...plrMons.map(m => getDynamicAtk(m, 'plr')));
+    const plrMax = Math.max(0, ...plrMons.map(m => m.facedown ? 1200 : getDynamicAtk(m, 'plr')));
     const oppMax = Math.max(0, ...oppMons.map(m => getDynamicAtk(m, 'opp')));
 
-    const isBuffOrEquip = Boolean(EQUIP_SPELL_RULES[sp.id] || FIELD_SPELL_RULES[sp.id] || hasCardName(sp, 'Toon World'));
+    const isBuffOrEquip = Boolean(EQUIP_SPELL_RULES[cid] || FIELD_SPELL_RULES[cid] || hasCardName(sp, 'Toon World'));
     if (phase === 'pre') {
-      if (isBuffOrEquip) return false;
-      if (hasCardName(sp, 'Pot of Greed') || hasCardName(sp, 'Jar of Greed')) return duel.oppDeck.length > 0;
-      if (hasCardName(sp, 'Raigeki') || hasCardName(sp, 'Fissure')) return plrMons.length > 0;
-      if (hasCardName(sp, 'Dark Hole')) return plrMons.length > 0 && (plrMax > oppMax || plrMons.length > oppMons.length);
-      if (hasCardName(sp, "Harpie's Feather Duster") || hasCardName(sp, 'Heavy Storm') || hasCardName(sp, 'Mystical Space Typhoon')) {
-        return duel.plrST.some(s => s !== null);
-      }
-      if (hasCardName(sp, 'Monster Reborn') || hasCardName(sp, 'Premature Burial')) {
-        return duel.oppMon.some(s => s === null) && duel.oppGY.some(c => c.type.includes('Monster'));
+      if (isBuffOrEquip) return -1;
+      if (hasCardName(sp, 'Pot of Greed') || hasCardName(sp, 'Jar of Greed')) return duel.oppDeck.length > 1 ? 100 : -1;
+      if (hasCardName(sp, 'Raigeki')) return plrMons.length > 0 ? (plrMax >= 1600 || plrMons.length >= 2 ? 96 : 82) : -1;
+      if (hasCardName(sp, 'Dark Hole')) {
+        return (plrMons.length > 0 && (plrMax > oppMax + 100 || plrMons.length > oppMons.length)) ? 94 : -1;
       }
       if (hasCardName(sp, 'Change of Heart') || hasCardName(sp, 'Snatch Steal')) {
-        return plrMons.length > 0 && duel.oppMon.some(s => s === null);
+        return (plrMons.length > 0 && duel.oppMon.some(s => s === null)) ? 92 : -1;
       }
-      if (hasCardName(sp, 'Stop Defense')) return plrMons.some(m => m.pos === 'DEF');
-      if (hasCardName(sp, 'Cure') || hasCardName(sp, 'Dian Keto') || Number(sp.id) === 47852924) return duel.oppLP < 7500;
-      if (Number(sp.id) === 72302403) return plrMons.length > 0 && !(duel.plrAttackLockTurns > 0);
-      if (Number(sp.id) === 90873992) {
+      if (hasCardName(sp, 'Monster Reborn')) {
+        const allGyMons = [...duel.oppGY, ...duel.plrGY].filter(c => c && c.type && c.type.includes('Monster') && !isSpecialOnlyMonster(c));
+        const bestGyAtk = Math.max(0, ...allGyMons.map(c => Number(c.atk) || 0));
+        return (duel.oppMon.some(s => s === null) && bestGyAtk >= 1500) ? (88 + Math.min(8, Math.floor(bestGyAtk / 400))) : -1;
+      }
+      if (hasCardName(sp, 'Premature Burial')) {
+        const ownGyMons = duel.oppGY.filter(c => c && c.type && c.type.includes('Monster') && !isSpecialOnlyMonster(c));
+        const bestGyAtk = Math.max(0, ...ownGyMons.map(c => Number(c.atk) || 0));
+        return (duel.oppLP > 1600 && duel.oppMon.some(s => s === null) && bestGyAtk >= 1700) ? 86 : -1;
+      }
+      if (hasCardName(sp, 'Fissure')) return plrMons.length > 0 ? 80 : -1;
+      if (hasCardName(sp, "Harpie's Feather Duster") || hasCardName(sp, 'Heavy Storm') || hasCardName(sp, 'Mystical Space Typhoon')) {
+        if (hasCardName(sp, 'Heavy Storm') && duel.oppST.filter(Boolean).length > duel.plrST.filter(Boolean).length) return -1;
+        return duel.plrST.some(s => s !== null) ? 75 : -1;
+      }
+      if (cid === 72302403) return (plrMons.length > 0 && !(duel.plrAttackLockTurns > 0) && plrMax >= oppMax) ? 72 : -1;
+      if (hasCardName(sp, 'Stop Defense')) return plrMons.some(m => m.pos === 'DEF') ? 68 : -1;
+      if (cid === 90873992) {
         const plrW = plrMons.filter(m => !m.facedown && m.card.race === 'Warrior').length;
         const oppW = oppMons.filter(m => m.card.race === 'Warrior').length;
-        return plrW > oppW;
+        return plrW > oppW ? 78 : -1;
       }
-      if (Number(sp.id) === 20101223) {
+      if (cid === 20101223) {
         const plrR = plrMons.filter(m => !m.facedown && m.card.race === 'Rock').length;
         const oppR = oppMons.filter(m => m.card.race === 'Rock').length;
-        return plrR > oppR;
+        return plrR > oppR ? 78 : -1;
       }
-      if (Number(sp.id) === 24094653 || (typeof RITUAL_RECIPES !== 'undefined' && RITUAL_RECIPES[Number(sp.id)])) {
-        return false;
+      if (hasCardName(sp, 'Cure') || hasCardName(sp, 'Dian Keto') || cid === 47852924) {
+        return duel.oppLP <= 6800 ? 42 : -1;
       }
-      return true;
+      return 55;
     } else {
-      // Post-summon phase: ativa Equipamentos e Magias de Campo nos monstros recém-invocados!
-      if (!isBuffOrEquip) return false;
-      // Não usar Megamorfo se a IA estiver com MAIS LP (senão corta o próprio ATK pela metade!)
-      if (sp.id === 22046459 && duel.oppLP >= duel.plrLP) return false;
-      // Para Field Spell, só ativa se beneficiar pelo menos 1 monstro da própria IA
-      const fld = FIELD_SPELL_RULES[sp.id];
+      if (!isBuffOrEquip) return -1;
+      if (cid === 22046459 && duel.oppLP >= duel.plrLP) return -1;
+      const fld = FIELD_SPELL_RULES[cid];
       if (fld) {
-        return oppMons.some(m =>
+        if (duel.activeFieldCard && Number(duel.activeFieldCard.id) === cid) return -1;
+        const ownBuffed = oppMons.filter(m =>
           (fld.races && fld.races.includes(m.card.race)) ||
           (fld.attrs && fld.attrs.includes(String(m.card.attribute || '').toUpperCase()))
-        );
+        ).length;
+        const plrBuffed = plrMons.filter(m => !m.facedown && (
+          (fld.races && fld.races.includes(m.card.race)) ||
+          (fld.attrs && fld.attrs.includes(String(m.card.attribute || '').toUpperCase()))
+        )).length;
+        return ownBuffed > 0 && ownBuffed >= plrBuffed ? 70 + ownBuffed * 5 : -1;
       }
-      return true;
+      const eq = EQUIP_SPELL_RULES[cid];
+      if (eq) {
+        return 80 + Math.min(18, Math.floor(Math.abs(Number(eq.atk) || 500) / 50));
+      }
+      return 65;
     }
   };
 
   const runAiSpells = async (phase) => {
     if (!duel || duel.oppSpellTrapUsed) return false;
-    const idx = duel.oppHand.findIndex(c => c.type.includes('Spell') && shouldAiPlaySpell(c, phase));
-    if (idx === -1) return false;
-    const sp = duel.oppHand[idx];
-    duel.oppHand.splice(idx, 1);
+    let bestIdx = -1;
+    let bestScore = -1;
+    duel.oppHand.forEach((c, i) => {
+      if (c && c.type && c.type.includes('Spell')) {
+        const sc = scoreAiSpell(c, phase);
+        if (sc > bestScore) { bestScore = sc; bestIdx = i; }
+      }
+    });
+    if (bestIdx === -1) return false;
+    const sp = duel.oppHand[bestIdx];
+    duel.oppHand.splice(bestIdx, 1);
     duel.oppGY.push(sp);
     duel.oppSpellTrapUsed = true;
 
@@ -2332,35 +2705,93 @@ async function runTacticalAITurn() {
   }
   if (!duel) return;
 
-  // 2. AI Official Normal Summon (MAX 1 per turn; respeita isSpecialOnlyMonster!)
+  // Helper para a IA executar Invocação Auxiliar (1x/turno, Monstro Normal < 1.000 ATK)
+  const runAiAuxSummon = async (forceForTribute = false) => {
+    if (!duel || duel.oppAuxSummonUsed) return false;
+    const freeSlot = duel.oppMon.findIndex(s => s === null);
+    if (freeSlot === -1) return false;
+    const auxIdx = duel.oppHand.findIndex(c => isAuxiliarySummonMonster(c));
+    if (auxIdx === -1) return false;
+    const auxCard = duel.oppHand[auxIdx];
+    const plrHasMons = duel.plrMon.some(Boolean);
+    const isFirstTurnNoAtk = duel.turn === 1 && duel.firstPlayer === 'opp';
+    const pos = (!forceForTribute && !plrHasMons && !isFirstTurnNoAtk && !duel.battleLockedThisTurn && !(duel.oppAttackLockTurns > 0) && (Number(auxCard.atk) || 0) >= 600)
+      ? 'ATK'
+      : 'DEF';
+    const isSet = pos === 'DEF';
+    duel.oppAuxSummonUsed = true;
+    duel.oppHand.splice(auxIdx, 1);
+    duel.oppMon[freeSlot] = { card: auxCard, pos, facedown: isSet, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
+    setDuelLog(isSet
+      ? 'Rival baixou um monstro em Defesa [Invocação Auxiliar]!'
+      : `Rival invocou ${auxCard.name} em ATK [Invocação Auxiliar]!`);
+    renderDuelBoard();
+    if (!isSet) duelFxSummon('opp', freeSlot, auxCard);
+    if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
+    await wait(620);
+    if (!duel) return true;
+    if (checkReactiveTraps('ON_SUMMON', 'opp', freeSlot)) {
+      aiLogs.push(document.getElementById('duel-log-line').textContent);
+      renderDuelBoard();
+      await wait(900);
+      if (!duel) return true;
+    }
+    return checkDuelEnd();
+  };
+
+  // 2A. Combo Tático: Invocação Auxiliar (<1000 ATK) para alimentar Tributo de ★5–6 ou ★7+ no mesmo turno!
+  const hasAuxInHand = !duel.oppAuxSummonUsed && duel.oppHand.some(c => isAuxiliarySummonMonster(c));
+  const curBoardCount = duel.oppMon.filter(Boolean).length;
+  const hasBoss2InHand = duel.oppHand.some(c => c.type.includes('Monster') && !isSpecialOnlyMonster(c) && getRequiredTributes(c) === 2);
+  const hasMid1InHand = duel.oppHand.some(c => c.type.includes('Monster') && !isSpecialOnlyMonster(c) && getRequiredTributes(c) === 1);
+  if (hasAuxInHand && curBoardCount < 3 && ((curBoardCount === 1 && hasBoss2InHand) || (curBoardCount === 0 && hasMid1InHand))) {
+    if (await runAiAuxSummon(true)) {
+      if (duel) duel.busy = false;
+      return;
+    }
+  }
+  if (!duel) return;
+
+  // 2B. AI Official Normal Summon (MAX 1 per turn; ★1-4 = 0 · ★5-6 = 1 · ★7+ = 2 Tributos!)
   const aiMonsInHand = duel.oppHand
-    .map((c, idx) => ({ c, idx, trib: getRequiredTributes(c), atk: Number(c.atk) || 0, def: Number(c.def) || 0 }))
+    .map((c, idx) => ({ c, idx, trib: getRequiredTributes(c), atk: Number(c.atk) || 0, def: Number(c.def) || 0, isAux: isAuxiliarySummonMonster(c) }))
     .filter(x => x.c.type.includes('Monster') && !isSpecialOnlyMonster(x.c));
+  // Ordena buchas de tributo pelo valor ofensivo real (prioriza sacrificar Normais <1000 ATK e monstros presos em DEF!)
   const aiBoardList = duel.oppMon
-    .map((m, slotIdx) => m ? { m, slotIdx, val: Math.max(getDynamicAtk(m, 'opp'), getDynamicDef(m)) } : null)
+    .map((m, slotIdx) => {
+      if (!m) return null;
+      const dynAtk = getDynamicAtk(m, 'opp');
+      const dynDef = getDynamicDef(m, 'opp');
+      const fodderScore = isAuxiliarySummonMonster(m.card)
+        ? dynAtk * 0.5
+        : (m.pos === 'DEF' ? dynAtk + dynDef * 0.18 : dynAtk + dynDef * 0.08);
+      return { m, slotIdx, atk: dynAtk, val: fodderScore };
+    })
     .filter(Boolean)
     .sort((a, b) => a.val - b.val);
 
   let aiSummonPick = null;
   let aiTributeSlots = [];
 
-  // Option A: 2-Tribute Boss (7★+) if AI has >=2 monsters and boss beats strongest on board
+  // Option A: 2-Tribute Boss (7★+) if AI has >=2 monsters and boss beats both sacrifices' ATK
   const boss2 = aiMonsInHand.filter(x => x.trib === 2).sort((a, b) => b.atk - a.atk)[0];
-  if (boss2 && aiBoardList.length >= 2 && boss2.atk > aiBoardList[aiBoardList.length - 1].val + 200) {
+  if (boss2 && aiBoardList.length >= 2 && boss2.atk > Math.max(aiBoardList[0].atk, aiBoardList[1].atk) + 150) {
     aiSummonPick = boss2;
     aiTributeSlots = [aiBoardList[0].slotIdx, aiBoardList[1].slotIdx];
   }
-  // Option B: 1-Tribute Monster (5-6★) if AI has >=1 monster and it beats weakest on board
+  // Option B: 1-Tribute Monster (5-6★) if AI has >=1 monster and it improves offensive pressure
   if (!aiSummonPick) {
     const mid1 = aiMonsInHand.filter(x => x.trib === 1).sort((a, b) => b.atk - a.atk)[0];
-    if (mid1 && aiBoardList.length >= 1 && mid1.atk > aiBoardList[0].val + 150) {
+    if (mid1 && aiBoardList.length >= 1 && mid1.atk > aiBoardList[0].atk + 150) {
       aiSummonPick = mid1;
       aiTributeSlots = [aiBoardList[0].slotIdx];
     }
   }
-  // Option C: 0-Tribute Monster (1-4★) if there is an empty slot
+  // Option C: 0-Tribute Monster (1-4★, priorizando não-auxiliares fortes para a Invocação Normal)
   if (!aiSummonPick && duel.oppMon.some(s => s === null)) {
-    const low0 = aiMonsInHand.filter(x => x.trib === 0).sort((a, b) => Math.max(b.atk, b.def) - Math.max(a.atk, a.def))[0];
+    const nonAuxLow = aiMonsInHand.filter(x => x.trib === 0 && !x.isAux).sort((a, b) => Math.max(b.atk, b.def * 0.9) - Math.max(a.atk, a.def * 0.9))[0];
+    const anyLow = aiMonsInHand.filter(x => x.trib === 0).sort((a, b) => Math.max(b.atk, b.def * 0.9) - Math.max(a.atk, a.def * 0.9))[0];
+    const low0 = nonAuxLow || (duel.oppAuxSummonUsed ? anyLow : null);
     if (low0) {
       aiSummonPick = low0;
       aiTributeSlots = [];
@@ -2444,12 +2875,59 @@ async function runTacticalAITurn() {
     return;
   }
 
-  // 3. Post-Summon Equip & Field Spells (equipa e fortalece os monstros que acabou de invocar!)
+  // 2C. Se ainda não usou a Invocação Auxiliar neste turno e tem espaço, coloca um escudo/atacante <1000 ATK grátis!
+  if (!duel.oppAuxSummonUsed && duel.oppMon.some(s => s === null)) {
+    if (await runAiAuxSummon(false)) {
+      if (duel) duel.busy = false;
+      return;
+    }
+    if (!duel) return;
+  }
+
+  // 3. Post-Summon Equip & Field Spells (equipa e fortalece os monstros em campo!)
   if (await runAiSpells('post')) {
     if (duel) duel.busy = false;
     return;
   }
   if (!duel) return;
+
+  // 3.5. Mudança Inteligente de Posição da IA (DEF → ATK para atacar/Flip; ATK → DEF para proteger LP quando dominada!)
+  const isFirstTurnNoAtkNow = duel.turn === 1 && duel.firstPlayer === 'opp';
+  const aiCannotAtkThisTurn = isFirstTurnNoAtkNow || duel.battleLockedThisTurn || (duel.oppAttackLockTurns || 0) > 0;
+  const plrFieldMons = duel.plrMon.filter(Boolean);
+  const plrStrongestAtk = Math.max(0, ...plrFieldMons.map(m => m.facedown ? 1200 : (m.pos === 'ATK' ? getDynamicAtk(m, 'plr') : 0)));
+
+  for (let sIdx = 0; sIdx < 3; sIdx++) {
+    if (!duel) return;
+    const m = duel.oppMon[sIdx];
+    if (!m || m.changedPos || (m.bindTurns || 0) > 0) continue;
+    const myAtk = getDynamicAtk(m, 'opp');
+    const canBeatSomeone = plrFieldMons.length === 0 || plrFieldMons.some(pm => {
+      const pv = pm.facedown ? 1200 : (pm.pos === 'ATK' ? getDynamicAtk(pm, 'plr') : getDynamicDef(pm, 'plr'));
+      return myAtk > pv;
+    });
+
+    if (m.pos === 'DEF' && !aiCannotAtkThisTurn && myAtk >= 1100 && canBeatSomeone && myAtk >= plrStrongestAtk - 100) {
+      const wasFd = Boolean(m.facedown);
+      m.facedown = false;
+      m.pos = 'ATK';
+      m.changedPos = true;
+      setDuelLog(wasFd ? `🔄 Rival virou ${m.card.name} para cima em ATK!` : `Rival mudou ${m.card.name} para ATK!`);
+      if (typeof applyPositionChangeMonsterEffect === 'function') {
+        applyPositionChangeMonsterEffect(sIdx, 'opp');
+      }
+      renderDuelBoard();
+      await wait(420);
+      if (!duel || checkDuelEnd()) { if (duel) duel.busy = false; return; }
+    } else if (m.pos === 'ATK' && plrFieldMons.length > 0 && !canBeatSomeone && plrStrongestAtk > myAtk + 200) {
+      m.pos = 'DEF';
+      m.changedPos = true;
+      setDuelLog(`🛡️ Rival mudou ${m.card.name} para Defesa!`);
+      renderDuelBoard();
+      await wait(360);
+      if (!duel) return;
+    }
+  }
 
   // 4. AI Sets at most 1 Trap Card (respeita limite de 1 Magia/Armadilha por turno!)
   let setAnyTrap = false;
@@ -2676,6 +3154,8 @@ async function runTacticalAITurn() {
   duel.busy = false;
   duel.normalSummonUsed = false;
   duel.oppNormalSummonUsed = false;
+  duel.auxSummonUsed = false;
+  duel.oppAuxSummonUsed = false;
   duel.attackedThisTurn = false;
   duel.battleLockedThisTurn = false;
   duel.spellTrapUsed = false;

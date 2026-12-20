@@ -84,6 +84,14 @@ function buildGuestSnapshot(hostDuel, logMsg, fxEvent = null) {
     yourMaxStars: hostDuel.oppMaxStars,
     foeStars: hostDuel.plrStars,
     foeMaxStars: hostDuel.plrMaxStars,
+    normalSummonUsed: Boolean(hostDuel.oppNormalSummonUsed),
+    oppNormalSummonUsed: Boolean(hostDuel.normalSummonUsed),
+    auxSummonUsed: Boolean(hostDuel.oppAuxSummonUsed),
+    oppAuxSummonUsed: Boolean(hostDuel.auxSummonUsed),
+    spellTrapUsed: Boolean(hostDuel.oppSpellTrapUsed),
+    attackedThisTurn: Boolean(hostDuel.oppAttackedThisTurn),
+    battleLockedThisTurn: Boolean(hostDuel.battleLockedThisTurn),
+    activeFieldCard: hostDuel.activeFieldCard || null,
     yourHand: hostDuel.oppHand,
     foeHandCount: hostDuel.plrHand.length,
     yourMon: hostDuel.oppMon,
@@ -129,6 +137,14 @@ function applyGuestSnapshot(msg) {
     plrStars: snap.yourStars,
     oppMaxStars: snap.foeMaxStars,
     oppStars: snap.foeStars,
+    normalSummonUsed: Boolean(snap.normalSummonUsed),
+    oppNormalSummonUsed: Boolean(snap.oppNormalSummonUsed),
+    auxSummonUsed: Boolean(snap.auxSummonUsed),
+    oppAuxSummonUsed: Boolean(snap.oppAuxSummonUsed),
+    spellTrapUsed: Boolean(snap.spellTrapUsed),
+    attackedThisTurn: Boolean(snap.attackedThisTurn),
+    battleLockedThisTurn: Boolean(snap.battleLockedThisTurn),
+    activeFieldCard: snap.activeFieldCard || null,
     selectedHandIdx: null,
     attackerSlotIdx: null,
     pendingTribute: null,
@@ -238,10 +254,27 @@ function finishPvpDuel(didWin, reasonText) {
 
 /* ---------- HOST-SIDE PVP ENGINE FOR GUEST ACTIONS ---------- */
 function hostStartPvpMatch(guestName, guestAvatar, guestDeck) {
+  const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
   const hostDeck = buildPlayerDuelDeck();
-  const safeGuestDeck = Array.isArray(guestDeck) && guestDeck.length >= 15
-    ? guestDeck.map(c => ({ ...c }))
-    : buildPlayerDuelDeck();
+  // Sanitiza o deck do convidado pelo catálogo oficial do Host (impede injeção de cartas adulteradas via broadcast!)
+  let safeGuestDeck = null;
+  if (Array.isArray(guestDeck) && guestDeck.length === reqSize) {
+    const counts = {};
+    const verified = [];
+    for (const raw of guestDeck) {
+      const cid = Number(raw && typeof raw === 'object' ? raw.id : raw);
+      const official = cardPool.find(c => Number(c.id) === cid);
+      if (!official) break;
+      const lim = typeof getCardDeckCopyLimit === 'function' ? getCardDeckCopyLimit(cid) : 3;
+      if ((counts[cid] || 0) >= lim) break;
+      counts[cid] = (counts[cid] || 0) + 1;
+      verified.push({ ...official });
+    }
+    if (verified.length === reqSize) {
+      safeGuestDeck = verified.sort(() => Math.random() - 0.5);
+    }
+  }
+  if (!safeGuestDeck) safeGuestDeck = buildPlayerDuelDeck();
 
   const hostStarts = Math.random() < 0.5;
   const initStars = getTurnMaxStars(1);
@@ -251,11 +284,22 @@ function hostStartPvpMatch(guestName, guestAvatar, guestDeck) {
     boss: null,
     challenge: null,
     turn: 1,
+    firstPlayer: hostStarts ? 'plr' : 'opp',
     isPlayerTurn: hostStarts,
     plrMaxStars: initStars,
     plrStars: initStars,
     oppMaxStars: initStars,
     oppStars: initStars,
+    normalSummonUsed: false,
+    oppNormalSummonUsed: false,
+    auxSummonUsed: false,
+    oppAuxSummonUsed: false,
+    spellTrapUsed: false,
+    oppSpellTrapUsed: false,
+    attackedThisTurn: false,
+    oppAttackedThisTurn: false,
+    battleLockedThisTurn: false,
+    activeFieldCard: null,
     selectedHandIdx: null,
     attackerSlotIdx: null,
     pendingTribute: null,
@@ -297,7 +341,12 @@ function hostEndTurn(bySide) {
   const stars = getTurnMaxStars(duel.turn);
 
   if (nextIsHost) {
+    resolveEndOfTurnCleanup('opp');
     duel.normalSummonUsed = false;
+    duel.auxSummonUsed = false;
+    duel.spellTrapUsed = false;
+    duel.attackedThisTurn = false;
+    duel.battleLockedThisTurn = false;
     duel.plrMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; } });
     while (duel.oppHand.length > MAX_END_HAND_SIZE) duel.oppGY.push(duel.oppHand.pop());
     if (duel.plrDeck.length === 0) {
@@ -308,9 +357,14 @@ function hostEndTurn(bySide) {
       return;
     }
     duel.plrHand.push(duel.plrDeck.shift());
-    setDuelLog(`Turno ${duel.turn}: SUA VEZ (+1 carta, 1 Invocação-Normal disponível)!`);
+    setDuelLog(`Turno ${duel.turn}: SUA VEZ (+1 carta, 1 Invocação-Normal + Auxiliar disponíveis)!`);
   } else {
+    resolveEndOfTurnCleanup('plr');
     duel.oppNormalSummonUsed = false;
+    duel.oppAuxSummonUsed = false;
+    duel.oppSpellTrapUsed = false;
+    duel.oppAttackedThisTurn = false;
+    duel.battleLockedThisTurn = false;
     duel.oppMon.forEach(m => { if (m) { m.attacked = false; m.changedPos = false; } });
     while (duel.plrHand.length > MAX_END_HAND_SIZE) duel.plrGY.push(duel.plrHand.pop());
     if (duel.oppDeck.length === 0) {
@@ -377,17 +431,22 @@ function hostHandleGuestAction(act) {
     if (!card) return;
 
     if (!card.type.includes('Monster')) {
+      if (duel.oppSpellTrapUsed) return;
       if (mode === 'DEF' || card.type.includes('Trap')) {
         const stSlot = duel.oppST.findIndex(s => s === null);
         if (stSlot === -1) return;
         duel.oppST[stSlot] = { card, setTurn: duel.turn };
         duel.oppHand.splice(idx, 1);
+        duel.oppSpellTrapUsed = true;
         setDuelLog(`${pvp.oppName} baixou uma carta M/A.`);
         renderDuelBoard();
         broadcastPvpState();
       } else {
+        const check = typeof canActivateSpell === 'function' ? canActivateSpell(card, 'opp') : { ok: true };
+        if (!check.ok) return;
         duel.oppHand.splice(idx, 1);
         duel.oppGY.push(card);
+        duel.oppSpellTrapUsed = true;
         const msg = applyCardEffect(card, 'opp');
         setDuelLog(`${pvp.oppName}: ${msg}`);
         duelFxSpellOrTrap(card, false);
@@ -398,19 +457,36 @@ function hostHandleGuestAction(act) {
       return;
     }
 
-    const cost = getCardStarCost(card);
+    if (duel.oppAttackedThisTurn || isSpecialOnlyMonster(card)) return;
+    const needed = getRequiredTributes(card);
+    const canUseAux = needed === 0 && typeof isAuxiliarySummonMonster === 'function' && isAuxiliarySummonMonster(card) && !duel.oppAuxSummonUsed && duel.oppMon.some(s => s === null);
+    if (!canUseAux && duel.oppNormalSummonUsed) return;
+
+    const tribList = Array.isArray(act.tributeIndices) ? [...new Set(act.tributeIndices.map(Number))].filter(i => i >= 0 && i < 3 && duel.oppMon[i]) : [];
+    if (tribList.length < needed) return;
+    tribList.slice(0, needed).forEach(tIdx => {
+      if (duel.oppMon[tIdx]) {
+        duel.oppGY.push(duel.oppMon[tIdx].card);
+        duel.oppMon[tIdx] = null;
+      }
+    });
+
     const emptyIdx = duel.oppMon.findIndex(s => s === null);
-    if (duel.oppStars < cost || emptyIdx === -1) return;
-    duel.oppStars -= cost;
-    duel.oppMon[emptyIdx] = { card, pos: mode, attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0 };
+    if (emptyIdx === -1) return;
+    if (canUseAux) duel.oppAuxSummonUsed = true;
+    else duel.oppNormalSummonUsed = true;
+    const isSetDef = mode === 'DEF';
+    duel.oppMon[emptyIdx] = { card, pos: mode, facedown: isSetDef, attacked: duel.turn === 1, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
     duel.oppHand.splice(idx, 1);
-    setDuelLog(`${pvp.oppName} invocou ${card.name} (${cost}★) em ${mode}!`);
+    setDuelLog(isSetDef
+      ? `${pvp.oppName} baixou um monstro em Defesa${canUseAux ? ' [Auxiliar]' : ''}!`
+      : `${pvp.oppName} invocou ${card.name} em ATK${canUseAux ? ' [Auxiliar]' : ''}!`);
     if (!checkReactiveTraps('ON_SUMMON', 'opp', emptyIdx)) {
-      applyOnSummonEffect(emptyIdx, 'opp');
+      if (!isSetDef) applyOnSummonEffect(emptyIdx, 'opp');
     }
     renderDuelBoard();
-    if (duel.oppMon[emptyIdx]) duelFxSummon('opp', emptyIdx, card);
-    broadcastPvpState({ type: 'SUMMON', byGuest: true, slotIdx: emptyIdx, card });
+    if (!isSetDef && duel.oppMon[emptyIdx]) duelFxSummon('opp', emptyIdx, card);
+    broadcastPvpState(isSetDef ? null : { type: 'SUMMON', byGuest: true, slotIdx: emptyIdx, card });
     if (duel.plrLP <= 0 || duel.oppLP <= 0) finishPvpDuel(duel.oppLP <= 0, duel.endReason);
     return;
   }
@@ -432,10 +508,13 @@ function hostHandleGuestAction(act) {
   }
 
   if (act.type === 'ATTACK') {
+    if (duel.turn === 1 && duel.firstPlayer === 'opp') return;
+    if (duel.battleLockedThisTurn) return;
     const atkIdx = Number(act.attackerIdx);
     const targetIdx = act.targetIdx === null || act.targetIdx === undefined ? null : Number(act.targetIdx);
     const atkSlot = duel.oppMon[atkIdx];
-    if (!atkSlot || atkSlot.pos !== 'ATK' || atkSlot.attacked) return;
+    if (!atkSlot || atkSlot.pos !== 'ATK' || atkSlot.attacked || (atkSlot.bindTurns || 0) > 0) return;
+    duel.oppAttackedThisTurn = true;
     atkSlot.attacked = true;
 
     if (checkReactiveTraps('ON_ATTACK', 'opp', atkIdx)) {

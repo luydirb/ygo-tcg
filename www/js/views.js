@@ -1062,8 +1062,9 @@ function renderPalaceHub() {
   initModernHubVisuals();
 
   let totalFree = 0;
-  if (typeof getFreePacksForSet === 'function' && typeof SETS_META !== 'undefined') {
-    SETS_META.forEach(s => { totalFree += getFreePacksForSet(s.code); });
+  const boosterSets = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
+  if (typeof getFreePacksForSet === 'function' && boosterSets) {
+    boosterSets.forEach(s => { totalFree += getFreePacksForSet(s.code); });
   } else {
     totalFree = Math.max(0, Number(state.freePacksLeft) || 0);
   }
@@ -1268,9 +1269,13 @@ function switchMainScreen(screenKey) {
 }
 
 function renderTemple() {
-  const setMeta = SETS_META.find(s => s.code === activeTempleSet) || SETS_META[0];
-  document.getElementById('temple-set-code').textContent = setMeta.code;
-  document.getElementById('temple-set-name').textContent = setMeta.name;
+  const boosterList = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
+  if (!boosterList.some(s => s.code === activeTempleSet)) {
+    activeTempleSet = boosterList[0].code;
+  }
+  const setMeta = boosterList.find(s => s.code === activeTempleSet) || boosterList[0];
+  document.getElementById('temple-set-code').textContent = setMeta.code === 'FM1' ? 'FM1 + FM3' : (setMeta.code === 'FM2' ? 'FM2 + FM4' : setMeta.code);
+  document.getElementById('temple-set-name').textContent = setMeta.boosterTitle || setMeta.name;
   const templeView = document.getElementById('view-temple');
   if (templeView && setMeta.glow) {
     templeView.style.setProperty('--set-glow', setMeta.glow);
@@ -1291,12 +1296,12 @@ function renderTemple() {
     }
   }
   const footerEl = document.getElementById('booster-pack-footer');
-  if (footerEl) footerEl.textContent = setMeta.code;
+  if (footerEl) footerEl.textContent = setMeta.code === 'FM1' ? 'FM1+FM3' : (setMeta.code === 'FM2' ? 'FM2+FM4' : setMeta.code);
 
-  document.getElementById('temple-set-tabs').innerHTML = SETS_META.map(s => {
+  document.getElementById('temple-set-tabs').innerHTML = boosterList.map(s => {
     const active = s.code === activeTempleSet;
     return `
-      <button type="button" data-temple-set="${s.code}" class="temple-set-dot ${active ? 'active' : ''}" title="${s.code} — ${escapeHtml(s.name)}" aria-label="${s.code}"></button>
+      <button type="button" data-temple-set="${s.code}" class="temple-set-dot ${active ? 'active' : ''}" title="${s.code} — ${escapeHtml(s.boosterTitle || s.name)}" aria-label="${s.code}"></button>
     `;
   }).join('');
   updateHUD();
@@ -1327,7 +1332,10 @@ function renderCollection() {
 
     const baseDiscovered = list.filter(c => (state.owned[c.id] || 0) > 0).length;
     const specDiscovered = specialEntries.filter(e => e.count > 0).length;
-    const packsOpened = Math.max(0, Number(packsBySet[code]) || 0);
+    const packsOpened = Math.max(0, Number(packsBySet[setMeta.parentBooster || code]) || 0);
+    const packPillText = setMeta.parentBooster
+      ? `📦 Booster ${setMeta.parentBooster} (${packsOpened})`
+      : `📦 ${packsOpened} abertos`;
     const pct = list.length ? Math.round((baseDiscovered / list.length) * 100) : 0;
     const isComplete = list.length > 0 && baseDiscovered >= list.length;
     const packUrl = setMeta.packImg || `assets/packs/${code}.jpg`;
@@ -1427,7 +1435,7 @@ function renderCollection() {
                   ${code} • ${escapeHtml(setMeta.name)}
                 </div>
                 <div class="tabular" style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:5px;">
-                  <span class="col-acc-pill" title="Pacotes abertos desta coleção">📦 ${packsOpened} abertos</span>
+                  <span class="col-acc-pill" title="Pacotes abertos desta coleção">${packPillText}</span>
                   <span class="col-acc-pill" style="color:${isComplete ? '#4ade80' : '#f8fafc'};" title="Cartas normais coletadas">${baseDiscovered}/${list.length}</span>
                   <span class="col-acc-pill" style="color:#f0abfc;" title="Variações Especiais (Holo, Foil, Gold 24K)">★ ${specDiscovered}/${specialEntries.length}</span>
                 </div>
@@ -1465,15 +1473,15 @@ function renderFusionLab() {
   const sourceRarity = document.getElementById('fusion-rarity-select').value || 'Comum';
   const targetRarity = FUSION_NEXT_RARITY[sourceRarity] || 'Rara';
 
-  // Sanitize selection against current owned counts & source rarity
+  // Sanitize selection against current NORMAL owned counts (protege cópias Holo/Foil/Gold!)
   Object.keys(fusionSelection).forEach(idStr => {
     const cid = Number(idStr);
     const card = cardPool.find(c => c.id === cid);
-    const ownedCnt = state.owned[cid] || 0;
-    if (!card || card.rarity !== sourceRarity || ownedCnt <= 0) {
+    const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, 'normal') : (state.owned[cid] || 0);
+    if (!card || card.rarity !== sourceRarity || normalCnt <= 0) {
       delete fusionSelection[cid];
-    } else if (fusionSelection[cid] > ownedCnt) {
-      fusionSelection[cid] = ownedCnt;
+    } else if (fusionSelection[cid] > normalCnt) {
+      fusionSelection[cid] = normalCnt;
     }
   });
 
@@ -1534,7 +1542,8 @@ function renderFusionLab() {
 
   const seenFusionIds = new Set();
   const availableCards = cardPool.filter(c => {
-    if (c.rarity !== sourceRarity || (state.owned[c.id] || 0) <= 0 || seenFusionIds.has(c.id)) return false;
+    const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(c.id, 'normal') : (state.owned[c.id] || 0);
+    if (c.rarity !== sourceRarity || normalCnt <= 0 || seenFusionIds.has(c.id)) return false;
     seenFusionIds.add(c.id);
     return true;
   });
@@ -1550,7 +1559,7 @@ function renderFusionLab() {
   }
 
   gridEl.innerHTML = availableCards.map(card => {
-    const ownedCnt = state.owned[card.id] || 0;
+    const ownedCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(card.id, 'normal') : (state.owned[card.id] || 0);
     const selCnt = fusionSelection[card.id] || 0;
     const canAdd = selCnt < ownedCnt && selectedTotal < 5;
     return `
@@ -1575,13 +1584,19 @@ function renderFusionLab() {
 function autoSelectFusionCards() {
   const sourceRarity = document.getElementById('fusion-rarity-select').value || 'Comum';
   fusionSelection = {};
-  const candidates = cardPool.filter(c => c.rarity === sourceRarity && (state.owned[c.id] || 0) > 0);
+  const normalOf = (cid) => (typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, 'normal') : (state.owned[cid] || 0));
+  const seenAuto = new Set();
+  const candidates = cardPool.filter(c => {
+    if (c.rarity !== sourceRarity || normalOf(c.id) <= 0 || seenAuto.has(c.id)) return false;
+    seenAuto.add(c.id);
+    return true;
+  });
   let needed = 5;
 
-  // First pass: consume excess duplicates (> 1 copy) so player keeps at least 1 of each
+  // First pass: consume excess Normal duplicates (> 1 copy) so player keeps at least 1 Normal + all Specials
   for (const c of candidates) {
     if (needed <= 0) break;
-    const extra = Math.max(0, (state.owned[c.id] || 0) - 1);
+    const extra = Math.max(0, normalOf(c.id) - 1);
     if (extra > 0) {
       const take = Math.min(extra, needed);
       fusionSelection[c.id] = (fusionSelection[c.id] || 0) + take;
@@ -1589,12 +1604,12 @@ function autoSelectFusionCards() {
     }
   }
 
-  // Second pass: if still < 5, use remaining copies
+  // Second pass: if still < 5, use remaining Normal copies
   if (needed > 0) {
     for (const c of candidates) {
       if (needed <= 0) break;
       const already = fusionSelection[c.id] || 0;
-      const avail = (state.owned[c.id] || 0) - already;
+      const avail = normalOf(c.id) - already;
       if (avail > 0) {
         const take = Math.min(avail, needed);
         fusionSelection[c.id] = already + take;
@@ -1615,10 +1630,11 @@ function executeFusion() {
   const curDust = Math.max(0, Number(state.fusionDust) || 0);
   if (curDust < dustCost) return;
 
-  // Verify ownership before consuming
+  // Verify NORMAL ownership before consuming (never consumes Holo/Foil/Gold copies!)
   for (const [idStr, qty] of Object.entries(fusionSelection)) {
     const cid = Number(idStr);
-    if ((state.owned[cid] || 0) < qty) return;
+    const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, 'normal') : (state.owned[cid] || 0);
+    if (normalCnt < qty) return;
   }
 
   // Consume Fusion Dust and the 5 cards
@@ -1730,9 +1746,9 @@ function renderShop() {
     cardPool.forEach(card => {
       if (seenSellIds.has(card.id)) return;
       seenSellIds.add(card.id);
-      const cnt = state.owned[card.id] || 0;
-      if (cnt > 1) {
-        const extra = cnt - 1;
+      const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(card.id, 'normal') : (state.owned[card.id] || 0);
+      if (normalCnt > 1) {
+        const extra = normalCnt - 1;
         const info = RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum'];
         const val = extra * info.sell;
         totalValue += val;
@@ -1830,12 +1846,13 @@ function renderDeckBuilder() {
   sanitizeCustomDeck();
   const activeSlot = ensureDeckSlots();
   const deckIds = state.customDeck;
+  const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
   const count = deckIds.length;
-  const isValid = count >= 15 && count <= 30;
+  const isValid = count === reqSize;
   const deckPower = getDeckPower(deckIds);
 
   document.getElementById('deck-power-badge').textContent = `${deckPower.toLocaleString('pt-BR')} DP`;
-  document.getElementById('deck-builder-count').textContent = `${count} / 30 (Mín. 15)`;
+  document.getElementById('deck-builder-count').textContent = `${count} / ${reqSize}`;
 
   // Render 3 saved deck slot buttons
   const slotsBar = document.getElementById('deck-slots-bar');
@@ -1863,7 +1880,7 @@ function renderDeckBuilder() {
 
   const statusEl = document.getElementById('deck-builder-status');
   if (state.useCustomDeck) {
-    statusEl.textContent = isValid ? 'Deck Custom Válido ✓' : `Faltam ${15 - count} carta(s)`;
+    statusEl.textContent = isValid ? `Deck Custom Válido (${reqSize}/${reqSize}) ✓` : `Faltam ${Math.max(0, reqSize - count)} carta(s)`;
     statusEl.style.color = isValid ? '#4ade80' : '#f87171';
   } else {
     statusEl.textContent = 'Auto-Deck Ativo';
@@ -2218,7 +2235,13 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
     return added;
   };
 
-  // ==================== FASE 1: NÚCLEO DE MONSTROS (CURVA EQUILIBRADA + SINERGIA) ====================
+  // ==================== FASE 1: NÚCLEO DE MONSTROS (MOTORES AUXILIARES <1000 ATK + CURVA + SINERGIA) ====================
+  const isAuxMon = (c) => {
+    const tp = String(c.type || '');
+    if (!tp.includes('Monster') || tp.includes('Effect') || tp.includes('Flip') || tp.includes('Toon')) return false;
+    if (exodiaSet.has(c.id)) return false;
+    return (Number(c.atk) || 0) < 1000 && (Number(c.def) || 0) < 1400;
+  };
   const targetMonsTotal = 21;
   if (focusAttr) {
     const isElFocus = ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'].includes(focusAttr);
@@ -2226,7 +2249,8 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
       ? String(c.attribute || '').toUpperCase() === focusAttr
       : String(c.race || '') === focusAttr;
     const attrMons = validMons.filter(matchFocus);
-    fillFrom(sortBucket(attrMons.filter(c => lvlOf(c) <= 4)), 9, 3);
+    fillFrom(sortBucket(attrMons.filter(c => isAuxMon(c))), 3, 2);
+    fillFrom(sortBucket(attrMons.filter(c => lvlOf(c) <= 4 && !isAuxMon(c))), 8, 3);
     fillFrom(sortBucket(attrMons.filter(c => lvlOf(c) >= 5 && lvlOf(c) <= 6)), 3, 2);
     fillFrom(sortBucket(attrMons.filter(c => lvlOf(c) >= 7)), 2, 2);
     const curAttr = deck.filter(c => isMon(c) && matchFocus(c)).length;
@@ -2234,18 +2258,23 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
   }
 
   const countStars = (minL, maxL) => deck.filter(c => isMon(c) && lvlOf(c) >= minL && lvlOf(c) <= maxL).length;
-  const lowPool = sortBucket(validMons.filter(c => lvlOf(c) <= 4));
+  const countAux = () => deck.filter(isAuxMon).length;
+  const auxPool = [...validMons.filter(isAuxMon)].sort((a, b) => ((Number(b.atk) || 0) + (Number(b.def) || 0)) - ((Number(a.atk) || 0) + (Number(a.def) || 0)));
+  const lowPool = sortBucket(validMons.filter(c => lvlOf(c) <= 4 && !isAuxMon(c)));
+  const allLowPool = sortBucket(validMons.filter(c => lvlOf(c) <= 4));
   const midPool = sortBucket(validMons.filter(c => lvlOf(c) >= 5 && lvlOf(c) <= 6));
   const highPool = sortBucket(validMons.filter(c => lvlOf(c) >= 7));
 
-  const targetLow = lowStarOnly ? targetMonsTotal : 14;
-  const targetMid = lowStarOnly ? 0 : 4;
-  const targetHigh = lowStarOnly ? 0 : (maxDP > 0 && maxDP <= 4000 ? 1 : 3);
+  const targetAux = (maxDP > 0 && maxDP <= 2600) ? 7 : (maxDP > 0 && maxDP <= 3800) ? 5 : 4;
+  const targetLow = lowStarOnly ? targetMonsTotal : 15;
+  const targetMid = lowStarOnly ? 0 : (maxDP > 0 && maxDP <= 2600 ? 2 : 4);
+  const targetHigh = lowStarOnly ? 0 : (maxDP > 0 && maxDP <= 3100 ? 0 : (maxDP > 0 && maxDP <= 4600 ? 1 : 2));
 
+  if (countAux() < targetAux) fillFrom(auxPool, targetAux - countAux(), 2);
   if (countStars(1, 4) < targetLow) fillFrom(lowPool, targetLow - countStars(1, 4), 2);
   if (targetMid > 0 && countStars(5, 6) < targetMid) fillFrom(midPool, targetMid - countStars(5, 6), 2);
   if (targetHigh > 0 && countStars(7, 12) < targetHigh) fillFrom(highPool, targetHigh - countStars(7, 12), 2);
-  if (deck.length < targetMonsTotal) fillFrom(lowPool, targetMonsTotal - deck.length, 3);
+  if (deck.length < targetMonsTotal) fillFrom(allLowPool, targetMonsTotal - deck.length, 3);
 
   // ==================== FASE 2: MAGIAS & ARMADILHAS COM SINERGIA REAL ====================
   const chosenMonsters = deck.filter(isMon);
@@ -2281,11 +2310,12 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
   }
 
   // ==================== FASE 3: COMPLETAR ATÉ 30 CARTAS SE NECESSÁRIO ====================
-  if (deck.length < DECK_MAX_SIZE) fillFrom(lowPool, DECK_MAX_SIZE - deck.length, 3);
+  if (deck.length < DECK_MAX_SIZE) fillFrom(allLowPool, DECK_MAX_SIZE - deck.length, 3);
   if (deck.length < DECK_MAX_SIZE) fillFrom(scoredST.map(x => x.card), DECK_MAX_SIZE - deck.length, 3);
   if (deck.length < DECK_MAX_SIZE) fillFrom(sortBucket(validMons), DECK_MAX_SIZE - deck.length, 3);
+  if (deck.length < DECK_MAX_SIZE) fillFrom(pool.filter(c => !exodiaSet.has(c.id)), DECK_MAX_SIZE - deck.length, 3);
 
-  // ==================== FASE 4: RESPEITAR LIMITE DE DP (SE DEFINIDO) ====================
+  // ==================== FASE 4: RESPEITAR LIMITE DE DP MANTENDO 30 CARTAS ====================
   if (maxDP > 0 && getDeckPower(deck) > maxDP) {
     const cheapMons = [...validMons].sort((a, b) => getCardPower(a) - getCardPower(b));
     const cheapAttrMons = focusAttr
@@ -2295,65 +2325,57 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
         })
       : [];
     const cheapST = scoredST.map(x => x.card).sort((a, b) => getCardPower(a) - getCardPower(b));
+    const cheapAny = [...cheapMons, ...cheapST].sort((a, b) => getCardPower(a) - getCardPower(b));
 
     let guard = 0;
-    while (getDeckPower(deck) > maxDP && guard < 40) {
+    while (getDeckPower(deck) > maxDP && guard < 120) {
       guard++;
-      let worstIdx = -1;
-      let worstPwr = -1;
-      for (let i = 0; i < deck.length; i++) {
-        const p = getCardPower(deck[i]);
-        if (p > worstPwr) { worstPwr = p; worstIdx = i; }
-      }
-      if (worstIdx === -1) break;
+      const order = deck
+        .map((c, idx) => ({ c, idx, p: getCardPower(c) }))
+        .sort((a, b) => b.p - a.p);
 
-      const curCard = deck[worstIdx];
-      const curIsMon = isMon(curCard);
-      const isEl = focusAttr && ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'].includes(focusAttr);
-      const curMatchesFocus = focusAttr && curIsMon && (isEl
-        ? String(curCard.attribute || '').toUpperCase() === focusAttr
-        : String(curCard.race || '') === focusAttr);
-      const attrCount = focusAttr
-        ? deck.filter(c => isMon(c) && (isEl ? String(c.attribute || '').toUpperCase() === focusAttr : String(c.race || '') === focusAttr)).length
-        : 0;
-      const stCount = deck.filter(c => !isMon(c)).length;
+      let swapped = false;
+      for (const { c: curCard, idx: worstIdx, p: worstPwr } of order) {
+        const curIsMon = isMon(curCard);
+        const isEl = focusAttr && ['FIRE', 'WATER', 'EARTH', 'WIND', 'LIGHT', 'DARK'].includes(focusAttr);
+        const curMatchesFocus = focusAttr && curIsMon && (isEl
+          ? String(curCard.attribute || '').toUpperCase() === focusAttr
+          : String(curCard.race || '') === focusAttr);
+        const attrCount = focusAttr
+          ? deck.filter(c => isMon(c) && (isEl ? String(c.attribute || '').toUpperCase() === focusAttr : String(c.race || '') === focusAttr)).length
+          : 0;
+        const stCount = deck.filter(c => !isMon(c)).length;
 
-      let candidates;
-      if (!curIsMon && stCount <= 4) {
-        candidates = cheapST;
-      } else if (curMatchesFocus && attrCount <= 8) {
-        candidates = cheapAttrMons;
-      } else {
-        candidates = curIsMon ? cheapMons : cheapST;
-      }
-
-      const replacement = candidates.find(cand =>
-        cand.id !== curCard.id &&
-        getCardPower(cand) < worstPwr &&
-        (usedCounts[cand.id] || 0) < maxCopiesOf(cand)
-      );
-
-      if (replacement) {
-        usedCounts[curCard.id] = Math.max(0, (usedCounts[curCard.id] || 1) - 1);
-        usedCounts[replacement.id] = (usedCounts[replacement.id] || 0) + 1;
-        deck[worstIdx] = replacement;
-      } else if (deck.length > 15) {
-        let trimIdx = -1;
-        let trimPwr = -1;
-        for (let i = 0; i < deck.length; i++) {
-          const c = deck[i];
-          const isProtectedST = !isMon(c) && stCount <= 4;
-          const isProtectedFocus = focusAttr && isMon(c) && (isEl ? String(c.attribute || '').toUpperCase() === focusAttr : String(c.race || '') === focusAttr) && attrCount <= 8;
-          if (isProtectedST || isProtectedFocus) continue;
-          const p = getCardPower(c);
-          if (p > trimPwr) { trimPwr = p; trimIdx = i; }
+        let candidates;
+        if (!curIsMon && stCount <= 4) {
+          candidates = cheapST.length ? cheapST : cheapAny;
+        } else if (curMatchesFocus && attrCount <= 8) {
+          candidates = cheapAttrMons.length ? cheapAttrMons : cheapMons;
+        } else {
+          candidates = curIsMon ? cheapMons : (cheapST.length ? cheapST : cheapAny);
         }
-        if (trimIdx === -1) trimIdx = worstIdx;
-        const removed = deck.splice(trimIdx, 1)[0];
-        usedCounts[removed.id] = Math.max(0, (usedCounts[removed.id] || 1) - 1);
-      } else {
-        break;
+
+        let replacement = candidates.find(cand =>
+          cand.id !== curCard.id &&
+          getCardPower(cand) < worstPwr &&
+          (usedCounts[cand.id] || 0) < maxCopiesOf(cand)
+        );
+        if (!replacement) {
+          replacement = cheapAny.find(cand =>
+            cand.id !== curCard.id &&
+            getCardPower(cand) < worstPwr &&
+            (usedCounts[cand.id] || 0) < maxCopiesOf(cand)
+          );
+        }
+        if (replacement) {
+          usedCounts[curCard.id] = Math.max(0, (usedCounts[curCard.id] || 1) - 1);
+          usedCounts[replacement.id] = (usedCounts[replacement.id] || 0) + 1;
+          deck[worstIdx] = replacement;
+          swapped = true;
+          break;
+        }
       }
+      if (!swapped) break;
     }
   }
 
@@ -2392,9 +2414,10 @@ function autoFillCustomDeck() {
     return id;
   });
 
+  const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
   activeSlot.cards = encodedDeck;
   state.customDeck = activeSlot.cards;
-  state.useCustomDeck = encodedDeck.length >= 15;
+  state.useCustomDeck = encodedDeck.length === reqSize;
   saveState();
   renderDeckBuilder();
 
@@ -2612,7 +2635,8 @@ function renderArenaHub() {
     const deckNmEl = document.getElementById('ranked-active-deck-name');
     const deckSubEl = document.getElementById('ranked-active-deck-sub');
     if (deckNmEl && deckSubEl) {
-      if (state.useCustomDeck && Array.isArray(state.customDeck) && state.customDeck.length >= 15) {
+      const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
+      if (state.useCustomDeck && Array.isArray(state.customDeck) && state.customDeck.length === reqSize) {
         const slot = (state.decks && state.decks[state.activeDeckSlot]) ? state.decks[state.activeDeckSlot] : null;
         const dp = typeof getDeckPower === 'function' ? getDeckPower(state.customDeck) : 0;
         deckNmEl.textContent = (slot && slot.name) ? slot.name : `Deck ${(state.activeDeckSlot || 0) + 1}`;
