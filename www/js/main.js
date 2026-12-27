@@ -1095,6 +1095,62 @@ document.getElementById('deck-builder-stars').addEventListener('change', renderD
 document.getElementById('deck-builder-atk').addEventListener('change', renderDeckBuilder);
 document.getElementById('deck-builder-def').addEventListener('change', renderDeckBuilder);
 
+const btnDeckToggleAuto = document.getElementById('btn-deck-toggle-auto');
+const deckAutoDrawer = document.getElementById('deck-auto-drawer');
+const btnDeckToggleFilters = document.getElementById('btn-deck-toggle-filters');
+const deckFiltersDrawer = document.getElementById('deck-filters-drawer');
+const btnDeckResetFilters = document.getElementById('btn-deck-reset-filters');
+const btnDeckToggleStrip = document.getElementById('btn-deck-toggle-strip');
+const deckStripPanel = document.getElementById('deck-strip-panel');
+
+if (btnDeckToggleAuto && deckAutoDrawer) {
+  btnDeckToggleAuto.addEventListener('click', () => {
+    const willOpen = !deckAutoDrawer.classList.contains('is-open');
+    deckAutoDrawer.classList.toggle('is-open', willOpen);
+    btnDeckToggleAuto.classList.toggle('is-active', willOpen);
+    if (willOpen && deckFiltersDrawer && btnDeckToggleFilters) {
+      deckFiltersDrawer.classList.remove('is-open');
+      btnDeckToggleFilters.classList.remove('is-active');
+    }
+  });
+}
+if (btnDeckToggleFilters && deckFiltersDrawer) {
+  btnDeckToggleFilters.addEventListener('click', () => {
+    const willOpen = !deckFiltersDrawer.classList.contains('is-open');
+    deckFiltersDrawer.classList.toggle('is-open', willOpen);
+    btnDeckToggleFilters.classList.toggle('is-active', willOpen);
+    if (willOpen && deckAutoDrawer && btnDeckToggleAuto) {
+      deckAutoDrawer.classList.remove('is-open');
+      btnDeckToggleAuto.classList.remove('is-active');
+    }
+  });
+}
+if (btnDeckResetFilters) {
+  btnDeckResetFilters.addEventListener('click', () => {
+    const s = document.getElementById('deck-builder-search');
+    const fType = document.getElementById('deck-builder-filter');
+    const fAttr = document.getElementById('deck-builder-attr');
+    const fSort = document.getElementById('deck-builder-sort');
+    const fStars = document.getElementById('deck-builder-stars');
+    const fAtk = document.getElementById('deck-builder-atk');
+    const fDef = document.getElementById('deck-builder-def');
+    if (s) s.value = '';
+    if (fType) fType.value = 'ALL';
+    if (fAttr) fAttr.value = 'ALL';
+    if (fSort) fSort.value = 'DEFAULT';
+    if (fStars) fStars.value = 'ALL';
+    if (fAtk) fAtk.value = 'ALL';
+    if (fDef) fDef.value = 'ALL';
+    renderDeckBuilder();
+  });
+}
+if (btnDeckToggleStrip && deckStripPanel) {
+  btnDeckToggleStrip.addEventListener('click', () => {
+    const collapsed = deckStripPanel.classList.toggle('is-collapsed');
+    btnDeckToggleStrip.textContent = collapsed ? '▸' : '▾';
+  });
+}
+
 document.getElementById('btn-duel-summon-atk').addEventListener('click', () => { if (!duel || duel.busy) return; playerPlaySelectedCard('ATK'); });
 document.getElementById('btn-duel-summon-def').addEventListener('click', () => { if (!duel || duel.busy) return; playerPlaySelectedCard('DEF'); });
 document.getElementById('btn-duel-discard').addEventListener('click', () => { if (!duel || duel.busy) return; playerDiscardSelectedCard(); });
@@ -1331,12 +1387,23 @@ document.getElementById('btn-debug-reset-progress').addEventListener('click', ()
     onConfirm: () => {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       if (typeof logUserEvent === 'function') logUserEvent('progress_reset', { preservedLogs: true });
+      const prevDebugUnlocked = Boolean(state.debugUnlocked);
+      const prevLoggedIn = Boolean(state.loggedIn);
+      const prevLastUserId = state.lastUserId || null;
+      const prevUsername = state.username || 'Duelista';
+      const prevAvatar = state.avatar || '';
       state = createDefaultState();
+      state.debugUnlocked = prevDebugUnlocked;
+      state.loggedIn = prevLoggedIn;
+      if (prevLastUserId) state.lastUserId = prevLastUserId;
+      if (prevLoggedIn && prevUsername) state.username = prevUsername;
+      if (prevLoggedIn && prevAvatar) state.avatar = prevAvatar;
       duel = null;
       fusionSelection = {};
       lastFusionResult = null;
       saveState();
       renderAllViews();
+      if (typeof syncDebugMenuVisibility === 'function') syncDebugMenuVisibility();
       if (document.getElementById('view-arena').classList.contains('active')) {
         renderArenaHub();
       }

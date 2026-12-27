@@ -393,11 +393,12 @@ function buildAnimeCardHtml(card, opts = {}) {
   const cardType = String(card.type || '');
   const isMon = cardType.includes('Monster');
   let kindClass = 'k-normal';
-  if (cardType.includes('Spell')) kindClass = 'k-spell';
-  else if (cardType.includes('Trap')) kindClass = 'k-trap';
-  else if (cardType.includes('Fusion')) kindClass = 'k-fusion';
-  else if (cardType.includes('Ritual')) kindClass = 'k-ritual';
-  else if (cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Toon')) kindClass = 'k-effect';
+  let frameKey = 'normal';
+  if (cardType.includes('Spell')) { kindClass = 'k-spell'; frameKey = 'spell'; }
+  else if (cardType.includes('Trap')) { kindClass = 'k-trap'; frameKey = 'trap'; }
+  else if (cardType.includes('Fusion')) { kindClass = 'k-fusion'; frameKey = 'fusion'; }
+  else if (cardType.includes('Ritual')) { kindClass = 'k-ritual'; frameKey = 'ritual'; }
+  else if (cardType.includes('Effect') || cardType.includes('Flip') || cardType.includes('Toon')) { kindClass = 'k-effect'; frameKey = 'effect'; }
 
   const modeClass = mode === 'battle' ? 'is-battle' : mode === 'hand' ? 'is-hand' : mode === 'inspect' ? 'is-inspect' : '';
   const defClass = isDef ? 'is-def' : '';
@@ -481,7 +482,7 @@ function buildAnimeCardHtml(card, opts = {}) {
         <div class="ygo-stat-box ${defModCls}">${defVal}</div>
       </div>
     `
-    : (mode === 'battle' ? '' : `<div class="ygo-st-badge">${cardType.includes('Trap') ? 'ARMADILHA' : 'MAGIA'}</div>`);
+    : `<div class="ygo-st-badge">${cardType.includes('Trap') ? 'ARMADILHA' : 'MAGIA'}</div>`;
 
   return `
     <div class="ygo-anime-card ${kindClass} ${modeClass} ${defClass} ${varClass} ${extraClass}" ${extraAttrs} style="${extraStyle}">
@@ -489,11 +490,14 @@ function buildAnimeCardHtml(card, opts = {}) {
       <div class="ygo-anime-inner">
         <div class="ygo-anime-art">
           <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" class="${artImgClass}" loading="lazy" draggable="false" />
-          ${dpBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; left:2px; z-index:16; background:rgba(14,23,42,0.92); border:1px solid #38bdf8; color:#7dd3fc; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${dpBadge}</span>` : ''}
+        </div>
+        <img class="ygo-anime-frame-img" src="assets/frames/frame-${frameKey}.png?v=1" alt="" draggable="false" />
+        <div class="ygo-anime-badges">
+          ${dpBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; left:2px; background:rgba(14,23,42,0.92); border:1px solid #38bdf8; color:#7dd3fc; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${dpBadge}</span>` : ''}
           ${varBadgeHtml}
-          ${countBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; right:2px; z-index:16; background:rgba(10,12,20,0.9); border:1px solid rgba(253,224,71,0.65); color:#fde047; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${countBadge}</span>` : ''}
-          ${isLimited ? `<span title="Carta Limitada (máx. 1 por deck)" style="position:absolute; bottom:2px; left:2px; z-index:16; background:rgba(120,53,15,0.95); border:1px solid #fde047; color:#fef08a; font-size:7.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">①</span>` : ''}
-          ${hasFx ? `<span title="Monstro com Efeito Especial no Duelo" style="position:absolute; bottom:2px; right:2px; z-index:16; background:rgba(88,28,135,0.94); border:1px solid #e879f9; color:#f5d0fe; font-size:7px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">⚡FX</span>` : ''}
+          ${countBadge !== null ? `<span class="tabular" style="position:absolute; top:2px; right:2px; background:rgba(10,12,20,0.9); border:1px solid rgba(253,224,71,0.65); color:#fde047; font-size:7.5px; font-weight:900; padding:0 3px; line-height:12px;">${countBadge}</span>` : ''}
+          ${isLimited ? `<span title="Carta Limitada (máx. 1 por deck)" style="position:absolute; bottom:2px; left:2px; background:rgba(120,53,15,0.95); border:1px solid #fde047; color:#fef08a; font-size:7.5px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">①</span>` : ''}
+          ${hasFx ? `<span title="Monstro com Efeito Especial no Duelo" style="position:absolute; bottom:2px; right:2px; background:rgba(88,28,135,0.94); border:1px solid #e879f9; color:#f5d0fe; font-size:7px; font-weight:900; padding:0 3px; line-height:11px; border-radius:2px;">⚡FX</span>` : ''}
         </div>
         <div class="ygo-anime-panel">
           ${panelHtml}

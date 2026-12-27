@@ -67,6 +67,9 @@ Este arquivo documenta a arquitetura, regras de negócio, identidade visual e co
 - Pastas `www/assets/icons/types/` (originais junto com `types-nobg/`), `www/assets/bg/backups/` e `www/assets/bg/past/`.
 - Tela inicial minimalista dark (`title-art-dark.jpg` + fundo `#373B3E` + partículas douradas sutis, sem borrões de gradiente).
 
+### H. Git & Push Manual
+- **NUNCA** executar `git push` automaticamente — o usuário sempre faz o push manualmente.
+
 ---
 
 ## 4. Próximas Melhorias Sugeridas (Backlog)

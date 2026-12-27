@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=147" />
+  <link rel="stylesheet" href="css/base.css?v=153" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=116" />
@@ -1040,144 +1040,158 @@
       </section>
 
       <!-- 6. CONSTRUTOR DE DECKS (3 SLOTS SALVOS • ACESSO PELO TOP HUD) -->
-      <section id="view-deck" class="screen-view arena-screen-bg" style="padding:6px; gap:6px; overflow:hidden;">
-        <div class="fm-window" style="padding:7px 9px; flex-shrink:0; display:flex; flex-direction:column; gap:5px;">
+      <section id="view-deck" class="screen-view arena-screen-bg" style="padding:5px; gap:4px; overflow:hidden;">
+        <div class="fm-window deck-top-panel">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <span class="font-cinzel" style="font-size:11.5px; font-weight:900; color:var(--gold-bright);">🃏 CONSTRUTOR DE DECKS</span>
-            <div class="tabular" style="display:flex; align-items:center; gap:6px; font-size:10.5px; font-weight:800;">
-              <span id="deck-power-badge" style="color:#7dd3fc;">0 DP</span>
-              <span id="deck-builder-count" style="color:#fde047;">0 / 30</span>
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+              <span class="font-cinzel" style="font-size:11px; font-weight:900; color:var(--gold-bright); white-space:nowrap;">🃏 DECKS</span>
+              <span id="deck-power-badge" class="tabular" style="font-size:9.5px; font-weight:800; color:#7dd3fc;">0 DP</span>
+              <span id="deck-builder-count" class="tabular" style="font-size:9.5px; font-weight:800; color:#fde047;">0 / 30</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+              <button type="button" id="btn-deck-toggle-auto" class="deck-drawer-btn" title="Opções do deck e Auto-Deck">⚙ Opções</button>
               <button type="button" class="screen-help-btn" data-help-screen="deck" title="Ajuda do Construtor de Decks">?</button>
             </div>
           </div>
 
           <!-- 3 Saved Deck Slots -->
           <div id="deck-slots-bar" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px;">
-            <button type="button" class="fm-btn-gold deck-slot-btn" data-deck-slot="0" style="padding:5px 3px; font-size:9px;">DECK 1</button>
-            <button type="button" class="fm-btn deck-slot-btn" data-deck-slot="1" style="padding:5px 3px; font-size:9px;">DECK 2</button>
-            <button type="button" class="fm-btn deck-slot-btn" data-deck-slot="2" style="padding:5px 3px; font-size:9px;">DECK 3</button>
+            <button type="button" class="fm-btn-gold deck-slot-btn" data-deck-slot="0" style="padding:3px 3px; font-size:8.5px;">DECK 1</button>
+            <button type="button" class="fm-btn deck-slot-btn" data-deck-slot="1" style="padding:3px 3px; font-size:8.5px;">DECK 2</button>
+            <button type="button" class="fm-btn deck-slot-btn" data-deck-slot="2" style="padding:3px 3px; font-size:8.5px;">DECK 3</button>
           </div>
 
-          <!-- Active Deck Name + Action Controls -->
-          <div style="display:grid; grid-template-columns:1fr auto; gap:4px; align-items:center;">
-            <input type="text" id="deck-name-input" maxlength="20" placeholder="Nome do Deck..." style="width:100%; min-width:0; background:#1a130c; color:var(--gold-bright); border:1px solid var(--gold-mid); border-radius:6px; padding:4px 7px; font-family:'Rajdhani',sans-serif; font-size:11.5px; font-weight:700;" />
-            <button type="button" id="btn-deck-toggle-mode" class="fm-btn" style="padding:5px 7px; font-size:9px; white-space:nowrap;">MODO: AUTO-DECK</button>
-          </div>
-
-          <!-- Smart Auto-Build Options (Max DP + Element/Rule) -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
-            <select id="deck-auto-dp" style="width:100%; min-width:0; background:#101728; color:#7dd3fc; border:1px solid rgba(212,163,56,0.52); border-radius:6px; padding:3px 5px; font-family:'Exo 2',sans-serif; font-size:10px; font-weight:700;">
-              <option value="0">DP: Sem Limite (Mestre / Torneio)</option>
-              <option value="2400">DP: ≤ 2.400 (Bronze)</option>
-              <option value="3000">DP: ≤ 3.000 (Prata)</option>
-              <option value="3700">DP: ≤ 3.700 (Ouro)</option>
-              <option value="4500">DP: ≤ 4.500 (Diamante)</option>
-              <option value="5300">DP: ≤ 5.300 (Esmeralda)</option>
-              <option value="6100">DP: ≤ 6.100 (Campeão)</option>
-              <option value="7000">DP: ≤ 7.000 (Lenda)</option>
-            </select>
-            <select id="deck-auto-attr" style="width:100%; min-width:0; background:#101728; color:#fde047; border:1px solid rgba(212,163,56,0.52); border-radius:6px; padding:3px 5px; font-family:'Exo 2',sans-serif; font-size:10px; font-weight:700;">
-              <option value="ALL">Auto Foco: Equilibrado</option>
-              <option value="Spellcaster">Mago</option>
-              <option value="Warrior">Guerreiro</option>
-              <option value="Fiend">Demônio</option>
-              <option value="Zombie">Zumbi</option>
-              <option value="Fairy">Fada</option>
-              <option value="Rock">Rocha</option>
-              <option value="Aqua">Aqua</option>
-              <option value="Fish">Peixe</option>
-              <option value="Plant">Planta</option>
-              <option value="Dragon">Dragão</option>
-              <option value="LOW_STAR">⭐ Peso-Pena (★≤4)</option>
-            </select>
-          </div>
-
-          <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:4px;">
-            <button type="button" id="btn-deck-autofill" class="fm-btn-gold" style="padding:5px 4px; font-size:9.5px;">⚡ MONTAR AUTO</button>
-            <button type="button" id="btn-deck-clear" class="fm-btn-crimson" style="padding:5px 4px; font-size:9.5px;">LIMPAR SLOT</button>
+          <!-- Collapsible Options & Smart Auto-Build Drawer -->
+          <div id="deck-auto-drawer" class="deck-drawer-panel">
+            <div style="display:grid; grid-template-columns:1fr auto; gap:4px; align-items:center;">
+              <input type="text" id="deck-name-input" class="deck-input" maxlength="20" placeholder="Nome do Deck..." />
+              <button type="button" id="btn-deck-toggle-mode" class="fm-btn" style="padding:5px 7px; font-size:9px; white-space:nowrap;">MODO: AUTO-DECK</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+              <select id="deck-auto-dp" class="deck-select" style="color:#7dd3fc;">
+                <option value="0">DP: Sem Limite (Mestre / Torneio)</option>
+                <option value="2400">DP: ≤ 2.400 (Bronze)</option>
+                <option value="3000">DP: ≤ 3.000 (Prata)</option>
+                <option value="3700">DP: ≤ 3.700 (Ouro)</option>
+                <option value="4500">DP: ≤ 4.500 (Diamante)</option>
+                <option value="5300">DP: ≤ 5.300 (Esmeralda)</option>
+                <option value="6100">DP: ≤ 6.100 (Campeão)</option>
+                <option value="7000">DP: ≤ 7.000 (Lenda)</option>
+              </select>
+              <select id="deck-auto-attr" class="deck-select" style="color:#fde047;">
+                <option value="ALL">Auto Foco: Equilibrado</option>
+                <option value="Spellcaster">Mago</option>
+                <option value="Warrior">Guerreiro</option>
+                <option value="Fiend">Demônio</option>
+                <option value="Zombie">Zumbi</option>
+                <option value="Fairy">Fada</option>
+                <option value="Rock">Rocha</option>
+                <option value="Aqua">Aqua</option>
+                <option value="Fish">Peixe</option>
+                <option value="Plant">Planta</option>
+                <option value="Dragon">Dragão</option>
+                <option value="LOW_STAR">⭐ Peso-Pena (★≤4)</option>
+              </select>
+            </div>
+            <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:4px;">
+              <button type="button" id="btn-deck-autofill" class="fm-btn-gold" style="padding:5px 4px; font-size:9.5px;">⚡ MONTAR AUTO</button>
+              <button type="button" id="btn-deck-clear" class="fm-btn-crimson" style="padding:5px 4px; font-size:9.5px;">LIMPAR SLOT</button>
+            </div>
           </div>
         </div>
 
-        <div class="fm-window-lapis" style="padding:6px 8px; flex-shrink:0; display:flex; flex-direction:column; gap:4px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:10px; color:var(--text-muted);">
+        <div id="deck-strip-panel" class="fm-window-lapis deck-strip-panel">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:9.5px; color:var(--text-muted);">
             <span id="deck-attr-summary" class="tabular" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Toque na carta para remover</span>
-            <span id="deck-builder-status" style="font-weight:800; color:#fde047; flex-shrink:0;">Auto-Deck Ativo</span>
+            <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+              <span id="deck-builder-status" style="font-weight:800; color:#fde047;">Auto-Deck Ativo</span>
+              <button type="button" id="btn-deck-toggle-strip" class="deck-strip-toggle-btn" title="Recolher/expandir cartas do deck">▾</button>
+            </div>
           </div>
-          <div id="deck-builder-current" class="no-scrollbar" style="display:flex; gap:5px; overflow-x:auto; min-height:54px; align-items:center; padding-bottom:2px;">
+          <div id="deck-builder-current" class="no-scrollbar" style="display:flex; gap:4px; overflow-x:auto; min-height:44px; align-items:center; padding-bottom:1px;">
             <!-- Populated by JS -->
           </div>
         </div>
 
-        <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
-          <input type="text" id="deck-builder-search" placeholder="🔍 Buscar carta por nome..." style="width:100%; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:4px 8px; font-family:'Rajdhani',sans-serif; font-size:11.5px; font-weight:700;" />
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
-            <select id="deck-builder-filter" style="width:100%; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:3px 4px; font-family:'Rajdhani',sans-serif; font-size:10.5px; font-weight:700;">
-              <option value="ALL">Tipo: Todas</option>
-              <option value="MONSTER">Monstros</option>
-              <option value="SPELL">Magias</option>
-              <option value="TRAP">Armadilhas</option>
-            </select>
-            <select id="deck-builder-attr" style="width:100%; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:3px 4px; font-family:'Rajdhani',sans-serif; font-size:10.5px; font-weight:700;">
-              <option value="ALL">Raça: Todas</option>
-              <option value="Spellcaster">Mago</option>
-              <option value="Warrior">Guerreiro</option>
-              <option value="Fiend">Demônio</option>
-              <option value="Zombie">Zumbi</option>
-              <option value="Fairy">Fada</option>
-              <option value="Rock">Rocha</option>
-              <option value="Aqua">Aqua</option>
-              <option value="Fish">Peixe</option>
-              <option value="Plant">Planta</option>
-              <option value="Dragon">Dragão</option>
-              <option value="Beast">Besta</option>
-              <option value="Beast-Warrior">Besta-Guerreira</option>
-              <option value="Machine">Máquina</option>
-              <option value="Thunder">Trovão</option>
-              <option value="Pyro">Piro</option>
-            </select>
-            <select id="deck-builder-sort" style="width:100%; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:3px 4px; font-family:'Rajdhani',sans-serif; font-size:10.5px; font-weight:700;">
-              <option value="DEFAULT">Ordem: Padrão</option>
-              <option value="DP_ASC">Menor Poder DP</option>
-              <option value="DP_DESC">Maior Poder DP</option>
-              <option value="ATK_DESC">Maior ATK</option>
-              <option value="ATK_ASC">Menor ATK</option>
-              <option value="DEF_DESC">Maior DEF</option>
-              <option value="DEF_ASC">Menor DEF</option>
-              <option value="STARS_DESC">Mais Estrelas ★</option>
-              <option value="STARS_ASC">Menos Estrelas ★</option>
-            </select>
+        <div class="deck-filter-wrap">
+          <div class="deck-filter-toolbar">
+            <input type="text" id="deck-builder-search" class="deck-input" placeholder="🔍 Buscar carta por nome..." style="flex:1 1 auto;" />
+            <button type="button" id="btn-deck-toggle-filters" class="deck-drawer-btn" title="Abrir filtros e ordenação">
+              <span>🎛 Filtros</span>
+              <span id="deck-filter-badge" class="deck-filter-badge" style="display:none;">0</span>
+            </button>
+            <button type="button" id="btn-deck-reset-filters" class="deck-reset-btn" style="display:none;" title="Limpar filtros">✕</button>
           </div>
-          <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px;">
-            <select id="deck-builder-stars" style="width:100%; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:3px 4px; font-family:'Rajdhani',sans-serif; font-size:10.5px; font-weight:700;">
-              <option value="ALL">★ Todas</option>
-              <option value="1-4">★ 1–4</option>
-              <option value="5-6">★ 5–6</option>
-              <option value="7+">★ 7+</option>
-              <option value="1">★ 1</option>
-              <option value="2">★ 2</option>
-              <option value="3">★ 3</option>
-              <option value="4">★ 4</option>
-              <option value="5">★ 5</option>
-              <option value="6">★ 6</option>
-              <option value="7">★ 7</option>
-              <option value="8+">★ 8+</option>
-            </select>
-            <select id="deck-builder-atk" style="width:100%; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:3px 4px; font-family:'Rajdhani',sans-serif; font-size:10.5px; font-weight:700;">
-              <option value="ALL">ATK: Todos</option>
-              <option value="0-1000">ATK ≤ 1000</option>
-              <option value="1000+">ATK ≥ 1000</option>
-              <option value="1500+">ATK ≥ 1500</option>
-              <option value="2000+">ATK ≥ 2000</option>
-              <option value="2500+">ATK ≥ 2500</option>
-            </select>
-            <select id="deck-builder-def" style="width:100%; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:3px 4px; font-family:'Rajdhani',sans-serif; font-size:10.5px; font-weight:700;">
-              <option value="ALL">DEF: Todos</option>
-              <option value="0-1000">DEF ≤ 1000</option>
-              <option value="1000+">DEF ≥ 1000</option>
-              <option value="1500+">DEF ≥ 1500</option>
-              <option value="2000+">DEF ≥ 2000</option>
-              <option value="2500+">DEF ≥ 2500</option>
-            </select>
+          <div id="deck-filters-drawer" class="deck-drawer-panel">
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
+              <select id="deck-builder-filter" class="deck-select">
+                <option value="ALL">Tipo: Todas</option>
+                <option value="MONSTER">Monstros</option>
+                <option value="SPELL">Magias</option>
+                <option value="TRAP">Armadilhas</option>
+              </select>
+              <select id="deck-builder-attr" class="deck-select">
+                <option value="ALL">Raça: Todas</option>
+                <option value="Spellcaster">Mago</option>
+                <option value="Warrior">Guerreiro</option>
+                <option value="Fiend">Demônio</option>
+                <option value="Zombie">Zumbi</option>
+                <option value="Fairy">Fada</option>
+                <option value="Rock">Rocha</option>
+                <option value="Aqua">Aqua</option>
+                <option value="Fish">Peixe</option>
+                <option value="Plant">Planta</option>
+                <option value="Dragon">Dragão</option>
+                <option value="Beast">Besta</option>
+                <option value="Beast-Warrior">Besta-Guerreira</option>
+                <option value="Machine">Máquina</option>
+                <option value="Thunder">Trovão</option>
+                <option value="Pyro">Piro</option>
+              </select>
+              <select id="deck-builder-sort" class="deck-select">
+                <option value="DEFAULT">Ordem: Padrão</option>
+                <option value="DP_ASC">Menor Poder DP</option>
+                <option value="DP_DESC">Maior Poder DP</option>
+                <option value="ATK_DESC">Maior ATK</option>
+                <option value="ATK_ASC">Menor ATK</option>
+                <option value="DEF_DESC">Maior DEF</option>
+                <option value="DEF_ASC">Menor DEF</option>
+                <option value="STARS_DESC">Mais Estrelas ★</option>
+                <option value="STARS_ASC">Menos Estrelas ★</option>
+              </select>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px;">
+              <select id="deck-builder-stars" class="deck-select">
+                <option value="ALL">★ Todas</option>
+                <option value="1-4">★ 1–4</option>
+                <option value="5-6">★ 5–6</option>
+                <option value="7+">★ 7+</option>
+                <option value="1">★ 1</option>
+                <option value="2">★ 2</option>
+                <option value="3">★ 3</option>
+                <option value="4">★ 4</option>
+                <option value="5">★ 5</option>
+                <option value="6">★ 6</option>
+                <option value="7">★ 7</option>
+                <option value="8+">★ 8+</option>
+              </select>
+              <select id="deck-builder-atk" class="deck-select">
+                <option value="ALL">ATK: Todos</option>
+                <option value="0-1000">ATK ≤ 1000</option>
+                <option value="1000+">ATK ≥ 1000</option>
+                <option value="1500+">ATK ≥ 1500</option>
+                <option value="2000+">ATK ≥ 2000</option>
+                <option value="2500+">ATK ≥ 2500</option>
+              </select>
+              <select id="deck-builder-def" class="deck-select">
+                <option value="ALL">DEF: Todos</option>
+                <option value="0-1000">DEF ≤ 1000</option>
+                <option value="1000+">DEF ≥ 1000</option>
+                <option value="1500+">DEF ≥ 1500</option>
+                <option value="2000+">DEF ≥ 2000</option>
+                <option value="2500+">DEF ≥ 2500</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1692,11 +1706,11 @@
   <script src="js/state.js?v=149"></script>
   <script src="js/audio.js?v=140"></script>
   <script src="js/telemetry.js?v=111"></script>
-  <script src="js/supabase-client.js?v=146"></script>
+  <script src="js/supabase-client.js?v=148"></script>
   <script src="js/api.js?v=149"></script>
-  <script src="js/cards-ui.js?v=147"></script>
+  <script src="js/cards-ui.js?v=152"></script>
   <script src="js/pack-opening.js?v=148"></script>
-  <script src="js/views.js?v=151"></script>
+  <script src="js/views.js?v=152"></script>
   <script src="js/duel-vfx.js?v=111"></script>
   <script src="js/card-effects.js?v=149"></script>
   <script src="js/monster-effects.js?v=149"></script>
@@ -1704,6 +1718,6 @@
   <script src="js/pvp.js?v=149"></script>
   <script src="js/trade.js?v=148"></script>
   <script src="js/tutorial.js?v=148"></script>
-  <script src="js/main.js?v=149"></script>
+  <script src="js/main.js?v=151"></script>
 </body>
 </html>

@@ -1842,6 +1842,34 @@ function sanitizeCustomDeck() {
   state.customDeck = activeSlot.cards;
 }
 
+function updateDeckFilterBadge() {
+  const fType = (document.getElementById('deck-builder-filter') && document.getElementById('deck-builder-filter').value) || 'ALL';
+  const fAttr = (document.getElementById('deck-builder-attr') && document.getElementById('deck-builder-attr').value) || 'ALL';
+  const fSort = (document.getElementById('deck-builder-sort') && document.getElementById('deck-builder-sort').value) || 'DEFAULT';
+  const fStars = (document.getElementById('deck-builder-stars') && document.getElementById('deck-builder-stars').value) || 'ALL';
+  const fAtk = (document.getElementById('deck-builder-atk') && document.getElementById('deck-builder-atk').value) || 'ALL';
+  const fDef = (document.getElementById('deck-builder-def') && document.getElementById('deck-builder-def').value) || 'ALL';
+  const searchVal = ((document.getElementById('deck-builder-search') && document.getElementById('deck-builder-search').value) || '').trim();
+
+  let activeCount = 0;
+  if (fType !== 'ALL') activeCount++;
+  if (fAttr !== 'ALL') activeCount++;
+  if (fSort !== 'DEFAULT') activeCount++;
+  if (fStars !== 'ALL') activeCount++;
+  if (fAtk !== 'ALL') activeCount++;
+  if (fDef !== 'ALL') activeCount++;
+
+  const badge = document.getElementById('deck-filter-badge');
+  const toggleBtn = document.getElementById('btn-deck-toggle-filters');
+  const resetBtn = document.getElementById('btn-deck-reset-filters');
+  if (badge) {
+    badge.textContent = String(activeCount);
+    badge.style.display = activeCount > 0 ? 'inline-flex' : 'none';
+  }
+  if (toggleBtn) toggleBtn.classList.toggle('has-active', activeCount > 0);
+  if (resetBtn) resetBtn.style.display = (activeCount > 0 || searchVal.length > 0) ? 'inline-flex' : 'none';
+}
+
 function renderDeckBuilder() {
   sanitizeCustomDeck();
   const activeSlot = ensureDeckSlots();
@@ -1861,7 +1889,7 @@ function renderDeckBuilder() {
       const isAct = idx === state.activeDeckSlot;
       const pwr = getDeckPower(slot.cards);
       return `
-        <button type="button" class="${isAct ? 'fm-btn-gold' : 'fm-btn'} deck-slot-btn tabular" data-deck-slot="${idx}" style="padding:4px 3px; font-size:8.5px; line-height:1.15; display:flex; flex-direction:column; align-items:center;">
+        <button type="button" class="${isAct ? 'fm-btn-gold' : 'fm-btn'} deck-slot-btn tabular" data-deck-slot="${idx}" style="padding:3px 3px; font-size:8.5px; line-height:1.1; display:flex; flex-direction:column; align-items:center;">
           <span style="max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(slot.name || `Deck ${idx + 1}`)}</span>
           <span style="font-size:7.5px; opacity:0.88;">${slot.cards.length}/30 • ${pwr} DP</span>
         </button>
@@ -1921,11 +1949,11 @@ function renderDeckBuilder() {
       const bShadow = variant === 'gold' ? '0 0 8px rgba(250,204,21,0.85)' : variant === 'foil' ? '0 0 7px rgba(56,189,248,0.75)' : variant === 'holo' ? '0 0 7px rgba(232,121,249,0.7)' : 'none';
       const vTag = variant === 'gold' ? '★' : variant === 'foil' ? '✦' : variant === 'holo' ? '◈' : '';
       return `
-        <div class="deck-remove-btn" data-deck-remove-idx="${idx}" data-card-id="${card.id}" data-card-variant="${variant}" style="flex:0 0 44px; position:relative; border:1.5px solid ${bColor}; box-shadow:${bShadow}; background:#0b0805; cursor:pointer;">
-          ${hasFx ? `<span style="position:absolute; top:1px; left:1px; z-index:4; padding:0 2px; font-size:7px; font-weight:900; background:rgba(88,28,135,0.92); color:#f5d0fe; border:1px solid #e879f9; line-height:10px; pointer-events:none;">⚡</span>` : ''}
-          ${vTag ? `<span style="position:absolute; top:1px; right:1px; z-index:4; padding:0 2px; font-size:7px; font-weight:900; background:rgba(10,14,26,0.92); color:${bColor}; line-height:10px; pointer-events:none;">${vTag}</span>` : ''}
-          <img src="${getCardArtUrl(card.id)}" alt="" style="width:42px; height:42px; object-fit:cover; display:block;" />
-          <div style="font-size:7.5px; font-weight:800; color:#fca5a5; text-align:center; background:#190c0c; line-height:11px;">- REM</div>
+        <div class="deck-remove-btn" data-deck-remove-idx="${idx}" data-card-id="${card.id}" data-card-variant="${variant}" style="flex:0 0 38px; position:relative; border:1.5px solid ${bColor}; box-shadow:${bShadow}; background:#0b0805; cursor:pointer;">
+          ${hasFx ? `<span style="position:absolute; top:1px; left:1px; z-index:4; padding:0 2px; font-size:7px; font-weight:900; background:rgba(88,28,135,0.92); color:#f5d0fe; border:1px solid #e879f9; line-height:9px; pointer-events:none;">⚡</span>` : ''}
+          ${vTag ? `<span style="position:absolute; top:1px; right:1px; z-index:4; padding:0 2px; font-size:7px; font-weight:900; background:rgba(10,14,26,0.92); color:${bColor}; line-height:9px; pointer-events:none;">${vTag}</span>` : ''}
+          <img src="${getCardArtUrl(card.id)}" alt="" style="width:36px; height:36px; object-fit:cover; display:block;" />
+          <div style="font-size:7px; font-weight:800; color:#fca5a5; text-align:center; background:#190c0c; line-height:10px;">- REM</div>
         </div>
       `;
     }).join('');
@@ -1938,6 +1966,7 @@ function renderDeckBuilder() {
   const filterAtk = document.getElementById('deck-builder-atk').value || 'ALL';
   const filterDef = document.getElementById('deck-builder-def').value || 'ALL';
   const sortBy = document.getElementById('deck-builder-sort').value || 'DEFAULT';
+  if (typeof updateDeckFilterBadge === 'function') updateDeckFilterBadge();
 
   const usedMap = {};
   const usedVarMap = {};
