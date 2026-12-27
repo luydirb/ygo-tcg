@@ -1274,7 +1274,7 @@ function renderTemple() {
     activeTempleSet = boosterList[0].code;
   }
   const setMeta = boosterList.find(s => s.code === activeTempleSet) || boosterList[0];
-  document.getElementById('temple-set-code').textContent = setMeta.code === 'FM1' ? 'FM1 + FM3' : (setMeta.code === 'FM2' ? 'FM2 + FM4' : setMeta.code);
+  document.getElementById('temple-set-code').textContent = setMeta.code;
   document.getElementById('temple-set-name').textContent = setMeta.boosterTitle || setMeta.name;
   const templeView = document.getElementById('view-temple');
   if (templeView && setMeta.glow) {
@@ -1296,7 +1296,7 @@ function renderTemple() {
     }
   }
   const footerEl = document.getElementById('booster-pack-footer');
-  if (footerEl) footerEl.textContent = setMeta.code === 'FM1' ? 'FM1+FM3' : (setMeta.code === 'FM2' ? 'FM2+FM4' : setMeta.code);
+  if (footerEl) footerEl.textContent = setMeta.code;
 
   document.getElementById('temple-set-tabs').innerHTML = boosterList.map(s => {
     const active = s.code === activeTempleSet;
@@ -2048,24 +2048,64 @@ const STAPLE_ST_SCORES = {
   72302403: 2950, // Espadas da Luz Reveladora
   12580477: 3000, // Raigeki
   55144522: 3000, // Pote da Ganância
+  12580477: 3000, // Raigeki
   83764718: 2950, // Reviver Monstro
   44095762: 2950, // Força Espelho
+  53129443: 2900, // Buraco Negro
   4031928:  2900, // Mudança de Coração
+  18144507: 2800, // Espanador de Penas da Harpia
   66788016: 2750, // Fissura
+  77754944: 2750, // Ruína Generalizada
+  72302403: 2700, // Espadas da Luz Reveladora
   // Tier A — Armadilhas & utilitárias fortes do FM1/FM2
+  15361130: 2650, // Fio Invisível
   37390589: 2650, // Kunai com Corrente
-  41356845: 2600, // Buraco Armadilha Ácido
-  29267084: 2550, // Feitiço Sombra
-  78977532: 2500, // Armadilha de Urso
-  15083728: 2450, // Casa de Fita Adesiva
   62279055: 2650, // Cilindro Mágico
+  41356845: 2600, // Buraco Armadilha Ácido
+  29267084: 2600, // Feitiço Sombra
   4206964:  2550, // Buraco Armadilha
-  18807109: 2350, // Círculo da Profecia
-  84257640: 2250, // Dian Keto, Mestre da Cura
-  47852924: 2150, // Alma do Puro
+  78977532: 2500, // Armadilha de Urso
   19613556: 2500, // Tempestade Pesada
+  18807109: 2450, // Círculo da Profecia
   5318639:  2400  // Tufão Espacial Místico
 };
+
+// Magias/Armadilhas fracas ou situacionais bloqueadas do montador automático (só entram se não houver outras 30 cartas na conta)
+const LOW_IMPACT_ST_IDS = new Set([
+  // Curas fracas / puras
+  58074572, // Mooyan Curry (+200 LP)
+  38199696, // Remédio Vermelho (+500 LP)
+  11868825, // Remédio Secreto dos Goblins (+600 LP)
+  47852924, // Alma do Puro (+800 LP)
+  84257640, // Dian Keto (+1000 LP)
+  // Danos fracos / puros
+  76103675, // Faíscas (200 dano)
+  46130346, // Hinotama (500 dano)
+  73134081, // Chama Final (600 dano)
+  73134082, // Chama Final (600 dano)
+  19523799, // Ookazi (800 dano)
+  46918794, // Fogo Medonho (1000 / -500)
+  // Situacionais mortas / nichadas
+  40633297, // Alergia ao Simochi
+  4149689,  // Leque Goblin
+  69666645, // Quebra-Maldição
+  95051344, // Descanso Eterno
+  50045299, // Jarro de Captura de Dragões
+  3027001,  // Armadilha Falsa
+  42578427, // Eatgaboon
+  15083728, // Casa de Fita Adesiva
+  77622396, // Armadilha de Inversão
+  90873992, // Eliminação de Guerreiros
+  20101223, // Fôlego da Luz
+  21323861, // Chuva Ácida
+  56606928, // Aridez Eterna
+  94716515, // Aerossol Erradicador
+  63102017, // Impedir a Defesa
+  45895206, // Luz que Penetra as Trevas
+  24094653, // Polimerização
+  64389297, // Labirinto Mágico (liberado se tiver Paredes do Labirinto)
+  90219263  // Egotista Elegante (liberado se tiver 2+ Harpias)
+]);
 
 function countCompatibleMonstersForEquip(monsters, eqRule) {
   if (!eqRule || !monsters.length) return 0;
@@ -2105,6 +2145,16 @@ function scoreSpellTrapForDeck(card, chosenMonsters = []) {
   const eqRule = typeof EQUIP_SPELL_RULES !== 'undefined' ? EQUIP_SPELL_RULES[id] : null;
   const fldRule = typeof FIELD_SPELL_RULES !== 'undefined' ? FIELD_SPELL_RULES[id] : null;
 
+  // Exceções sinérgicas de cartas nichadas
+  if (id === 90219263) {
+    const harpieCnt = chosenMonsters.filter(m => Number(m.id) === 76812113 || Number(m.id) === 12206212).length;
+    return harpieCnt >= 2 ? 2050 : 0;
+  }
+  if (id === 64389297) {
+    return chosenMonsters.some(m => Number(m.id) === 67284908) ? 2000 : 0;
+  }
+  if (LOW_IMPACT_ST_IDS.has(id)) return 0;
+
   if (eqRule) {
     if (eqRule.target === 'foe') return 2100 + Math.abs(Number(eqRule.atk) || 300) * 0.4;
     const compat = countCompatibleMonstersForEquip(chosenMonsters, eqRule);
@@ -2122,16 +2172,16 @@ function scoreSpellTrapForDeck(card, chosenMonsters = []) {
 
   if (STAPLE_ST_SCORES[id]) return STAPLE_ST_SCORES[id];
 
-  // Outras Magias / Armadilhas genéricas (queimadura, cura, remoção, reativas)
+  // Outras Magias / Armadilhas genéricas (apenas remoção/compra/revive/reativas — ignora curas e burns fracos!)
   const cardType = String(card.type || '');
   if (cardType.includes('Trap')) {
     const isReactive = typeof isExtendedReactiveTrap === 'function' && isExtendedReactiveTrap(card);
-    return isReactive ? 2150 : 1750;
+    return isReactive ? 2150 : 0;
   }
+  if (String(card.race || '') === 'Ritual') return 0;
   const desc = String(card.desc || '').toLowerCase();
-  if (desc.includes('destr') || desc.includes('compre') || desc.includes('reviv')) return 2050;
-  if (desc.includes('dano') || desc.includes('lp') || desc.includes('vida')) return 1700;
-  return 1450;
+  if (desc.includes('destr') || desc.includes('compre') || desc.includes('reviv')) return 1900;
+  return 0;
 }
 
 function buildBalancedDeckIds(sourceCards, opts = {}) {
@@ -2215,9 +2265,8 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
 
   const sortBucket = (arr) => [...arr].sort((a, b) => {
     if (maxDP > 0 && maxDP <= 4200) {
-      const effA = monScore(a) / Math.max(80, getCardPower(a));
-      const effB = monScore(b) / Math.max(80, getCardPower(b));
-      return effB - effA;
+      const dpWeight = maxDP <= 2600 ? 6.0 : (maxDP <= 3200 ? 3.5 : 1.5);
+      return (monScore(b) - getCardPower(b) * dpWeight) - (monScore(a) - getCardPower(a) * dpWeight);
     }
     return monScore(b) - monScore(a);
   });
@@ -2286,7 +2335,7 @@ function buildBalancedDeckIds(sourceCards, opts = {}) {
   let fieldAdded = 0;
   let equipAdded = 0;
   const MAX_FIELDS = 2;
-  const MAX_EQUIPS = 3;
+  const MAX_EQUIPS = 5;
   const MAX_ST_TARGET = Math.min(9, DECK_MAX_SIZE - deck.length);
   let stAdded = 0;
 

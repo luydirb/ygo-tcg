@@ -167,6 +167,16 @@ function normalizeStateObject(parsed) {
     ? Math.max(0, Math.min(2, Number(parsed.activeDeckSlot)))
     : 0;
 
+  const normPacksBySet = { ...((parsed.stats && parsed.stats.packsBySet) || {}) };
+  if (normPacksBySet.FM3) {
+    normPacksBySet.FM1 = (Number(normPacksBySet.FM1) || 0) + (Number(normPacksBySet.FM3) || 0);
+    delete normPacksBySet.FM3;
+  }
+  if (normPacksBySet.FM4) {
+    normPacksBySet.FM2 = (Number(normPacksBySet.FM2) || 0) + (Number(normPacksBySet.FM4) || 0);
+    delete normPacksBySet.FM4;
+  }
+
   return {
     ...def,
     ...parsed,
@@ -218,7 +228,7 @@ function normalizeStateObject(parsed) {
     stats: {
       ...def.stats,
       ...(parsed.stats || {}),
-      packsBySet: { ...((parsed.stats && parsed.stats.packsBySet) || {}) },
+      packsBySet: normPacksBySet,
       pulledByAttr: { ...def.stats.pulledByAttr, ...((parsed.stats && parsed.stats.pulledByAttr) || {}) },
       pulledByType: { ...def.stats.pulledByType, ...((parsed.stats && parsed.stats.pulledByType) || {}) },
       pulledByRace: { ...((parsed.stats && parsed.stats.pulledByRace) || {}) },
@@ -570,13 +580,12 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
-function formatCardNum(num, setCode = '') {
-  const prefix = setCode ? String(setCode).toUpperCase() : '';
-  return '#' + prefix + String(num || 1).padStart(3, '0');
+function formatCardNum(num) {
+  return '#' + String(num || 1).padStart(4, '0');
 }
 
-function formatCardCode(num, variant = 'normal', setCode = '') {
-  const base = formatCardNum(num, setCode);
+function formatCardCode(num, variant = 'normal') {
+  const base = formatCardNum(num);
   if (variant === 'holo') return `${base}H`;
   if (variant === 'foil') return `${base}F`;
   if (variant === 'gold') return `${base}G`;
@@ -611,6 +620,7 @@ const LIMITED_CARD_IDS = new Set([
   83764718, // Reviver Monstro (Monster Reborn)
   4031928,  // Troca de Coração (Change of Heart)
   18144506, // Espanador de Penas da Harpia
+  18144507, // Espanador de Penas da Harpia (ID no DB FM4)
   19613556, // Tempestade Pesada (Heavy Storm)
   44763025, // Duo Delinquente (Delinquent Duo)
   17375316, // Confiscação (Confiscation)

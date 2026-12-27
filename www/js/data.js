@@ -1,11 +1,11 @@
 'use strict';
 
-// Coleções ativas na Coleção/Loja/Fusão (Vol. 1 a Vol. 4 = 480 cartas; Vol. 5–6 preservados no banco!)
-const ENABLED_SET_CODES = new Set(['FM1', 'FM2', 'FM3', 'FM4']);
+// Coleções ativas na Coleção/Loja/Fusão (Vol. 1 e Vol. 2 = 480 cartas mescladas; Vol. 5–6 em standby no banco!)
+const ENABLED_SET_CODES = new Set(['FM1', 'FM2']);
 const BOOSTER_SET_CODES = new Set(['FM1', 'FM2']);
 const BOOSTER_INCLUDED_SETS = {
-  FM1: ['FM1', 'FM3'], // Booster 1 sorteia Vol. 1 (Mago Negro) + Vol. 3 (Caveira Invocada & Red-Eyes)
-  FM2: ['FM2', 'FM4']  // Booster 2 sorteia Vol. 2 (Dragão Branco) + Vol. 4 (Exodia & Guardiões)
+  FM1: ['FM1'], // Booster 1: Mago Negro & Caveira Invocada (240 cartas, #0001–#0240)
+  FM2: ['FM2']  // Booster 2: Dragão Branco & Exodia (240 cartas, #0241–#0480)
 };
 function getBoosterIncludedSets(setCode) {
   return BOOSTER_INCLUDED_SETS[setCode] || [setCode];
@@ -13,10 +13,8 @@ function getBoosterIncludedSets(setCode) {
 const DECK_REQUIRED_SIZE = 30;
 
 const ALL_SETS_META = [
-  { code: 'FM1', name: 'Memórias Proibidas Vol. 1 — A Magia do Mago Negro', boosterTitle: 'Booster Vol. 1 & 3 — Mago Negro & Caveira Invocada', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg?v=3', glow: 'rgba(245, 158, 11, 0.54)' },
-  { code: 'FM2', name: 'Memórias Proibidas Vol. 2 — A Lenda do Dragão Branco', boosterTitle: 'Booster Vol. 2 & 4 — Dragão Branco & Exodia', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg?v=3', glow: 'rgba(56, 189, 248, 0.54)' },
-  { code: 'FM3', name: 'Memórias Proibidas Vol. 3 — A Invocação da Caveira', parentBooster: 'FM1', year: '2000', coverId: 70781052, packImg: 'assets/packs/FM1.jpg?v=3', glow: 'rgba(168, 85, 247, 0.54)' },
-  { code: 'FM4', name: 'Memórias Proibidas Vol. 4 — Exodia, o Proibido', parentBooster: 'FM2', year: '2000', coverId: 33396948, packImg: 'assets/packs/FM2.jpg?v=3', glow: 'rgba(250, 204, 21, 0.54)' },
+  { code: 'FM1', name: 'Memórias Proibidas Vol. 1 — Mago Negro & Caveira Invocada', boosterTitle: 'Booster Vol. 1 — Mago Negro & Caveira Invocada', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg?v=3', glow: 'rgba(245, 158, 11, 0.54)' },
+  { code: 'FM2', name: 'Memórias Proibidas Vol. 2 — Dragão Branco & Exodia', boosterTitle: 'Booster Vol. 2 — Dragão Branco & Exodia', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg?v=3', glow: 'rgba(56, 189, 248, 0.54)' },
   { code: 'FM5', name: 'Memórias Proibidas Vol. 5 — Fusões e Sacrifícios', year: '2001', coverId: 23995346, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(236, 72, 153, 0.54)' },
   { code: 'FM6', name: 'Memórias Proibidas Vol. 6 — Rituais e Oferendas', year: '2001', coverId: 5405694, packImg: 'assets/packs/FM2.jpg', glow: 'rgba(59, 130, 246, 0.54)' }
 ];
@@ -27,14 +25,12 @@ const PACK_SETS = BOOSTER_SETS_META.map(s => ({ id: s.code, ...s }));
 
 const ICONIC_SPECIAL_IDS = new Set([46986414, 89631139, 70781052, 33396948, 70903634, 7902349, 8124921, 44519536, 6368038, 39111158, 6740720, 69140098, 71625222, 53129443, 72302403, 41356845, 18807109, 29267084]);
 
-// Cartas com variação Gold 24K (#XXXG) por coleção
+// Cartas com variação Gold 24K (#XXXXG) por coleção
 const GOLD_TOP3_BY_SET = {
-  FM1: [46986414],                                         // Mago Negro (única Gold Vol. 1)
-  FM2: [89631139],                                         // Dragão Branco de Olhos Azuis (única Gold Vol. 2)
-  FM3: [70781052],                                         // Caveira Invocada (única Gold Vol. 3)
-  FM4: [33396948, 70903634, 7902349, 8124921, 44519536],   // Todas as 5 peças do Exodia Gold!
-  FM5: [23995346, 90660762, 11901678],                     // Fusões lendárias
-  FM6: [5405694, 30208479, 25833572]                       // Rituais lendários + Guardião do Portão
+  FM1: [46986414, 70781052],                               // Mago Negro + Caveira Invocada
+  FM2: [89631139, 33396948, 70903634, 7902349, 8124921, 44519536], // Dragão Branco + 5 peças do Exodia Gold!
+  FM5: [23995346, 90660762, 11901678],                     // Fusões lendárias (standby)
+  FM6: [5405694, 30208479, 25833572]                       // Rituais lendários + Guardião do Portão (standby)
 };
 
 const RARITY_CONFIG = {
@@ -1268,9 +1264,9 @@ const TROPHY_DEFINITIONS = [
 ];
 
 const TOURNAMENT_DIFFICULTIES = {
-  normal: { key: 'normal', title: 'I · NORMAL',     sub: 'Deck Campeão · 1x',   lp: 8000, rewardMult: 1,   dpMul: 1.0,  topPoolRatio: 0.20, minFrontAtk: 1500, aceCopies: 2, highCount: 6, spellCount: 9, stapleQuota: 3, allowPowerSpells: true },
-  hard:   { key: 'hard',   title: 'II · DIFÍCIL',   sub: 'Deck Elite · 1.5x',   lp: 8000, rewardMult: 1.5, dpMul: 1.25, topPoolRatio: 0.13, minFrontAtk: 1650, aceCopies: 3, highCount: 7, spellCount: 9, stapleQuota: 5, allowPowerSpells: true },
-  legend: { key: 'legend', title: 'III · LENDÁRIO', sub: 'Deck Supremo · 2x',   lp: 8000, rewardMult: 2,   dpMul: 1.5,  topPoolRatio: 0.08, minFrontAtk: 1750, aceCopies: 3, highCount: 8, spellCount: 9, stapleQuota: 7, allowPowerSpells: true }
+  normal: { key: 'normal', title: 'I · NORMAL',     sub: 'Deck Campeão · 1x',   lp: 8000, rewardMult: 1,   dpMul: 1.0,  topPoolRatio: 0.24, minFrontAtk: 1500, aceCopies: 2, highCount: 5, spellCount: 9, stapleQuota: 3, allowPowerSpells: true },
+  hard:   { key: 'hard',   title: 'II · DIFÍCIL',   sub: 'Deck Elite · 1.5x',   lp: 8000, rewardMult: 1.5, dpMul: 1.25, topPoolRatio: 0.14, minFrontAtk: 1650, aceCopies: 2, highCount: 6, spellCount: 9, stapleQuota: 5, allowPowerSpells: true },
+  legend: { key: 'legend', title: 'III · LENDÁRIO', sub: 'Deck Supremo · 2x',   lp: 8000, rewardMult: 2,   dpMul: 1.5,  topPoolRatio: 0.08, minFrontAtk: 1750, aceCopies: 3, highCount: 7, spellCount: 9, stapleQuota: 7, allowPowerSpells: true }
 };
 
 const CAMPAIGN_BOSSES = [
@@ -1914,7 +1910,12 @@ const ARENA_CHALLENGES = [
     minAttrCount: 0,
     maxStars: null,
     lp: 8000,
-    aiAtkCap: 1350,
+    aiAtkCap: 1300,
+    aiDefCap: 1400,
+    aiTargetDP: 1950,
+    aiCommonOnly: true,
+    aiHighQuota: 0,
+    aiAllowEffects: false,
     rewardGold: 160,
     rewardPacks: 1
   },
@@ -1929,7 +1930,12 @@ const ARENA_CHALLENGES = [
     minAttrCount: 0,
     maxStars: null,
     lp: 8000,
-    aiAtkCap: 1550,
+    aiAtkCap: 1500,
+    aiDefCap: 1650,
+    aiTargetDP: 2450,
+    aiCommonOnly: false,
+    aiHighQuota: 1,
+    aiAllowEffects: false,
     rewardGold: 190,
     rewardPacks: 1
   },
@@ -1944,7 +1950,12 @@ const ARENA_CHALLENGES = [
     minAttrCount: 0,
     maxStars: null,
     lp: 8000,
-    aiAtkCap: 1750,
+    aiAtkCap: 1600,
+    aiDefCap: 1750,
+    aiTargetDP: 3050,
+    aiCommonOnly: false,
+    aiHighQuota: 2,
+    aiAllowEffects: true,
     rewardGold: 220,
     rewardPacks: 1
   },
@@ -1959,7 +1970,12 @@ const ARENA_CHALLENGES = [
     minAttrCount: 0,
     maxStars: null,
     lp: 8000,
-    aiAtkCap: 1950,
+    aiAtkCap: 1900,
+    aiDefCap: 2100,
+    aiTargetDP: 3900,
+    aiRaces: ['Fairy', 'Spellcaster'],
+    aiHighQuota: 3,
+    aiAllowEffects: true,
     rewardGold: 260,
     rewardPacks: 1
   },
@@ -1975,6 +1991,11 @@ const ARENA_CHALLENGES = [
     maxStars: null,
     lp: 8000,
     aiAtkCap: 2150,
+    aiDefCap: 2300,
+    aiTargetDP: 4700,
+    aiRaces: ['Warrior', 'Beast-Warrior', 'Dragon'],
+    aiHighQuota: 4,
+    aiAllowEffects: true,
     rewardGold: 300,
     rewardPacks: 1
   },
@@ -1989,7 +2010,12 @@ const ARENA_CHALLENGES = [
     minAttrCount: 0,
     maxStars: null,
     lp: 8000,
-    aiAtkCap: 2350,
+    aiAtkCap: 2500,
+    aiDefCap: 3000,
+    aiTargetDP: 5500,
+    aiRaces: ['Spellcaster', 'Rock', 'Fiend', 'Warrior'],
+    aiHighQuota: 5,
+    aiAllowEffects: true,
     rewardGold: 360,
     rewardPacks: 1
   }

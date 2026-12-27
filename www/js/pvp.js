@@ -415,11 +415,26 @@ function hostHandleGuestAction(act) {
     const idx = Number(act.slotIdx);
     const mon = duel.oppMon[idx];
     if (mon && !mon.changedPos && (duel.turn === 1 || !mon.attacked)) {
-      mon.pos = mon.pos === 'ATK' ? 'DEF' : 'ATK';
+      const wasFd = Boolean(mon.facedown);
+      mon.facedown = false;
+      mon.pos = wasFd ? 'ATK' : (mon.pos === 'ATK' ? 'DEF' : 'ATK');
       mon.changedPos = true;
-      setDuelLog(`${pvp.oppName} mudou ${mon.card.name} para ${mon.pos}!`);
+      setDuelLog(wasFd
+        ? `🔄 ${pvp.oppName} virou ${mon.card.name} para cima em ATK!`
+        : `${pvp.oppName} mudou ${mon.card.name} para ${mon.pos}!`);
+      if (wasFd) {
+        if (checkReactiveTraps('ON_FLIP_SUMMON', 'opp', idx)) {
+          renderDuelBoard();
+          broadcastPvpState();
+          if (duel.plrLP <= 0 || duel.oppLP <= 0) finishPvpDuel(duel.oppLP <= 0, duel.endReason);
+          return;
+        }
+        if (typeof triggerFlipEffect === 'function') triggerFlipEffect(mon, 'opp');
+      }
+      if (typeof applyPositionChangeMonsterEffect === 'function') applyPositionChangeMonsterEffect(idx, 'opp');
       renderDuelBoard();
       broadcastPvpState();
+      if (duel.plrLP <= 0 || duel.oppLP <= 0) finishPvpDuel(duel.oppLP <= 0, duel.endReason);
     }
     return;
   }
@@ -466,8 +481,11 @@ function hostHandleGuestAction(act) {
     if (tribList.length < needed) return;
     tribList.slice(0, needed).forEach(tIdx => {
       if (duel.oppMon[tIdx]) {
-        duel.oppGY.push(duel.oppMon[tIdx].card);
+        const sac = duel.oppMon[tIdx];
+        duel.oppGY.push(sac.card);
         duel.oppMon[tIdx] = null;
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(sac, 'opp');
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(sac, 'opp');
       }
     });
 
@@ -541,24 +559,35 @@ function hostHandleGuestAction(act) {
     } else {
       const defSlot = duel.plrMon[targetIdx];
       if (!defSlot) return;
-      const defVal = defSlot.pos === 'ATK' ? getDynamicAtk(defSlot, 'plr') : getDynamicDef(defSlot);
-      if (baseAtk > defVal) {
+      const defWasFacedown = Boolean(defSlot.facedown);
+      defSlot.facedown = false;
+      if (typeof applyPreDamageStepMonsterEffects === 'function') {
+        applyPreDamageStepMonsterEffects(atkSlot, 'opp', defSlot, 'plr');
+      }
+      const atkVal = getDynamicAtk(atkSlot, 'opp');
+      const defVal = defSlot.pos === 'ATK' ? getDynamicAtk(defSlot, 'plr') : getDynamicDef(defSlot, 'plr');
+      let atkDead = false;
+      let defDead = false;
+      let dealt = 0;
+      if (atkVal > defVal) {
         duel.plrGY.push(defSlot.card);
         duel.plrMon[targetIdx] = null;
         fxDestroyed = true;
+        defDead = true;
         if (defSlot.pos === 'ATK') {
-          const diff = baseAtk - defVal;
+          const diff = atkVal - defVal;
           if (!tryTriggerPlayerKuriboh(diff)) {
             duel.plrLP -= diff;
+            dealt = diff;
             fxDmg = `-${diff}`;
           }
           setDuelLog(`${pvp.oppName} destruiu ${defSlot.card.name} (-${diff} LP)!`);
         } else {
           setDuelLog(`${pvp.oppName} destruiu ${defSlot.card.name} em Defesa!`);
-          applyFlipOrDefDestroyEffect(defSlot, 'plr');
+          applyFlipOrDefDestroyEffect(defSlot, 'plr', defWasFacedown);
         }
-      } else if (baseAtk < defVal) {
-        const diff = defVal - baseAtk;
+      } else if (atkVal < defVal) {
+        const diff = defVal - atkVal;
         duel.oppLP -= diff;
         fxTargetIsGuest = true;
         fxTargetIdx = atkIdx;
@@ -567,6 +596,9 @@ function hostHandleGuestAction(act) {
           duel.oppGY.push(atkSlot.card);
           duel.oppMon[atkIdx] = null;
           fxDestroyed = true;
+          atkDead = true;
+        } else if (defWasFacedown) {
+          applyFlipOrDefDestroyEffect(defSlot, 'plr', defWasFacedown);
         }
         setDuelLog(`Contra-ataque! ${pvp.oppName} perdeu ${diff} LP!`);
       } else {
@@ -576,8 +608,27 @@ function hostHandleGuestAction(act) {
           duel.plrMon[targetIdx] = null;
           duel.oppMon[atkIdx] = null;
           fxDestroyed = true;
+          atkDead = true;
+          defDead = true;
+        } else if (defWasFacedown) {
+          applyFlipOrDefDestroyEffect(defSlot, 'plr', defWasFacedown);
         }
         setDuelLog('Empate na batalha!');
+      }
+      if (atkDead) {
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(atkSlot, 'opp');
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(atkSlot, 'opp');
+      }
+      if (defDead) {
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(defSlot, 'plr');
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(defSlot, 'plr');
+      }
+      if (typeof resolvePostBattleMonsterEffects === 'function') {
+        resolvePostBattleMonsterEffects({
+          atkSlot, atkIdx, atkSide: 'opp',
+          defSlot, defIdx: targetIdx, defSide: 'plr',
+          atkDestroyed: atkDead, defDestroyed: defDead, battleDmgToDef: dealt
+        });
       }
     }
 

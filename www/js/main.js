@@ -3,11 +3,11 @@
 const SCREEN_HELP_CONTENT = {
   temple: {
     title: '📦 AJUDA — BOOSTERS DA LOJA',
-    body: '• Você recebe 3 Boosters Grátis por dia em cada um dos 2 Boosters (recarregam diariamente).\n• Booster 1 traz as coleções FM1 + FM3 (Mago Negro, Caveira Invocada, Dragão Negro) e Booster 2 traz FM2 + FM4 (Dragão Branco, Exodia, Guardiões).\n• Cada pacote contém 5 cartas: 4 Comuns e 1 Hit garantido (Rara, Super, Ultra ou Secreta).\n• A 5ª carta pode vir em edição especial: ✧ Holo (Ultra), ✦ Foil (Secreta) ou ★ Gold 24K, além da chance rara de Lucky Pack!'
+    body: '• Você recebe 3 Boosters Grátis por dia em cada um dos 2 Boosters (recarregam diariamente).\n• Booster FM1 traz 240 cartas (Mago Negro, Caveira Invocada, Dragão Negro) e Booster FM2 traz 240 cartas (Dragão Branco, Exodia, Guardiões).\n• Cada pacote contém 5 cartas: 4 Comuns e 1 Hit garantido (Rara, Super, Ultra ou Secreta).\n• A 5ª carta pode vir em edição especial: ✧ Holo (Ultra), ✦ Foil (Secreta) ou ★ Gold 24K, além da chance rara de Lucky Pack!'
   },
   collection: {
     title: '📖 AJUDA — COLEÇÃO',
-    body: '• Acompanhe todas as 480 cartas descobertas das coleções FM1 a FM4.\n• No final de cada coleção ficam as Variações Especiais: ✧ Holo, ✦ Foil e ★ Gold 24K.\n• Toque em qualquer carta descoberta para abrir a inspeção 3D interativa.'
+    body: '• Acompanhe todas as 480 cartas descobertas das coleções FM1 e FM2 (#0001 a #0480).\n• No final de cada coleção ficam as Variações Especiais: ✧ Holo, ✦ Foil e ★ Gold 24K.\n• Toque em qualquer carta descoberta para abrir a inspeção 3D interativa.'
   },
   shop: {
     title: '🪙 AJUDA — COMPRA & VENDA',
@@ -426,7 +426,7 @@ document.addEventListener('click', (e) => {
         state.quizStreak = 0;
         const allSets = (typeof PACK_SETS !== 'undefined' && Array.isArray(PACK_SETS))
           ? PACK_SETS.map(s => s.id)
-          : ['FM1', 'FM2', 'FM3', 'FM4', 'FM5', 'FM6'];
+          : ['FM1', 'FM2'];
         if (typeof addFreePacksForSet === 'function') {
           allSets.forEach(sid => addFreePacksForSet(sid, 1));
         } else {
@@ -514,6 +514,15 @@ document.addEventListener('click', (e) => {
       if (wasFacedown) {
         if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) DuelVFX.sfx.summon();
         setDuelLog(`🔄 Invocação-Virar! ${mon.card.name} foi virado para cima em ATK!`);
+        if (checkReactiveTraps('ON_FLIP_SUMMON', 'plr', idx)) {
+          if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
+          checkDuelEnd();
+          renderDuelBoard();
+          return;
+        }
+        if (typeof triggerFlipEffect === 'function') {
+          triggerFlipEffect(mon, 'plr');
+        }
       } else {
         setDuelLog(`${mon.card.name} mudou para posição de ${mon.pos}!`);
       }
@@ -580,11 +589,16 @@ document.addEventListener('click', (e) => {
         return;
       }
       const hasOppMons = duel.oppMon.some(Boolean);
-      if (!hasOppMons || (typeof canMonsterDirectAttack === 'function' && canMonsterDirectAttack(mon, 'plr'))) {
+      const canDirect = typeof canMonsterDirectAttack === 'function' && canMonsterDirectAttack(mon, 'plr');
+      if (!hasOppMons) {
+        executePlayerAttack(idx, null);
+      } else if (canDirect && duel.attackerSlotIdx === idx) {
         executePlayerAttack(idx, null);
       } else {
         duel.attackerSlotIdx = idx;
-        setDuelLog(`Toque no monstro rival para atacar com ${mon.card.name}!`);
+        setDuelLog(canDirect
+          ? `Toque num monstro rival OU toque novamente em ${mon.card.name} para atacar direto!`
+          : `Toque no monstro rival para atacar com ${mon.card.name}!`);
         renderDuelBoard();
       }
     } else if (zone === 'opp-mon' && duel.attackerSlotIdx !== null && !duel.pendingTribute) {
@@ -1713,7 +1727,7 @@ function applyPromoRewardsLocally(rewards) {
     const v = Math.round(Number(rewards.allSetsPacks));
     const allSets = (typeof PACK_SETS !== 'undefined' && Array.isArray(PACK_SETS))
       ? PACK_SETS.map(s => s.id)
-      : ['FM1', 'FM2', 'FM3', 'FM4', 'FM5', 'FM6'];
+      : ['FM1', 'FM2'];
     if (typeof addFreePacksForSet === 'function') {
       allSets.forEach(sid => addFreePacksForSet(sid, v));
     }

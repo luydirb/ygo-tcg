@@ -16,6 +16,19 @@ function mapApiRarity(apiRarity, rawCard) {
 async function syncClassicSetsFromAPI() {
   const badge = document.getElementById('api-status-badge');
 
+  const SET_MERGE_MAP = { FM3: 'FM1', FM4: 'FM2' };
+  const SET_ORIG_RANK = { FM1: 0, FM3: 1, FM2: 0, FM4: 1, FM5: 0, FM6: 0 };
+  const addRawCard = (c) => {
+    const rawSet = String(c.set || 'FM1');
+    const mappedSet = SET_MERGE_MAP[rawSet] || rawSet;
+    const key = `${mappedSet}_${c.id}`;
+    loadedMap.set(key, {
+      ...c,
+      set: mappedSet,
+      _origSetRank: SET_ORIG_RANK[rawSet] !== undefined ? SET_ORIG_RANK[rawSet] : 0
+    });
+  };
+
   const loadedMap = new Map();
   let loadedLocal = false;
   try {
@@ -24,16 +37,13 @@ async function syncClassicSetsFromAPI() {
       const localList = await localRes.json();
       if (Array.isArray(localList) && localList.length > 0) {
         loadedLocal = true;
-        localList.forEach(c => {
-          const key = `${c.set}_${c.id}`;
-          loadedMap.set(key, { ...c });
-        });
+        localList.forEach(addRawCard);
       }
     }
   } catch (err) {}
 
   if (!loadedLocal) {
-    FALLBACK_CARDS.forEach(c => loadedMap.set(`${c.set}_${c.id}`, { ...c }));
+    FALLBACK_CARDS.forEach(addRawCard);
   }
 
   const bySet = {};
@@ -42,11 +52,13 @@ async function syncClassicSetsFromAPI() {
     if (!bySet[c.set]) bySet[c.set] = [];
     bySet[c.set].push(c);
   });
+  let globalNum = 0;
   ALL_SETS_META.forEach(s => {
     const list = bySet[s.code] || [];
-    list.sort((a, b) => (a.num || 9999) - (b.num || 9999));
-    list.forEach((c, i) => {
-      c.num = i + 1;
+    list.sort((a, b) => (a._origSetRank - b._origSetRank) || ((a.num || 9999) - (b.num || 9999)));
+    list.forEach(c => {
+      c.num = ++globalNum;
+      delete c._origSetRank;
       allFmList.push(c);
     });
   });
