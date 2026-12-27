@@ -3515,19 +3515,16 @@ function checkDuelEnd() {
         if (typeof getCurrentSeasonKey === 'function') {
           state.tournamentSeasonCleared[getCurrentSeasonKey()] = true;
         }
-        // Grande Prêmio de Campeão da Season: +1 Booster de CADA coleção + 500 Frag. + 250 XP
-        const allSets = (typeof PACK_SETS !== 'undefined' && Array.isArray(PACK_SETS))
-          ? PACK_SETS.map(s => s.id)
-          : ['FM1', 'FM2'];
-        if (typeof addFreePacksForSet === 'function') {
-          allSets.forEach(sid => addFreePacksForSet(sid, 1));
+        // Grande Prêmio de Campeão da Season: +2 Boosters Grátis + 500 Frag. + 250 XP
+        if (typeof addFreePacks === 'function') {
+          addFreePacks(2);
         } else {
-          state.freePacksLeft = (state.freePacksLeft || 0) + allSets.length;
+          state.freePacksLeft = (state.freePacksLeft || 0) + 2;
         }
         const champDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(500) : 500;
         state.fusionDust = (Number(state.fusionDust) || 0) + champDust;
         if (typeof addDuelistXp === 'function') addDuelistXp(250);
-        extraLine += `🏆 CAMPEÃO DA SEASON! +1 BOOSTER DE CADA COLEÇÃO · ✨ +${champDust} Frag. · +250 XP!\n☕ Os 11 duelistas agora estão liberados no Café!\n`;
+        extraLine += `🏆 CAMPEÃO DA SEASON! +2 BOOSTERS GRÁTIS · ✨ +${champDust} Frag. · +250 XP!\n☕ Os 11 duelistas agora estão liberados no Café!\n`;
       }
       if (duel.boss.id === state.campaignUnlocked && state.campaignUnlocked < CAMPAIGN_BOSSES.length - 1) {
         state.campaignUnlocked++;

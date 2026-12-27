@@ -3,7 +3,7 @@
 const SCREEN_HELP_CONTENT = {
   temple: {
     title: '📦 AJUDA — BOOSTERS DA LOJA',
-    body: '• Você recebe 3 Boosters Grátis por dia em cada um dos 2 Boosters (recarregam diariamente).\n• Booster FM1 traz 240 cartas (Mago Negro, Caveira Invocada, Dragão Negro) e Booster FM2 traz 240 cartas (Dragão Branco, Exodia, Guardiões).\n• Cada pacote contém 5 cartas: 4 Comuns e 1 Hit garantido (Rara, Super, Ultra ou Secreta).\n• A 5ª carta pode vir em edição especial: ✧ Holo (Ultra), ✦ Foil (Secreta) ou ★ Gold 24K, além da chance rara de Lucky Pack!'
+    body: '• Você recebe 4 Boosters Grátis por dia em saldo único (use em qualquer coleção!).\n• FM1 — Memórias Perdidas - Vol 1 - Soberania das Sombras (240 cartas) e FM2 — Memórias Perdidas - Vol 2 - Fúria do Proibido (240 cartas).\n• Cada pacote contém 5 cartas: 4 Comuns e 1 Hit garantido (Rara, Super, Ultra ou Secreta).\n• A 5ª carta pode vir em edição especial: ✧ Holo (Ultra), ✦ Foil (Secreta) ou ★ Gold 24K, além da chance rara de Lucky Pack!'
   },
   collection: {
     title: '📖 AJUDA — COLEÇÃO',
@@ -424,16 +424,13 @@ document.addEventListener('click', (e) => {
       let msg = `✓ CORRETO! +${comboGain} G • +${dustGain} Frag. (Combo x${state.quizStreak})`;
       if (state.quizStreak >= 10) {
         state.quizStreak = 0;
-        const allSets = (typeof PACK_SETS !== 'undefined' && Array.isArray(PACK_SETS))
-          ? PACK_SETS.map(s => s.id)
-          : ['FM1', 'FM2'];
-        if (typeof addFreePacksForSet === 'function') {
-          allSets.forEach(sid => addFreePacksForSet(sid, 1));
+        if (typeof addFreePacks === 'function') {
+          addFreePacks(2);
         } else {
-          state.freePacksLeft += allSets.length;
+          state.freePacksLeft = (state.freePacksLeft || 0) + 2;
         }
         dustGain += 100;
-        msg = `★ PERFEITO 10/10! +${comboGain} G • +${dustGain} Frag. + 1 BOOSTER GRÁTIS DE CADA COLEÇÃO!`;
+        msg = `★ PERFEITO 10/10! +${comboGain} G • +${dustGain} Frag. + 2 BOOSTERS GRÁTIS!`;
       }
       state.fusionDust = (Number(state.fusionDust) || 0) + dustGain;
       saveState();
@@ -1286,10 +1283,8 @@ document.querySelectorAll('.debug-gold-btn').forEach(btn => {
 });
 
 document.getElementById('btn-debug-refill-packs').addEventListener('click', () => {
-  const boosterList = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
-  boosterList.forEach(s => {
-    if (typeof setFreePacksForSet === 'function') setFreePacksForSet(s.code, FREE_PACK_MAX);
-  });
+  if (typeof setFreePacksLeft === 'function') setFreePacksLeft(FREE_PACK_MAX);
+  else state.freePacksLeft = FREE_PACK_MAX;
   saveState();
   updateHUD();
 });
@@ -1795,10 +1790,10 @@ function applyPromoRewardsLocally(rewards) {
     const allSets = (typeof PACK_SETS !== 'undefined' && Array.isArray(PACK_SETS))
       ? PACK_SETS.map(s => s.id)
       : ['FM1', 'FM2'];
-    if (typeof addFreePacksForSet === 'function') {
-      allSets.forEach(sid => addFreePacksForSet(sid, v));
-    }
-    summary.push(`📦 +${v} Booster de CADA coleção`);
+    const totalBonus = v * allSets.length;
+    if (typeof addFreePacks === 'function') addFreePacks(totalBonus);
+    else state.freePacksLeft = (state.freePacksLeft || 0) + totalBonus;
+    summary.push(`📦 +${totalBonus} Booster(s) Grátis`);
   }
   if (rewards.unlock_debug) {
     state.debugUnlocked = true;

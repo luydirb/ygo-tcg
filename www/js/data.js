@@ -13,8 +13,8 @@ function getBoosterIncludedSets(setCode) {
 const DECK_REQUIRED_SIZE = 30;
 
 const ALL_SETS_META = [
-  { code: 'FM1', name: 'Memórias Proibidas Vol. 1 — Mago Negro & Caveira Invocada', boosterTitle: 'Booster Vol. 1 — Mago Negro & Caveira Invocada', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg?v=3', glow: 'rgba(245, 158, 11, 0.54)' },
-  { code: 'FM2', name: 'Memórias Proibidas Vol. 2 — Dragão Branco & Exodia', boosterTitle: 'Booster Vol. 2 — Dragão Branco & Exodia', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg?v=3', glow: 'rgba(56, 189, 248, 0.54)' },
+  { code: 'FM1', name: 'Memórias Perdidas - Vol 1 - Soberania das Sombras', boosterTitle: 'Memórias Perdidas - Vol 1 - Soberania das Sombras', year: '1999', coverId: 46986414, packImg: 'assets/packs/FM1.jpg?v=4', glow: 'rgba(245, 158, 11, 0.54)' },
+  { code: 'FM2', name: 'Memórias Perdidas - Vol 2 - Fúria do Proibido', boosterTitle: 'Memórias Perdidas - Vol 2 - Fúria do Proibido', year: '1999', coverId: 89631139, packImg: 'assets/packs/FM2.jpg?v=4', glow: 'rgba(56, 189, 248, 0.54)' },
   { code: 'FM5', name: 'Memórias Proibidas Vol. 5 — Fusões e Sacrifícios', year: '2001', coverId: 23995346, packImg: 'assets/packs/FM1.jpg', glow: 'rgba(236, 72, 153, 0.54)' },
   { code: 'FM6', name: 'Memórias Proibidas Vol. 6 — Rituais e Oferendas', year: '2001', coverId: 5405694, packImg: 'assets/packs/FM2.jpg', glow: 'rgba(59, 130, 246, 0.54)' }
 ];
@@ -2067,7 +2067,7 @@ const DUPLICATE_DUST_GAIN = {
 const SAVE_KEY = 'ygo_tcg_fm_save_v25';
 const ENERGY_MAX = 10;
 const ENERGY_REGEN_MS = 5 * 60 * 1000;
-const FREE_PACK_MAX = 3;
+const FREE_PACK_MAX = 4;
 const FREE_PACK_REGEN_MS = 12 * 60 * 60 * 1000;
 
 function getCardArtUrl(cardId) {

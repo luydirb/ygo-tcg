@@ -36,11 +36,11 @@ function updateHUD() {
     hudAvatar.style.background = '#090f20';
   }
 
-  const curSetCode = (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
-  const freeLeft = typeof getFreePacksForSet === 'function' ? getFreePacksForSet(curSetCode) : Math.max(0, Number(state.freePacksLeft) || 0);
+  const freeLeft = typeof getFreePacksLeft === 'function' ? getFreePacksLeft() : Math.max(0, Number(state.freePacksLeft) || 0);
+  const maxFree = typeof FREE_PACK_MAX !== 'undefined' ? FREE_PACK_MAX : 4;
   const freeLabelEl = document.getElementById('temple-free-packs-label');
   if (freeLabelEl) {
-    freeLabelEl.textContent = `${freeLeft}/3 (${curSetCode})`;
+    freeLabelEl.textContent = `${freeLeft}/${maxFree}`;
     freeLabelEl.style.color = freeLeft > 0 ? '#4ade80' : 'var(--text-muted)';
   }
 
@@ -129,7 +129,7 @@ const CITY_BUILDINGS_META = {
   },
   shrine: {
     title: 'MONUMENTO',
-    idleSub: 'Boosters Vol. 1 & 2 • 3 pacotes grátis por dia',
+    idleSub: 'Boosters Vol. 1 & 2 • 4 pacotes grátis por dia',
     direct: true
   },
   bazar: {
@@ -1061,13 +1061,7 @@ function closeCityDrawer() {}
 function renderPalaceHub() {
   initModernHubVisuals();
 
-  let totalFree = 0;
-  const boosterSets = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
-  if (typeof getFreePacksForSet === 'function' && boosterSets) {
-    boosterSets.forEach(s => { totalFree += getFreePacksForSet(s.code); });
-  } else {
-    totalFree = Math.max(0, Number(state.freePacksLeft) || 0);
-  }
+  const totalFree = typeof getFreePacksLeft === 'function' ? getFreePacksLeft() : Math.max(0, Number(state.freePacksLeft) || 0);
   const shopBg = document.getElementById('hub-svg-badge-shop');
   const mShopBg = document.getElementById('mshop-badge-free');
   if (shopBg) shopBg.style.display = totalFree > 0 ? 'inline' : 'none';

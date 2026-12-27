@@ -45,7 +45,8 @@ function createDefaultState() {
     energy: ENERGY_MAX,
     energyUpdatedAt: Date.now(),
     freePacksDate: getTodayStr(),
-    freePacksLeft: 3,
+    freePacksLeft: typeof FREE_PACK_MAX !== 'undefined' ? FREE_PACK_MAX : 4,
+    freePacksUnified: true,
     freePacksBySet: {},
     freePacksUpdatedAt: Date.now(),
     quizDate: getTodayStr(),
@@ -177,12 +178,32 @@ function normalizeStateObject(parsed) {
     delete normPacksBySet.FM4;
   }
 
+  const maxFreePacks = typeof FREE_PACK_MAX !== 'undefined' ? FREE_PACK_MAX : 4;
+  const todayStr = getTodayStr();
+  let normFreePacksLeft = maxFreePacks;
+  if (parsed.freePacksUnified === true) {
+    normFreePacksLeft = Number.isFinite(Number(parsed.freePacksLeft))
+      ? Math.max(0, Math.floor(Number(parsed.freePacksLeft)))
+      : maxFreePacks;
+  } else if (parsed.freePacksDate === todayStr && parsed.freePacksBySet && typeof parsed.freePacksBySet === 'object') {
+    const legacySum = (Number(parsed.freePacksBySet.FM1) || 0) + (Number(parsed.freePacksBySet.FM2) || 0);
+    if (legacySum >= 6) {
+      normFreePacksLeft = maxFreePacks + Math.max(0, Math.floor(legacySum - 6));
+    } else {
+      normFreePacksLeft = Math.min(maxFreePacks, Math.max(0, Math.floor(legacySum)));
+    }
+  } else if (parsed.freePacksDate === todayStr && Number.isFinite(Number(parsed.freePacksLeft))) {
+    normFreePacksLeft = Math.min(maxFreePacks, Math.max(0, Math.floor(Number(parsed.freePacksLeft))));
+  }
+
   return {
     ...def,
     ...parsed,
     fusionDust: Number.isFinite(Number(parsed.fusionDust)) ? Math.max(0, Math.floor(Number(parsed.fusionDust))) : def.fusionDust,
     energy: parsedEnergy,
     energyUpdatedAt: parsedEnergyAt,
+    freePacksLeft: normFreePacksLeft,
+    freePacksUnified: true,
     freePacksUpdatedAt: Number.isFinite(Number(parsed.freePacksUpdatedAt)) ? Number(parsed.freePacksUpdatedAt) : Date.now(),
     quizDate: parsed.quizDate || getTodayStr(),
     quizLeftToday: Number.isFinite(Number(parsed.quizLeftToday)) ? Math.max(0, Math.min(10, Math.floor(Number(parsed.quizLeftToday)))) : 10,
@@ -385,55 +406,51 @@ function getEnergyCountdownText() {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-function getFreePacksForSet(setCode) {
-  const code = setCode || (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
+function getFreePacksLeft() {
   if (!state) return FREE_PACK_MAX;
-  if (!state.freePacksBySet || typeof state.freePacksBySet !== 'object') state.freePacksBySet = {};
-  if (typeof state.freePacksBySet[code] !== 'number' || Number.isNaN(state.freePacksBySet[code])) {
-    state.freePacksBySet[code] = FREE_PACK_MAX;
+  if (!Number.isFinite(Number(state.freePacksLeft))) {
+    state.freePacksLeft = FREE_PACK_MAX;
   }
-  return Math.max(0, state.freePacksBySet[code]);
+  return Math.max(0, Math.floor(Number(state.freePacksLeft)));
 }
 
-function setFreePacksForSet(setCode, value) {
-  const code = setCode || (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
+function setFreePacksLeft(value) {
   if (!state) return;
-  if (!state.freePacksBySet || typeof state.freePacksBySet !== 'object') state.freePacksBySet = {};
-  state.freePacksBySet[code] = Math.max(0, Number(value) || 0);
-  state.freePacksLeft = state.freePacksBySet[code];
+  state.freePacksLeft = Math.max(0, Math.floor(Number(value) || 0));
+  state.freePacksUnified = true;
 }
 
-function addFreePacksForSet(setCode, delta) {
-  const code = setCode || (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
-  const cur = getFreePacksForSet(code);
-  setFreePacksForSet(code, cur + (Number(delta) || 0));
+function addFreePacks(delta) {
+  setFreePacksLeft(getFreePacksLeft() + (Number(delta) || 0));
+}
+
+function getFreePacksForSet(_setCode) {
+  return getFreePacksLeft();
+}
+
+function setFreePacksForSet(_setCode, value) {
+  setFreePacksLeft(value);
+}
+
+function addFreePacksForSet(_setCode, delta) {
+  addFreePacks(delta);
 }
 
 function syncFreePacks() {
   if (!state) return false;
-  if (!state.freePacksBySet || typeof state.freePacksBySet !== 'object') {
-    state.freePacksBySet = {};
-  }
   const today = getTodayStr();
   let changed = false;
 
-  const boosterSets = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
-  // Novo dia: garante pelo menos 3 boosters grátis em CADA booster ativo!
+  // Novo dia: recarrega saldo único para pelo menos FREE_PACK_MAX (4) boosters grátis!
   if (state.freePacksDate !== today) {
     state.freePacksDate = today;
-    boosterSets.forEach(s => {
-      const cur = typeof state.freePacksBySet[s.code] === 'number' ? state.freePacksBySet[s.code] : 0;
-      state.freePacksBySet[s.code] = Math.max(cur, FREE_PACK_MAX);
-    });
+    state.freePacksLeft = Math.max(getFreePacksLeft(), FREE_PACK_MAX);
+    state.freePacksUnified = true;
     changed = true;
-  } else {
-    // Garante inicialização de boosters recém-ativados (3/3)
-    boosterSets.forEach(s => {
-      if (typeof state.freePacksBySet[s.code] !== 'number' || Number.isNaN(state.freePacksBySet[s.code])) {
-        state.freePacksBySet[s.code] = FREE_PACK_MAX;
-        changed = true;
-      }
-    });
+  } else if (!Number.isFinite(Number(state.freePacksLeft))) {
+    state.freePacksLeft = FREE_PACK_MAX;
+    state.freePacksUnified = true;
+    changed = true;
   }
 
   if (changed) saveState();
@@ -441,9 +458,8 @@ function syncFreePacks() {
 }
 
 function getFreePackCountdownText() {
-  const curSet = (typeof activeTempleSet !== 'undefined' && activeTempleSet) || (SETS_META[0] ? SETS_META[0].code : 'FM1');
-  if (!state || getFreePacksForSet(curSet) >= FREE_PACK_MAX) return '';
-  // Tempo restante até a meia-noite (reset diário dos 3 boosters de cada coleção)
+  if (!state || getFreePacksLeft() >= FREE_PACK_MAX) return '';
+  // Tempo restante até a meia-noite (reset diário dos 4 boosters grátis)
   const now = new Date();
   const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
   const remMs = Math.max(0, nextMidnight.getTime() - now.getTime());
