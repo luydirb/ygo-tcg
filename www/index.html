@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=153" />
+  <link rel="stylesheet" href="css/base.css?v=155" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=116" />
@@ -1654,6 +1654,60 @@
   </div>
 
   <!-- ==================== STYLED DIALOG / DUEL RESULT MODAL ==================== -->
+  <!-- ==================== DUEL RESULT SCREEN (FORBIDDEN MEMORIES × MASTER DUEL v2) ==================== -->
+  <div id="duel-result-overlay" class="fm-modal-backdrop duel-result-backdrop" style="z-index:960;">
+    <div id="duel-result-card" class="fm-window duel-result-card is-win">
+      <div class="duel-result-banner">
+        <div id="duel-result-mode" class="duel-result-mode">TORNEIO MUNDIAL</div>
+        <div id="duel-result-title" class="font-cinzel duel-result-title">VITÓRIA NO DUELO</div>
+      </div>
+
+      <div class="duel-result-hero">
+        <div class="duel-result-opp">
+          <img id="duel-result-opp-img" src="assets/bosses/boss_0.png" alt="" class="duel-result-opp-img" draggable="false" />
+          <div style="min-width:0; display:flex; flex-direction:column; gap:2px;">
+            <span style="font-size:8px; font-weight:800; letter-spacing:0.12em; color:#8ea8d4;">ADVERSÁRIO</span>
+            <span id="duel-result-opp-name" class="font-cinzel" style="font-size:12.5px; font-weight:900; color:#f8fafc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">RIVAL</span>
+            <span id="duel-result-opp-meta" class="duel-result-opp-badge">FASE 1/11</span>
+          </div>
+        </div>
+
+        <div id="duel-result-rank-box" class="duel-result-rank-box rank-S">
+          <span class="duel-result-rank-kicker">RANK</span>
+          <span id="duel-result-rank" class="font-cinzel duel-result-rank-code">S</span>
+          <span id="duel-result-rank-sub" class="duel-result-rank-sub">SUPREMO</span>
+        </div>
+      </div>
+
+      <div id="duel-result-stats" class="duel-result-stats tabular">
+        <!-- Populated by showDuelResultScreen() -->
+      </div>
+
+      <div id="duel-result-rewards" class="duel-result-rewards tabular">
+        <!-- Populated by showDuelResultScreen() -->
+      </div>
+
+      <div id="duel-result-received-box" class="duel-result-notes" style="display:none;">
+        <span id="duel-result-received-kicker" class="duel-result-notes-kicker">CARTA RECEBIDA</span>
+        <span id="duel-result-received-name">—</span>
+      </div>
+
+      <div id="duel-result-mvp-section" class="duel-result-mvp-section" style="display:none;">
+        <div class="font-cinzel duel-result-mvp-header">★ CARTA EM DESTAQUE ★</div>
+        <div class="duel-result-drop-body">
+          <div id="duel-result-mvp-card" class="duel-result-drop-card"></div>
+          <div class="duel-result-drop-meta">
+            <div id="duel-result-mvp-name" class="font-cinzel" style="font-size:12.5px; font-weight:900; color:#fef08a;">—</div>
+            <div id="duel-result-mvp-rarity" style="font-size:10px; font-weight:800; color:#93c5fd;">—</div>
+            <div id="duel-result-mvp-reason" style="font-size:10px; font-weight:700; color:#e2e8f0; line-height:1.25;">—</div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-duel-result-continue" class="fm-btn-gold" style="width:100%; padding:10px 8px; font-size:12px; letter-spacing:1.2px;">CONTINUAR</button>
+    </div>
+  </div>
+
   <div id="modal-dialog" class="fm-modal-backdrop" style="z-index:980;">
     <div class="fm-window" style="width:100%; max-width:350px; padding:14px; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;">
       <div id="dialog-title" class="font-cinzel" style="font-size:15px; font-weight:900; color:var(--gold-bright);">AVISO</div>
@@ -1702,20 +1756,20 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/data.js?v=152"></script>
   <script src="js/state.js?v=151"></script>
-  <script src="js/audio.js?v=140"></script>
+  <script src="js/audio.js?v=142"></script>
   <script src="js/telemetry.js?v=111"></script>
   <script src="js/supabase-client.js?v=148"></script>
   <script src="js/api.js?v=149"></script>
   <script src="js/cards-ui.js?v=152"></script>
   <script src="js/pack-opening.js?v=148"></script>
-  <script src="js/views.js?v=153"></script>
-  <script src="js/duel-vfx.js?v=111"></script>
+  <script src="js/views.js?v=154"></script>
+  <script src="js/duel-vfx.js?v=113"></script>
   <script src="js/card-effects.js?v=149"></script>
   <script src="js/monster-effects.js?v=149"></script>
-  <script src="js/duel.js?v=151"></script>
-  <script src="js/pvp.js?v=149"></script>
+  <script src="js/duel.js?v=154"></script>
+  <script src="js/pvp.js?v=152"></script>
   <script src="js/trade.js?v=148"></script>
   <script src="js/tutorial.js?v=148"></script>
-  <script src="js/main.js?v=153"></script>
+  <script src="js/main.js?v=155"></script>
 </body>
 </html>

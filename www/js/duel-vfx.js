@@ -27,10 +27,25 @@ const DuelVFX = (() => {
       try { audioCtx.resume(); } catch (e) {}
     }
   }
+  function canPlaySynth() {
+    if (!sfxEnabled) return false;
+    if (typeof AudioEngine !== 'undefined') {
+      if (typeof AudioEngine.isSfxMuted === 'function' && AudioEngine.isSfxMuted()) return false;
+      if (typeof AudioEngine.getSfxGain === 'function' && AudioEngine.getSfxGain() <= 0) return false;
+    }
+    return true;
+  }
+  function getSynthMasterGain() {
+    if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.getSfxGain === 'function') {
+      return Math.max(0, Math.min(1, AudioEngine.getSfxGain()));
+    }
+    return 1;
+  }
   function playTone(freq, dur, type = 'sawtooth', vol = 0.08, delay = 0, slideTo = null) {
-    if (!sfxEnabled) return;
+    if (!canPlaySynth()) return;
     ensureAudio();
     if (!audioCtx) return;
+    const scaledVol = Math.max(0.0002, vol * getSynthMasterGain());
     const now = audioCtx.currentTime + delay;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -38,7 +53,7 @@ const DuelVFX = (() => {
     osc.frequency.setValueAtTime(freq, now);
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+    gain.gain.linearRampToValueAtTime(scaledVol, now + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -46,9 +61,10 @@ const DuelVFX = (() => {
     osc.stop(now + dur + 0.02);
   }
   function playNoise(dur, vol = 0.12, delay = 0, highpass = 800) {
-    if (!sfxEnabled) return;
+    if (!canPlaySynth()) return;
     ensureAudio();
     if (!audioCtx) return;
+    const scaledVol = Math.max(0.0002, vol * getSynthMasterGain());
     const now = audioCtx.currentTime + delay;
     const len = Math.floor(audioCtx.sampleRate * dur);
     const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -60,7 +76,7 @@ const DuelVFX = (() => {
     flt.type = 'highpass';
     flt.frequency.value = highpass;
     const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(vol, now);
+    gain.gain.setValueAtTime(scaledVol, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     src.connect(flt);
     flt.connect(gain);
@@ -68,16 +84,57 @@ const DuelVFX = (() => {
     src.start(now);
   }
 
-  const sfx = {
+  function routeSfx(key, fallbackFn) {
+    if (!sfxEnabled) return;
+    if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.playSfx === 'function') {
+      AudioEngine.playSfx(key, fallbackFn);
+    } else if (typeof fallbackFn === 'function') {
+      fallbackFn();
+    }
+  }
+
+  const synth = {
     slash()    { playTone(1400, 0.16, 'sawtooth', 0.09, 0, 180); playNoise(0.2, 0.13, 0, 1800); },
+    direct()   { playTone(980, 0.18, 'sawtooth', 0.11, 0, 95); playNoise(0.26, 0.15, 0, 1200); },
+    destroy()  { playNoise(0.45, 0.13, 0, 420); playTone(140, 0.38, 'sawtooth', 0.08, 0.02, 38); },
     fire()     { playNoise(0.9, 0.1, 0, 240); playTone(90, 0.52, 'sawtooth', 0.06, 0.04, 40); },
     thunder()  { playNoise(0.55, 0.14, 0, 950); playTone(125, 0.45, 'sawtooth', 0.09, 0.03, 34); playNoise(0.38, 0.11, 0.2, 1500); },
     darkhole() { playTone(105, 1.0, 'sawtooth', 0.08, 0, 26); playTone(55, 1.05, 'sine', 0.12, 0, 20); },
     summon()   { playTone(130, 0.34, 'sawtooth', 0.09, 0, 52); playTone(587, 0.2, 'triangle', 0.07, 0.05, 880); },
+    set()      { playTone(320, 0.09, 'triangle', 0.07, 0, 140); playNoise(0.06, 0.06, 0, 2200); },
+    flip()     { playTone(460, 0.12, 'triangle', 0.07, 0, 920); playNoise(0.08, 0.05, 0.02, 2600); },
+    draw()     { playNoise(0.09, 0.06, 0, 3200); playTone(520, 0.07, 'sine', 0.04, 0.02, 760); },
+    turn()     { playTone(440, 0.12, 'triangle', 0.06, 0); playTone(660, 0.18, 'triangle', 0.07, 0.08); },
     equip()    { playTone(440, 0.1, 'triangle', 0.06, 0); playTone(659, 0.12, 'triangle', 0.07, 0.08); playTone(880, 0.2, 'sine', 0.08, 0.16); },
     trap()     { playTone(740, 0.14, 'square', 0.07, 0, 370); playTone(554, 0.24, 'sawtooth', 0.08, 0.12, 220); },
     coin()     { playTone(1680, 0.12, 'sine', 0.08, 0, 2200); playTone(2340, 0.18, 'triangle', 0.06, 0.09, 1980); playTone(2960, 0.25, 'sine', 0.05, 0.18, 2600); },
-    lpTick()   { playTone(1180, 0.028, 'square', 0.028); }
+    lpTick()   { playTone(1180, 0.028, 'square', 0.028); },
+    victory()   { playTone(523, 0.14, 'triangle', 0.08, 0); playTone(659, 0.14, 'triangle', 0.08, 0.12); playTone(784, 0.16, 'triangle', 0.08, 0.24); playTone(1046, 0.36, 'sine', 0.09, 0.38); },
+    defeat()    { playTone(392, 0.22, 'sawtooth', 0.06, 0, 349); playTone(311, 0.24, 'sawtooth', 0.06, 0.2, 261); playTone(220, 0.48, 'sawtooth', 0.07, 0.42, 110); },
+    rankStamp() { playNoise(0.18, 0.14, 0, 520); playTone(185, 0.24, 'sawtooth', 0.1, 0, 46); playTone(740, 0.12, 'triangle', 0.06, 0.03, 520); },
+    cardDrop()  { playTone(880, 0.12, 'sine', 0.07, 0); playTone(1174, 0.14, 'sine', 0.07, 0.08); playTone(1568, 0.18, 'triangle', 0.07, 0.16); playTone(2093, 0.32, 'sine', 0.08, 0.24); }
+  };
+
+  const sfx = {
+    slash()    { routeSfx('attack',  synth.slash); },
+    direct()   { routeSfx('direct',  synth.direct); },
+    destroy()  { routeSfx('destroy', synth.destroy); },
+    fire()     { routeSfx('spell',   synth.fire); },
+    thunder()  { routeSfx('destroy', synth.thunder); },
+    darkhole() { routeSfx('destroy', synth.darkhole); },
+    summon()   { routeSfx('summon',  synth.summon); },
+    set()      { routeSfx('set',     synth.set); },
+    flip()     { routeSfx('flip',    synth.flip); },
+    draw()     { routeSfx('draw',    synth.draw); },
+    turn()     { routeSfx('turn',    synth.turn); },
+    equip()    { routeSfx('equip',   synth.equip); },
+    trap()     { routeSfx('trap',    synth.trap); },
+    coin()     { routeSfx('coin',    synth.coin); },
+    lpTick()   { routeSfx('lp',      synth.lpTick); },
+    victory()   { routeSfx('victory',   synth.victory); },
+    defeat()    { routeSfx('defeat',    synth.defeat); },
+    rankStamp() { routeSfx('rankStamp', synth.rankStamp); },
+    cardDrop()  { routeSfx('cardDrop',  synth.cardDrop); }
   };
 
   /* ---------- SINGLE-CONTEXT WEBGL SHADER ENGINE ---------- */
@@ -493,7 +550,7 @@ const DuelVFX = (() => {
       `;
       overlay.classList.add('open');
       await wait(340);
-      sfx.slash();
+      sfx.direct();
       if (typeof duelFxShake === 'function') duelFxShake();
       dmgEl.textContent = `-${atkVal} LP`;
       await spawn({ targetEl: document.querySelector('#clash-d .clash-card-wrap'), mode: 2, dur: 440 });
@@ -517,7 +574,7 @@ const DuelVFX = (() => {
 
     if (atkVal > defVal) {
       sfx.slash();
-      setTimeout(() => sfx.fire(), Math.round(130 / speedMult));
+      setTimeout(() => sfx.destroy(), Math.round(130 / speedMult));
       if (typeof duelFxShake === 'function') duelFxShake();
       const dmg = isDef ? 0 : (atkVal - defVal);
       if (dmg > 0) {
@@ -541,7 +598,7 @@ const DuelVFX = (() => {
         await wait(260);
       } else {
         sfx.slash();
-        setTimeout(() => sfx.fire(), Math.round(130 / speedMult));
+        setTimeout(() => sfx.destroy(), Math.round(130 / speedMult));
         if (typeof duelFxShake === 'function') duelFxShake();
         dmgEl.textContent = `-${recoil} LP`;
         await spawn({ targetEl: aWrap, cardSpec: { card: attacker, atkVal, defVal: Number(attacker.def) || 0, isDef: false, isClash: true }, mode: 1, dur: 1180, reverse: true, hideOriginal: true });
@@ -555,7 +612,7 @@ const DuelVFX = (() => {
         await wait(320);
       } else {
         sfx.slash();
-        setTimeout(() => sfx.fire(), Math.round(130 / speedMult));
+        setTimeout(() => sfx.destroy(), Math.round(130 / speedMult));
         if (typeof duelFxShake === 'function') duelFxShake();
         dmgEl.textContent = 'EMPATE! AMBOS DESTRUÍDOS!';
         await Promise.all([
@@ -718,6 +775,12 @@ const DuelVFX = (() => {
     get speedMult() { return speedMult; },
     toggleSpeed() { speedMult = speedMult === 1 ? 2 : 1; return speedMult; },
     get sfxEnabled() { return sfxEnabled; },
-    toggleSfx() { sfxEnabled = !sfxEnabled; return sfxEnabled; }
+    toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.setSfxMuted === 'function') {
+        AudioEngine.setSfxMuted(!sfxEnabled);
+      }
+      return sfxEnabled;
+    }
   };
 })();

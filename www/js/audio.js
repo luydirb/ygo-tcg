@@ -2,10 +2,11 @@
 
 /* ==================== AUDIO & BGM ENGINE (READY FOR CUSTOM TRACKS) ==================== */
 /**
- * Para adicionar músicas ao jogo, basta colocar os arquivos .mp3 (ou .ogg) em:
+ * Para adicionar músicas e efeitos sonoros ao jogo, basta colocar os arquivos .mp3 em:
  *   www/assets/audio/
- * com os nomes abaixo (ou alterar os caminhos em BGM_TRACKS).
- * Se um arquivo ainda não existir, o motor ignora silenciosamente sem erro.
+ * com os nomes abaixo (BGM_TRACKS e SFX_TRACKS).
+ * - Se um arquivo de música (BGM) não existir, ignora silenciosamente sem erro.
+ * - Se um arquivo de SFX não existir, cai automaticamente no som sintetizado via Web Audio.
  */
 const BGM_TRACKS = {
   title:    'assets/audio/bgm-title.mp3',
@@ -14,15 +15,40 @@ const BGM_TRACKS = {
   club:     'assets/audio/bgm-cafe.mp3',
   stadium:  'assets/audio/bgm-arena.mp3',
   museum:   'assets/audio/bgm-museum.mp3',
-  duel:     'assets/audio/bgm-duel.mp3',
-  duelBoss: 'assets/audio/bgm-duel-boss.mp3'
+  duel:       'assets/audio/bgm-duel.mp3',
+  duelBoss:   'assets/audio/bgm-duel-boss.mp3',
+  resultWin:  'assets/audio/bgm-victory.mp3',
+  resultLoss: 'assets/audio/bgm-defeat.mp3'
+};
+
+const SFX_TRACKS = {
+  turn:    'assets/audio/sfx-turn.mp3',
+  draw:    'assets/audio/sfx-draw.mp3',
+  summon:  'assets/audio/sfx-summon.mp3',
+  set:     'assets/audio/sfx-set.mp3',
+  flip:    'assets/audio/sfx-flip.mp3',
+  attack:  'assets/audio/sfx-attack.mp3',
+  direct:  'assets/audio/sfx-direct.mp3',
+  destroy: 'assets/audio/sfx-destroy.mp3',
+  spell:   'assets/audio/sfx-spell.mp3',
+  equip:   'assets/audio/sfx-equip.mp3',
+  trap:    'assets/audio/sfx-trap.mp3',
+  coin:    'assets/audio/sfx-coin.mp3',
+  lp:      'assets/audio/sfx-lp.mp3',
+  victory:   'assets/audio/sfx-victory.mp3',
+  defeat:    'assets/audio/sfx-defeat.mp3',
+  rankStamp: 'assets/audio/sfx-rank-stamp.mp3',
+  cardDrop:  'assets/audio/sfx-card-drop.mp3'
 };
 
 const AudioEngine = (() => {
   let currentTrackKey = null;
   let bgmEl = null;
   let unlocked = false;
+  let sfxMuted = false;
   const missingTracks = new Set();
+  const missingSfx = new Set();
+  const sfxTemplates = new Map();
 
   function getSettings() {
     const s = (typeof state !== 'undefined' && state && state.settings) ? state.settings : null;
@@ -74,6 +100,13 @@ const AudioEngine = (() => {
     }
   }
 
+  function resumeContextTrack() {
+    const interior = (typeof activeModernInterior !== 'undefined' && activeModernInterior && BGM_TRACKS[activeModernInterior])
+      ? activeModernInterior
+      : 'city';
+    playTrack(interior);
+  }
+
   function stopMusic() {
     if (bgmEl) {
       try { bgmEl.pause(); } catch (e) {}
@@ -101,6 +134,59 @@ const AudioEngine = (() => {
     return getSettings().sfxVol / 100;
   }
 
+  function setSfxMuted(flag) {
+    sfxMuted = Boolean(flag);
+  }
+
+  function isSfxMuted() {
+    return sfxMuted;
+  }
+
+  function playSfx(key, fallbackFn) {
+    const vol = Math.max(0, Math.min(1, getSfxGain()));
+    if (sfxMuted || vol <= 0) return;
+
+    const src = key && SFX_TRACKS[key];
+    if (!src || missingSfx.has(key)) {
+      if (typeof fallbackFn === 'function') fallbackFn();
+      return;
+    }
+
+    let fellBack = false;
+    const triggerFallback = () => {
+      if (fellBack) return;
+      fellBack = true;
+      missingSfx.add(key);
+      sfxTemplates.delete(key);
+      if (typeof fallbackFn === 'function') fallbackFn();
+    };
+
+    try {
+      let tpl = sfxTemplates.get(key);
+      let el;
+      if (tpl && tpl.readyState >= 2) {
+        el = tpl.cloneNode();
+      } else {
+        tpl = new Audio(src);
+        tpl.preload = 'auto';
+        tpl.addEventListener('error', triggerFallback, { once: true });
+        sfxTemplates.set(key, tpl);
+        el = tpl;
+      }
+      el.volume = vol;
+      el.addEventListener('error', triggerFallback, { once: true });
+      const p = el.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch((err) => {
+          if (err && err.name === 'AbortError') return;
+          if (el.error) triggerFallback();
+        });
+      }
+    } catch (e) {
+      triggerFallback();
+    }
+  }
+
   // Unlock Web Audio / HTML5 Audio on first user gesture
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
     window.addEventListener(ev, unlock, { once: true, passive: true });
@@ -118,11 +204,16 @@ const AudioEngine = (() => {
 
   return {
     playTrack,
+    resumeContextTrack,
     stopMusic,
     applyMusicVolume,
     vibrate,
     getSfxGain,
+    setSfxMuted,
+    isSfxMuted,
+    playSfx,
     getSettings,
-    tracks: BGM_TRACKS
+    tracks: BGM_TRACKS,
+    sfxTracks: SFX_TRACKS
   };
 })();

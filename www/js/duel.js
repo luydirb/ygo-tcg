@@ -170,6 +170,10 @@ function duelFxSpellOrTrap(card, isTrap) {
     <div style="font-size:9.5px; font-weight:900; color:#fff; line-height:1.15;">${escapeHtml(card.name)}</div>
   `;
   layer.appendChild(pop);
+  if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) {
+    if (isTrap) DuelVFX.sfx.trap();
+    else DuelVFX.sfx.fire();
+  }
   if (hasCardName(card, 'Raigeki') || hasCardName(card, 'Dark Hole') || hasCardName(card, 'Mirror Force') || hasCardName(card, 'Torrential')) {
     setTimeout(() => { duelFxFlash(); duelFxShake(); }, 260);
   }
@@ -185,6 +189,9 @@ function duelFxTurnBanner(isPlayerTurn, turnNum) {
     ? `<div class="font-cinzel" style="font-size:13px; font-weight:900; letter-spacing:0.1em; color:#fde047;">★ TURNO ${turnNum} • SEU TURNO ★</div>`
     : `<div class="font-cinzel" style="font-size:13px; font-weight:900; letter-spacing:0.1em; color:#f87171;">⚔ TURNO DO OPONENTE ⚔</div>`;
   layer.appendChild(b);
+  if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.turn === 'function') {
+    DuelVFX.sfx.turn();
+  }
   setTimeout(() => b.remove(), 800);
 }
 
@@ -196,6 +203,9 @@ function animateDuelLP(elId, fromVal, toVal) {
   if (start === end) {
     el.textContent = end;
     return;
+  }
+  if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.lpTick === 'function') {
+    DuelVFX.sfx.lpTick();
   }
   const t0 = performance.now();
   const dur = 400;
@@ -327,6 +337,8 @@ function checkExodiaWin() {
   if (!duel) return false;
   const plrIds = new Set(duel.plrHand.map(c => c.id));
   if (EXODIA_IDS.every(id => plrIds.has(id))) {
+    const headCard = duel.plrHand.find(c => Number(c.id) === 33396948) || duel.plrHand[0];
+    if (headCard) trackDuelCardPerf(headCard, { plays: 1, bonus: 500, tag: '5 partes proibidas reunidas!' });
     duel.oppLP = 0;
     duel.endReason = 'EXODIA! Você reuniu as 5 partes proibidas e venceu instantaneamente!';
     return checkDuelEnd();
@@ -387,6 +399,9 @@ function applyOnSummonEffect(slotIdx, side, forcedCoinWon = null) {
 }
 
 function triggerFlipEffect(monSlot, ownerSide) {
+  if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.flip === 'function') {
+    DuelVFX.sfx.flip();
+  }
   if (!duel || !monSlot || !monSlot.card) return false;
   const c = monSlot.card;
   const attackerSide = ownerSide === 'plr' ? 'opp' : 'plr';
@@ -1124,7 +1139,17 @@ function startDuel(mode, targetObj = null) {
     oppMon: [null, null, null],
     oppST: [null, null, null],
     plrGY: [],
-    oppGY: []
+    oppGY: [],
+    metrics: {
+      cardsUsed: 0,
+      monstersDestroyedOpp: 0,
+      monstersDestroyedPlr: 0,
+      spellsUsed: 0,
+      trapsUsed: 0,
+      fusionsRituals: 0,
+      directHits: 0,
+      cardPerf: {}
+    }
   };
 
   if (typeof startDuelTelemetry === 'function') {
@@ -1346,6 +1371,11 @@ function completeEquipActivation(card, source, sourceIdx, targetIdx) {
   } else if (source === 'st') {
     duel.plrST[sourceIdx] = null;
   }
+  if (duel.metrics) {
+    duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+    duel.metrics.spellsUsed = (duel.metrics.spellsUsed || 0) + 1;
+    trackDuelCardPerf(card, { plays: 1, bonus: 15, tag: 'Equipamento decisivo' });
+  }
   duel.pendingEquip = null;
   duel.selectedHandIdx = null;
   duel.plrGY.push(card);
@@ -1548,8 +1578,8 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
   if (hasCardName(card, 'Dark Hole') || hasCardName(card, 'Torrential')) {
     const isDarkHole = hasCardName(card, 'Dark Hole');
     for (let i = 0; i < 3; i++) {
-      if (duel.plrMon[i]) { const dead = duel.plrMon[i]; duel.plrGY.push(dead.card); duel.plrMon[i] = null; triggerBlackPendantBurn(dead, 'plr'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(dead, 'plr'); }
-      if (duel.oppMon[i]) { const dead = duel.oppMon[i]; duel.oppGY.push(dead.card); duel.oppMon[i] = null; triggerBlackPendantBurn(dead, 'opp'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(dead, 'opp'); }
+      if (duel.plrMon[i]) { const dead = duel.plrMon[i]; duel.plrGY.push(dead.card); duel.plrMon[i] = null; if (duel.metrics) duel.metrics.monstersDestroyedPlr = (duel.metrics.monstersDestroyedPlr || 0) + 1; triggerBlackPendantBurn(dead, 'plr'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(dead, 'plr'); }
+      if (duel.oppMon[i]) { const dead = duel.oppMon[i]; duel.oppGY.push(dead.card); duel.oppMon[i] = null; if (side === 'plr' && duel.metrics) duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1; triggerBlackPendantBurn(dead, 'opp'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(dead, 'opp'); }
       if (isDarkHole) {
         if (duel.plrST[i]) { duel.plrGY.push(duel.plrST[i].card); duel.plrST[i] = null; }
         if (duel.oppST[i]) { duel.oppGY.push(duel.oppST[i].card); duel.oppST[i] = null; }
@@ -1776,14 +1806,23 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
       const trapCard = defST[mfIdx].card;
       defGY.push(trapCard);
       defST[mfIdx] = null;
+      let mfKills = 0;
       for (let i = 0; i < 3; i++) {
         if (actMon[i] && actMon[i].pos === 'ATK') {
           const dead = actMon[i];
           actGY.push(dead.card);
           actMon[i] = null;
+          if (actingSide === 'opp') mfKills++;
+          else if (duel.metrics) duel.metrics.monstersDestroyedPlr = (duel.metrics.monstersDestroyedPlr || 0) + 1;
           triggerBlackPendantBurn(dead, actingSide);
           if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(dead, actingSide);
         }
+      }
+      if (defenderSide === 'plr' && duel.metrics) {
+        duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+        duel.metrics.trapsUsed = (duel.metrics.trapsUsed || 0) + 1;
+        duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + mfKills;
+        trackDuelCardPerf(trapCard, { plays: 1, kills: mfKills, bonus: 30, tag: mfKills > 0 ? `Destruiu ${mfKills} atacante(s)` : 'Armadilha decisiva' });
       }
       duelFxSpellOrTrap(trapCard, true);
       setDuelLog(`ARMADILHA ATIVADA: ${trapCard.name}! Atacantes destruídos!`);
@@ -1794,6 +1833,11 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
       const trapCard = defST[wabIdx].card;
       defGY.push(trapCard);
       defST[wabIdx] = null;
+      if (defenderSide === 'plr' && duel.metrics) {
+        duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+        duel.metrics.trapsUsed = (duel.metrics.trapsUsed || 0) + 1;
+        trackDuelCardPerf(trapCard, { plays: 1, bonus: 22, tag: 'Defesa decisiva' });
+      }
       for (let i = 0; i < 3; i++) {
         if (actMon[i]) actMon[i].attacked = true;
       }
@@ -1811,6 +1855,11 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
         const trapCard = defST[bindIdx].card;
         defGY.push(trapCard);
         defST[bindIdx] = null;
+        if (defenderSide === 'plr' && duel.metrics) {
+          duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+          duel.metrics.trapsUsed = (duel.metrics.trapsUsed || 0) + 1;
+          trackDuelCardPerf(trapCard, { plays: 1, bonus: 22, tag: 'Armadilha decisiva' });
+        }
         if (Number(trapCard.id) === 29267084) {
           attacker.atkMod = (attacker.atkMod || 0) - 700;
         }
@@ -1825,6 +1874,11 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
         const trapCard = defST[kunaiIdx].card;
         defGY.push(trapCard);
         defST[kunaiIdx] = null;
+        if (defenderSide === 'plr' && duel.metrics) {
+          duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+          duel.metrics.trapsUsed = (duel.metrics.trapsUsed || 0) + 1;
+          trackDuelCardPerf(trapCard, { plays: 1, bonus: 20, tag: 'Armadilha decisiva' });
+        }
         attacker.pos = 'DEF';
         attacker.changedPos = true;
         attacker.attacked = true;
@@ -1846,6 +1900,14 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
       defST[thIdx] = null;
       actGY.push(summoned.card);
       actMon[targetSlotIdx] = null;
+      if (defenderSide === 'plr' && duel.metrics) {
+        duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+        duel.metrics.trapsUsed = (duel.metrics.trapsUsed || 0) + 1;
+        duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1;
+        trackDuelCardPerf(trapCard, { plays: 1, kills: 1, bonus: 25, tag: 'Armadilha decisiva' });
+      } else if (actingSide === 'plr' && duel.metrics) {
+        duel.metrics.monstersDestroyedPlr = (duel.metrics.monstersDestroyedPlr || 0) + 1;
+      }
       triggerBlackPendantBurn(summoned, actingSide);
       if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(summoned, actingSide);
       duelFxSpellOrTrap(trapCard, true);
@@ -1880,9 +1942,16 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
       const trapCard = defST[ttIdx].card;
       defGY.push(trapCard);
       defST[ttIdx] = null;
+      let ttOppKills = 0;
       for (let i = 0; i < 3; i++) {
-        if (duel.plrMon[i]) { const d = duel.plrMon[i]; duel.plrGY.push(d.card); duel.plrMon[i] = null; triggerBlackPendantBurn(d, 'plr'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(d, 'plr'); }
-        if (duel.oppMon[i]) { const d = duel.oppMon[i]; duel.oppGY.push(d.card); duel.oppMon[i] = null; triggerBlackPendantBurn(d, 'opp'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(d, 'opp'); }
+        if (duel.plrMon[i]) { const d = duel.plrMon[i]; duel.plrGY.push(d.card); duel.plrMon[i] = null; if (duel.metrics) duel.metrics.monstersDestroyedPlr = (duel.metrics.monstersDestroyedPlr || 0) + 1; triggerBlackPendantBurn(d, 'plr'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(d, 'plr'); }
+        if (duel.oppMon[i]) { const d = duel.oppMon[i]; duel.oppGY.push(d.card); duel.oppMon[i] = null; ttOppKills++; triggerBlackPendantBurn(d, 'opp'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(d, 'opp'); }
+      }
+      if (defenderSide === 'plr' && duel.metrics) {
+        duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+        duel.metrics.trapsUsed = (duel.metrics.trapsUsed || 0) + 1;
+        duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + ttOppKills;
+        trackDuelCardPerf(trapCard, { plays: 1, kills: ttOppKills, bonus: 32, tag: 'Limpou o campo!' });
       }
       duelFxSpellOrTrap(trapCard, true);
       setDuelLog(`ARMADILHA ATIVADA: ${trapCard.name}! Campo limpo!`);
@@ -2224,10 +2293,17 @@ function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   }
   duel.pendingTribute = null;
   duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: duel.turn === 1, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
+  if (duel.metrics) {
+    duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+    trackDuelCardPerf(card, { plays: 1, bonus: isSetDef ? 4 : 8 });
+  }
   if (typeof recordCardUsedInDuel === 'function') recordCardUsedInDuel(card);
   duel.plrHand.splice(handIdx, 1);
   duel.selectedHandIdx = null;
-  if (typeof DuelVFX !== 'undefined') DuelVFX.sfx.summon();
+  if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) {
+    if (isSetDef && typeof DuelVFX.sfx.set === 'function') DuelVFX.sfx.set();
+    else DuelVFX.sfx.summon();
+  }
   const tribMsg = sacrificedNames.length ? ` (sacrificou ${sacrificedNames.join(' + ')})` : '';
   const auxTag = canUseAuxNow ? ' [Invocação Auxiliar]' : '';
   if (typeof recordDuelAction === 'function') {
@@ -2311,6 +2387,7 @@ async function playerPlaySelectedCard(actionMode) {
       duel.plrHand.splice(handIdx, 1);
       duel.selectedHandIdx = null;
       duel.spellTrapUsed = true;
+      if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.set === 'function') DuelVFX.sfx.set();
       setDuelLog(`${card.name} baixada na zona M/A!`);
       if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
       renderDuelBoard();
@@ -2324,6 +2401,12 @@ async function playerPlaySelectedCard(actionMode) {
 
     duel.busy = true;
     duel.spellTrapUsed = true;
+    if (duel.metrics) {
+      duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+      duel.metrics.spellsUsed = (duel.metrics.spellsUsed || 0) + 1;
+      const isBoardClear = hasCardName(card, 'Dark Hole') || hasCardName(card, 'Raigeki') || hasCardName(card, 'Harpie');
+      trackDuelCardPerf(card, { plays: 1, bonus: isBoardClear ? 38 : 12, tag: isBoardClear ? 'Magia decisiva' : 'Magia utilizada' });
+    }
     duel.plrHand.splice(handIdx, 1);
     duel.selectedHandIdx = null;
     duel.plrGY.push(card);
@@ -2506,6 +2589,10 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
     battleDmgToOpp = baseAtk;
     fxDmgText = `-${baseAtk}`;
     fxDirect = true;
+    if (duel.metrics) {
+      duel.metrics.directHits = (duel.metrics.directHits || 0) + 1;
+      trackDuelCardPerf(atkSlot.card, { damage: baseAtk, bonus: duel.oppLP <= 0 ? 55 : 10, tag: duel.oppLP <= 0 ? 'Golpe final' : '' });
+    }
     setDuelLog(`${atkSlot.card.name} atacou diretamente (-${baseAtk} LP)!`);
   } else {
     const defSlot = duel.oppMon[targetIdx];
@@ -2557,6 +2644,10 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
         duel.oppLP -= diff;
         battleDmgToOpp = diff;
         fxDmgText = `-${diff}`;
+        if (duel.metrics) {
+          duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1;
+          trackDuelCardPerf(atkSlot.card, { kills: 1, damage: diff, bonus: duel.oppLP <= 0 ? 55 : 0, tag: duel.oppLP <= 0 ? 'Golpe final' : '' });
+        }
         setDuelLog(`Destruiu ${defSlot.card.name} (-${diff} LP)!`);
       } else {
         if (typeof monsterHasPiercing === 'function' && monsterHasPiercing(atkSlot, 'plr')) {
@@ -2564,8 +2655,16 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
           duel.oppLP -= pierce;
           battleDmgToOpp = pierce;
           fxDmgText = `-${pierce}`;
+          if (duel.metrics) {
+            duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1;
+            trackDuelCardPerf(atkSlot.card, { kills: 1, damage: pierce, bonus: duel.oppLP <= 0 ? 55 : 0, tag: duel.oppLP <= 0 ? 'Golpe final' : '' });
+          }
           setDuelLog(`Perfurante! Destruiu ${defSlot.card.name} em DEF (-${pierce} LP)!`);
         } else {
+          if (duel.metrics) {
+            duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1;
+            trackDuelCardPerf(atkSlot.card, { kills: 1 });
+          }
           setDuelLog(`Destruiu ${defSlot.card.name} em Defesa!`);
         }
         applyFlipOrDefDestroyEffect(defSlot, 'opp', defWasFacedown);
@@ -2582,6 +2681,7 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
       if (defSlot.pos === 'ATK') {
         duel.plrGY.push(atkSlot.card);
         duel.plrMon[attackerIdx] = null;
+        if (duel.metrics) duel.metrics.monstersDestroyedPlr = (duel.metrics.monstersDestroyedPlr || 0) + 1;
         fxDestroyed = true;
         atkWasDestroyed = true;
       } else if (defWasFacedown) {
@@ -2593,6 +2693,11 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
         duel.oppGY.push(defSlot.card);
         duel.plrMon[attackerIdx] = null;
         duel.oppMon[targetIdx] = null;
+        if (duel.metrics) {
+          duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1;
+          duel.metrics.monstersDestroyedPlr = (duel.metrics.monstersDestroyedPlr || 0) + 1;
+          trackDuelCardPerf(atkSlot.card, { kills: 1 });
+        }
         fxDestroyed = true;
         atkWasDestroyed = true;
         defWasDestroyed = true;
@@ -3170,6 +3275,7 @@ async function runTacticalAITurn() {
           duel.oppST[stSlot] = { card: c, setTurn: duel.turn };
           duel.oppHand.splice(i, 1);
           duel.oppSpellTrapUsed = true;
+          if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.set === 'function') DuelVFX.sfx.set();
           setAnyTrap = true;
           break;
         }
@@ -3314,6 +3420,7 @@ async function runTacticalAITurn() {
         if (aiAtkVal > chosen.defVal) {
           duel.plrGY.push(chosen.m.card);
           duel.plrMon[chosen.i] = null;
+          if (duel.metrics) duel.metrics.monstersDestroyedPlr = (duel.metrics.monstersDestroyedPlr || 0) + 1;
           defDead = true;
           if (chosen.m.pos === 'ATK') {
             const dmg = aiAtkVal - chosen.defVal;
@@ -3346,6 +3453,10 @@ async function runTacticalAITurn() {
           if (chosen.m.pos === 'ATK') {
             duel.oppGY.push(aiMon.card);
             duel.oppMon[aiIdx] = null;
+            if (duel.metrics) {
+              duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1;
+              trackDuelCardPerf(chosen.m.card, { kills: 1, damage: recoil });
+            }
             atkDead = true;
           } else if (plrWasFacedown) {
             applyFlipOrDefDestroyEffect(chosen.m, 'plr', plrWasFacedown);
@@ -3423,6 +3534,9 @@ async function runTacticalAITurn() {
       return;
     }
     duel.plrHand.push(duel.plrDeck.shift());
+    if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.draw === 'function') {
+      DuelVFX.sfx.draw();
+    }
     if (checkExodiaWin()) return;
     if (aiLogs.length) {
       setDuelLog(`${aiLogs[aiLogs.length - 1]} • Turno ${duel.turn} (+1 carta)`);
@@ -3433,6 +3547,340 @@ async function runTacticalAITurn() {
   renderDuelBoard();
   startDuelTurnTimer();
   duelFxTurnBanner(true, duel.turn);
+}
+
+function trackDuelCardPerf(card, opts = {}) {
+  if (!duel || !card || !card.id) return;
+  if (!duel.metrics) duel.metrics = {};
+  if (!duel.metrics.cardPerf || typeof duel.metrics.cardPerf !== 'object') duel.metrics.cardPerf = {};
+  const id = String(card.id);
+  const entry = duel.metrics.cardPerf[id] || {
+    card,
+    plays: 0,
+    kills: 0,
+    damage: 0,
+    score: 0,
+    tag: ''
+  };
+  entry.card = card;
+  entry.plays += Number(opts.plays) || 0;
+  entry.kills += Number(opts.kills) || 0;
+  entry.damage += Math.max(0, Number(opts.damage) || 0);
+  entry.score += (Number(opts.plays) || 0) * 8 + (Number(opts.kills) || 0) * 32 + Math.round((Math.max(0, Number(opts.damage) || 0)) / 100) + (Number(opts.bonus) || 0);
+  if (opts.tag) entry.tag = opts.tag;
+  duel.metrics.cardPerf[id] = entry;
+}
+
+function pickDuelMvpCard(curDuel) {
+  if (!curDuel) return null;
+  const perf = (curDuel.metrics && curDuel.metrics.cardPerf) ? Object.values(curDuel.metrics.cardPerf) : [];
+  let best = null;
+  if (perf.length) {
+    perf.sort((a, b) => (b.score || 0) - (a.score || 0) || (b.damage || 0) - (a.damage || 0) || (b.kills || 0) - (a.kills || 0));
+    best = perf[0];
+  }
+  if (!best || !best.card) {
+    const candidates = [
+      ...(Array.isArray(curDuel.plrMon) ? curDuel.plrMon.filter(Boolean).map(m => m.card) : []),
+      ...(Array.isArray(curDuel.plrGY) ? curDuel.plrGY.filter(Boolean) : []),
+      ...(Array.isArray(curDuel.plrHand) ? curDuel.plrHand.filter(Boolean) : [])
+    ].filter(Boolean);
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => (Number(b.atk) || 0) - (Number(a.atk) || 0));
+    return {
+      card: candidates[0],
+      reason: 'Carta mais forte em campo'
+    };
+  }
+  const parts = [];
+  if (best.kills > 0) parts.push(`${best.kills} ${best.kills === 1 ? 'abate' : 'abates'}`);
+  if (best.damage > 0) parts.push(`${best.damage.toLocaleString('pt-BR')} de dano`);
+  if (best.tag && !parts.some(p => p.toLowerCase().includes(best.tag.toLowerCase()))) parts.push(best.tag);
+  return {
+    card: best.card,
+    reason: parts.length ? parts.join(' • ') : 'Destaque do duelo'
+  };
+}
+
+function computeFmDuelRank(didWin, snap = {}) {
+  const turns = Math.max(1, Number(snap.turn) || 1);
+  const lpLeft = Math.max(0, Number(snap.plrLP) || 0);
+  const endReason = String(snap.endReason || '');
+  const m = snap.metrics || {};
+  const destroyed = Math.max(0, Number(m.monstersDestroyedOpp) || 0);
+  const stUsed = Math.max(0, (Number(m.spellsUsed) || 0) + (Number(m.trapsUsed) || 0));
+  const fusions = Math.max(0, Number(m.fusionsRituals) || 0);
+
+  const isExodia = /exodia/i.test(endReason);
+  const isSurrender = /desistiu/i.test(endReason);
+
+  if (!didWin) {
+    return { grade: 'C', code: 'C', label: isSurrender ? 'Desistência' : 'Derrota' };
+  }
+
+  if (isExodia) {
+    return { grade: 'S', code: 'S', label: 'Exodia Proibido' };
+  }
+
+  let score = 50;
+  if (turns <= 4) score += 28;
+  else if (turns <= 7) score += 20;
+  else if (turns <= 11) score += 12;
+  else if (turns <= 16) score += 5;
+  else score -= 8;
+
+  if (lpLeft >= 8000) score += 24;
+  else if (lpLeft >= 6000) score += 16;
+  else if (lpLeft >= 4000) score += 8;
+  else if (lpLeft < 1500) score -= 6;
+
+  score += Math.min(18, destroyed * 4);
+  score += Math.min(14, stUsed * 2 + fusions * 5);
+
+  if (score >= 88) return { grade: 'S', code: 'S', label: 'Supremo' };
+  if (score >= 70) return { grade: 'A', code: 'A', label: 'Excelente' };
+  if (score >= 52) return { grade: 'B', code: 'B', label: 'Sólido' };
+  return { grade: 'C', code: 'C', label: 'Vitória' };
+}
+
+function getDuelResultModeLabel(mode) {
+  if (mode === 'campaign') return 'TORNEIO MUNDIAL';
+  if (mode === 'ranked') return 'RANQUEADA';
+  if (mode === 'pvp') return 'DUELO PvP';
+  if (mode === 'cafe_boss' || mode === 'challenge' || mode === 'challenges') return 'CAFÉ DOS DUELISTAS';
+  if (mode === 'tutorial') return 'DUELO TUTORIAL';
+  return 'RESULTADO DO DUELO';
+}
+
+function showDuelResultScreen(opts = {}) {
+  const overlay = document.getElementById('duel-result-overlay');
+  if (!overlay) {
+    if (typeof showFmDialog === 'function') {
+      showFmDialog(opts.didWin ? '🏆 VITÓRIA NO DUELO!' : '💀 DERROTA', (opts.dropCard ? `Carta recebida: ${opts.dropCard.name}` : '') || (opts.notes || []).join('\n') || (opts.endReason || ''), {
+        titleColor: opts.didWin ? '#4ade80' : '#f87171',
+        dropCard: opts.dropCard || null
+      });
+    }
+    return;
+  }
+
+  if (window._duelResultTimers && Array.isArray(window._duelResultTimers)) {
+    window._duelResultTimers.forEach(t => clearTimeout(t));
+  }
+  window._duelResultTimers = [];
+  window._duelResultOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
+
+  const didWin = Boolean(opts.didWin);
+  const cardEl = document.getElementById('duel-result-card');
+  if (cardEl) {
+    cardEl.classList.toggle('is-win', didWin);
+    cardEl.classList.toggle('is-loss', !didWin);
+    cardEl.scrollTop = 0;
+  }
+
+  const modeEl = document.getElementById('duel-result-mode');
+  const titleEl = document.getElementById('duel-result-title');
+  const oppImgEl = document.getElementById('duel-result-opp-img');
+  const oppNameEl = document.getElementById('duel-result-opp-name');
+  const oppMetaEl = document.getElementById('duel-result-opp-meta');
+  const rankBox = document.getElementById('duel-result-rank-box');
+  const rankEl = document.getElementById('duel-result-rank');
+  const rankSubEl = document.getElementById('duel-result-rank-sub');
+  const statsEl = document.getElementById('duel-result-stats');
+  const rewardsEl = document.getElementById('duel-result-rewards');
+  const recBox = document.getElementById('duel-result-received-box');
+  const recKicker = document.getElementById('duel-result-received-kicker');
+  const recName = document.getElementById('duel-result-received-name');
+  const mvpSection = document.getElementById('duel-result-mvp-section');
+  const mvpCardEl = document.getElementById('duel-result-mvp-card');
+  const mvpNameEl = document.getElementById('duel-result-mvp-name');
+  const mvpRarityEl = document.getElementById('duel-result-mvp-rarity');
+  const mvpReasonEl = document.getElementById('duel-result-mvp-reason');
+
+  if (modeEl) modeEl.textContent = getDuelResultModeLabel(opts.mode);
+  if (titleEl) titleEl.textContent = didWin ? 'VITÓRIA NO DUELO' : 'DERROTA';
+  if (oppImgEl) oppImgEl.src = opts.oppPortrait || 'assets/bosses/boss_0.png';
+  if (oppNameEl) oppNameEl.textContent = String(opts.oppName || 'ADVERSÁRIO').toUpperCase();
+  if (oppMetaEl) oppMetaEl.textContent = opts.oppMeta || getDuelResultModeLabel(opts.mode);
+
+  const rank = computeFmDuelRank(didWin, opts);
+  if (rankBox) {
+    rankBox.className = `duel-result-rank-box rank-${rank.grade}`;
+    void rankBox.offsetWidth;
+    rankBox.classList.add('animate-slam');
+  }
+  if (rankEl) rankEl.textContent = rank.code;
+  if (rankSubEl) rankSubEl.textContent = rank.label;
+
+  const m = opts.metrics || {};
+  const statRows = [
+    { lbl: 'TURNOS', val: Math.max(1, Number(opts.turn) || 1) },
+    { lbl: 'CARTAS USADAS', val: Math.max(0, Number(m.cardsUsed) || 0) },
+    { lbl: 'DESTR. (RIVAL)', val: Math.max(0, Number(m.monstersDestroyedOpp) || 0) },
+    { lbl: 'DESTR. (SEUS)', val: Math.max(0, Number(m.monstersDestroyedPlr) || 0), loss: true },
+    { lbl: 'MAGIAS USADAS', val: Math.max(0, Number(m.spellsUsed) || 0) },
+    { lbl: 'ARMADILHAS', val: Math.max(0, Number(m.trapsUsed) || 0) }
+  ];
+  if (statsEl) {
+    statsEl.innerHTML = statRows.map(st => `
+      <div class="duel-result-stat-row${st.loss ? ' is-loss-stat' : ''}">
+        <span class="duel-result-stat-label">${st.lbl}</span>
+        <span class="duel-result-stat-val">${st.val}</span>
+      </div>
+    `).join('');
+  }
+
+  const pills = [];
+  if (Number(opts.gold) > 0) pills.push(`<span class="duel-result-reward-pill">🪙 +${Math.round(opts.gold).toLocaleString('pt-BR')} G</span>`);
+  if (Number(opts.dust) > 0) pills.push(`<span class="duel-result-reward-pill" style="color:#d8b4fe; border-color:rgba(192,132,252,0.65);">✨ +${Math.round(opts.dust).toLocaleString('pt-BR')} Frag.</span>`);
+  if (Number(opts.xp) > 0) pills.push(`<span class="duel-result-reward-pill" style="color:#7dd3fc; border-color:rgba(56,189,248,0.65);">★ +${Math.round(opts.xp)} XP</span>`);
+  if (Number(opts.packs) > 0) pills.push(`<span class="duel-result-reward-pill" style="color:#86efac; border-color:rgba(74,222,128,0.65);">📦 +${Math.round(opts.packs)} Booster(s)</span>`);
+  if (rewardsEl) {
+    rewardsEl.innerHTML = pills.join('');
+    rewardsEl.style.display = pills.length ? 'flex' : 'none';
+  }
+
+  // Caixa central: exibe SOMENTE o nome da carta recebida (ou aviso curto de promoção/marco se não houver carta)
+  const dropCard = opts.dropCard || null;
+  const notes = Array.isArray(opts.notes) ? opts.notes.filter(Boolean) : [];
+  if (recBox && recKicker && recName) {
+    if (dropCard && dropCard.name) {
+      recBox.style.display = 'flex';
+      recKicker.textContent = 'CARTA RECEBIDA';
+      recName.textContent = dropCard.name;
+    } else if (notes.length) {
+      recBox.style.display = 'flex';
+      recKicker.textContent = didWin ? 'DESTAQUE' : 'STATUS';
+      recName.textContent = notes[0];
+    } else {
+      recBox.style.display = 'none';
+      recName.textContent = '';
+    }
+  }
+
+  // Carta em Destaque (MVP do duelo)
+  const mvp = opts.mvp && opts.mvp.card ? opts.mvp : (dropCard ? { card: dropCard, reason: 'Carta conquistada neste duelo' } : null);
+  if (mvpSection) {
+    if (mvp && mvp.card) {
+      mvpSection.style.display = 'flex';
+      mvpSection.classList.remove('animate-reveal');
+      void mvpSection.offsetWidth;
+      mvpSection.classList.add('animate-reveal');
+      if (mvpCardEl) {
+        if (typeof buildAnimeCardHtml === 'function') {
+          mvpCardEl.innerHTML = buildAnimeCardHtml(mvp.card, { mode: 'collection' });
+        } else {
+          mvpCardEl.innerHTML = `<img src="${getCardArtUrl(mvp.card.id)}" alt="" style="width:100%; border:1.5px solid #f3c85c; display:block;" />`;
+        }
+      }
+      if (mvpNameEl) mvpNameEl.textContent = mvp.card.name || 'Carta';
+      if (mvpRarityEl) {
+        const rCfg = (typeof RARITY_CONFIG !== 'undefined' && RARITY_CONFIG[mvp.card.rarity]) ? RARITY_CONFIG[mvp.card.rarity] : null;
+        mvpRarityEl.textContent = mvp.card.rarity || 'Rara';
+        mvpRarityEl.style.color = (rCfg && rCfg.tagColor) ? rCfg.tagColor : '#93c5fd';
+      }
+      if (mvpReasonEl) mvpReasonEl.textContent = mvp.reason || 'Melhor desempenho no duelo';
+    } else {
+      mvpSection.style.display = 'none';
+      if (mvpCardEl) mvpCardEl.innerHTML = '';
+    }
+  }
+
+  overlay.classList.add('open');
+
+  // Áudio sincronizado com a tela de resultado
+  if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.playTrack === 'function') {
+    AudioEngine.playTrack(didWin ? 'resultWin' : 'resultLoss');
+  }
+  if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) {
+    if (didWin && typeof DuelVFX.sfx.victory === 'function') DuelVFX.sfx.victory();
+    else if (!didWin && typeof DuelVFX.sfx.defeat === 'function') DuelVFX.sfx.defeat();
+
+    window._duelResultTimers.push(setTimeout(() => {
+      if (overlay.classList.contains('open') && typeof DuelVFX.sfx.rankStamp === 'function') {
+        DuelVFX.sfx.rankStamp();
+      }
+    }, 320));
+
+    if (mvp && mvp.card) {
+      window._duelResultTimers.push(setTimeout(() => {
+        if (overlay.classList.contains('open') && typeof DuelVFX.sfx.cardDrop === 'function') {
+          DuelVFX.sfx.cardDrop();
+        }
+      }, 620));
+    }
+  }
+}
+
+function closeDuelResultScreen() {
+  const overlay = document.getElementById('duel-result-overlay');
+  if (overlay) overlay.classList.remove('open');
+  if (window._duelResultTimers && Array.isArray(window._duelResultTimers)) {
+    window._duelResultTimers.forEach(t => clearTimeout(t));
+    window._duelResultTimers = [];
+  }
+  if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.resumeContextTrack === 'function') {
+    AudioEngine.resumeContextTrack();
+  }
+  const cb = window._duelResultOnClose;
+  window._duelResultOnClose = null;
+  if (typeof cb === 'function') cb();
+}
+
+function getDuelResultSnapshot(curDuel) {
+  const oppNameEl = document.getElementById('duel-opp-name');
+  const oppImgEl = document.getElementById('duel-opp-portrait');
+  const totalStages = (typeof CAMPAIGN_BOSSES !== 'undefined' && Array.isArray(CAMPAIGN_BOSSES)) ? CAMPAIGN_BOSSES.length : 11;
+  const tierName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[state.rankedTierIdx]) ? RANKED_TIERS[state.rankedTierIdx] : 'BRONZE';
+
+  let oppMeta = getDuelResultModeLabel(curDuel.mode);
+  if (curDuel.mode === 'campaign' && curDuel.boss) {
+    const stageNum = Math.min(totalStages, Math.max(1, (Number(curDuel.boss.id) || 0) + 1));
+    const stageTag = stageNum === totalStages ? 'FINAL' : (stageNum === totalStages - 1 ? 'SEMIFINAL' : 'TORNEIO');
+    oppMeta = `FASE ${stageNum}/${totalStages} • ${stageTag}`;
+  } else if (curDuel.mode === 'ranked') {
+    oppMeta = `ELO: ${tierName}`;
+  } else if (curDuel.mode === 'cafe_boss') {
+    oppMeta = 'REVANCHE NO CAFÉ';
+  } else if (curDuel.mode === 'challenge' || curDuel.mode === 'challenges') {
+    oppMeta = 'DESAFIO DO CAFÉ';
+  } else if (curDuel.mode === 'tutorial') {
+    oppMeta = 'TREINO COM YUGI';
+  }
+
+  const oppName = curDuel.mode === 'tutorial'
+    ? 'YUGI MUTO (TREINO)'
+    : curDuel.challenge
+      ? curDuel.challenge.name
+      : curDuel.boss ? curDuel.boss.name : (oppNameEl ? oppNameEl.textContent : `RIVAL ${tierName}`);
+  const oppPortrait = curDuel.mode === 'tutorial'
+    ? 'assets/icons/yugi_muto_guide.png'
+    : (curDuel.challenge && curDuel.challenge.portrait)
+      ? curDuel.challenge.portrait
+      : (curDuel.boss && curDuel.boss.avatar)
+        ? curDuel.boss.avatar
+        : (oppImgEl && oppImgEl.getAttribute('src')) || 'assets/bosses/boss_0.png';
+
+  return {
+    mode: curDuel.mode,
+    oppName,
+    oppMeta,
+    oppPortrait,
+    endReason: curDuel.endReason || '',
+    turn: Math.max(1, Number(curDuel.turn) || 1),
+    plrLP: Math.max(0, Number(curDuel.plrLP) || 0),
+    deckLeft: Array.isArray(curDuel.plrDeck) ? curDuel.plrDeck.length : 0,
+    mvp: pickDuelMvpCard(curDuel),
+    metrics: curDuel.metrics ? { ...curDuel.metrics } : {
+      cardsUsed: 0,
+      monstersDestroyedOpp: 0,
+      monstersDestroyedPlr: 0,
+      spellsUsed: 0,
+      trapsUsed: 0,
+      fusionsRituals: 0,
+      directHits: 0
+    }
+  };
 }
 
 function checkDuelEnd() {
@@ -3449,6 +3897,11 @@ function checkDuelEnd() {
     stopDuelTurnTimer();
     closeDuelPickerModal();
     const isTutorialDuel = duel.mode === 'tutorial';
+    let gainedXp = 0;
+    let gainedDust = 0;
+    let gainedPacks = 0;
+    let promotedChampion = false;
+    const notes = [];
     if (!isTutorialDuel) {
       state.stats.duelsWon++;
       if (typeof recordDuelModeStat === 'function') {
@@ -3457,29 +3910,28 @@ function checkDuelEnd() {
           : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
         recordDuelModeStat(mk, true);
       }
-      if (typeof addDuelistXp === 'function') addDuelistXp(25);
+      if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(25)) || 25;
       if (typeof recordMissionProgress === 'function') recordMissionProgress('duelsWon', 1);
     }
     let reward = isTutorialDuel ? 0 : 200;
     let dropCard = null;
-    let extraLine = duel.endReason ? `${duel.endReason}\n` : '';
 
     if (isTutorialDuel) {
       if (!state.tutorialDuelCleared) {
         state.tutorialDuelCleared = true;
         reward = 150;
-        if (typeof addDuelistXp === 'function') addDuelistXp(25);
-        extraLine += '🎓 Duelo Tutorial concluído! Bônus único de boas-vindas!\n';
+        if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(25)) || 25;
+        notes.push('🎓 Duelo Tutorial concluído! Bônus único de boas-vindas!');
       } else {
         reward = 0;
-        extraLine += '🎓 Treino do Tutorial concluído! (Sem recompensa repetida)\n';
+        notes.push('🎓 Treino do Tutorial concluído! (Sem recompensa repetida)');
       }
     } else if (duel.mode === 'campaign' && duel.boss) {
       if (!state.campaignFirstClear) state.campaignFirstClear = {};
       const isFirstClear = !state.campaignFirstClear[duel.boss.id];
       if (isFirstClear && typeof MILLENNIUM_RELICS !== 'undefined') {
         const earnedRelic = MILLENNIUM_RELICS.find(r => r.bossId === duel.boss.id);
-        if (earnedRelic) extraLine += `✨ RELÍQUIA DO MILÊNIO: ${earnedRelic.name.toUpperCase()}!\n`;
+        if (earnedRelic) notes.push(`✨ RELÍQUIA DO MILÊNIO: ${earnedRelic.name.toUpperCase()}!`);
       }
       const diffCfg = (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
         ? TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
@@ -3488,15 +3940,15 @@ function checkDuelEnd() {
       if (isFirstClear) {
         reward = Math.round(duel.boss.reward * mult);
         state.campaignFirstClear[duel.boss.id] = true;
-        extraLine += '★ Vitória no Torneio Mundial!\n';
+        notes.push('★ Vitória no Torneio Mundial!');
       } else {
         reward = Math.round(duel.boss.reward * mult);
-        extraLine += '★ Vitória no Torneio da Season!\n';
+        notes.push('★ Vitória no Torneio da Season!');
       }
       const baseTourDust = Math.round((duel.boss.dustReward || 60) * mult);
       const tourDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(baseTourDust) : baseTourDust;
       state.fusionDust = (Number(state.fusionDust) || 0) + tourDust;
-      extraLine += `✨ +${tourDust} Fragmentos do Milênio!\n`;
+      gainedDust += tourDust;
 
       // Boss Card Drop: 100% on Tournament wins
       if (duel.boss.aceIds && duel.boss.aceIds.length) {
@@ -3521,17 +3973,19 @@ function checkDuelEnd() {
         } else {
           state.freePacksLeft = (state.freePacksLeft || 0) + 2;
         }
+        gainedPacks += 2;
         const champDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(500) : 500;
         state.fusionDust = (Number(state.fusionDust) || 0) + champDust;
-        if (typeof addDuelistXp === 'function') addDuelistXp(250);
-        extraLine += `🏆 CAMPEÃO DA SEASON! +2 BOOSTERS GRÁTIS · ✨ +${champDust} Frag. · +250 XP!\n☕ Os 11 duelistas agora estão liberados no Café!\n`;
+        gainedDust += champDust;
+        if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(250)) || 250;
+        notes.push('🏆 CAMPEÃO DA SEASON! Os 11 duelistas agora estão liberados no Café!');
       }
       if (duel.boss.id === state.campaignUnlocked && state.campaignUnlocked < CAMPAIGN_BOSSES.length - 1) {
         state.campaignUnlocked++;
       }
     } else if (duel.mode === 'cafe_boss' && duel.boss) {
       reward = Math.min(360, Math.round(duel.boss.reward * 0.45) + 100);
-      extraLine += `☕ Revanche no Café contra ${duel.boss.name} vencida!\n`;
+      notes.push(`☕ Revanche no Café contra ${duel.boss.name} vencida!`);
     } else if (duel.mode === 'challenge' && duel.challenge) {
       if (!state.challengeFirstClear) state.challengeFirstClear = {};
       const ch = duel.challenge;
@@ -3542,35 +3996,32 @@ function checkDuelEnd() {
         if (ch.rewardPacks > 0) {
           if (typeof addFreePacksForSet === 'function') addFreePacksForSet(activeTempleSet, ch.rewardPacks);
           else state.freePacksLeft = (state.freePacksLeft || 0) + ch.rewardPacks;
-          extraLine += `★ 1ª Vitória no Desafio! 🎁 +${ch.rewardPacks} Booster(s) Grátis!\n`;
+          gainedPacks += ch.rewardPacks;
+          notes.push('★ 1ª Vitória no Desafio!');
         } else {
-          extraLine += '★ 1ª Vitória no Desafio!\n';
+          notes.push('★ 1ª Vitória no Desafio!');
         }
       } else {
         reward = 220;
-        extraLine += 'Desafio repetido concluído!\n';
+        notes.push('Desafio repetido concluído!');
       }
     } else if (duel.mode === 'ranked') {
       reward = 300;
       const baseRankedDust = 40 + (Number(state.rankedTierIdx) || 0) * 15;
       const rankedDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(baseRankedDust) : baseRankedDust;
       state.fusionDust = (Number(state.fusionDust) || 0) + rankedDust;
-      extraLine += `✨ +${rankedDust} Fragmentos do Milênio!\n`;
+      gainedDust += rankedDust;
       state.rankedWinStreak++;
       state.rankedLossStreak = 0;
       if (state.rankedWinStreak >= 5) {
         state.rankedWinStreak = 0;
         if (state.rankedTierIdx < RANKED_TIERS.length - 1) {
           state.rankedTierIdx++;
-          extraLine += `⬆ PROMOVIDO para ${RANKED_TIERS[state.rankedTierIdx]}!\n`;
+          notes.push(`⬆ PROMOVIDO para ${RANKED_TIERS[state.rankedTierIdx]}!`);
           const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
           if (state.rankedTierIdx >= reqIdx && !state.championInvited) {
             state.championInvited = true;
-            setTimeout(() => {
-              if (typeof showChampionTournamentInviteModal === 'function') {
-                showChampionTournamentInviteModal();
-              }
-            }, 900);
+            promotedChampion = true;
           }
         }
       }
@@ -3582,15 +4033,25 @@ function checkDuelEnd() {
     if (typeof applyGoldLevelBonus === 'function') {
       reward = applyGoldLevelBonus(reward);
     }
+    const snap = getDuelResultSnapshot(duel);
     state.coins += reward;
     state.stats.goldEarned += reward;
     saveState();
     updateHUD();
     duel = null;
     renderArenaHub();
-    showFmDialog('🏆 VITÓRIA NO DUELO!', `${extraLine}Recompensa: +${reward.toLocaleString('pt-BR')} G`, {
-      titleColor: '#4ade80',
-      dropCard
+    showDuelResultScreen({
+      didWin: true,
+      ...snap,
+      gold: reward,
+      dust: gainedDust,
+      xp: gainedXp,
+      packs: gainedPacks,
+      notes,
+      dropCard,
+      onClose: promotedChampion
+        ? () => { if (typeof showChampionTournamentInviteModal === 'function') showChampionTournamentInviteModal(); }
+        : null
     });
     return true;
   }
@@ -3607,8 +4068,9 @@ function checkDuelEnd() {
       const mk = duel.mode === 'challenges' ? 'training' : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
       recordDuelModeStat(mk, false);
     }
-    if (typeof addDuelistXp === 'function') addDuelistXp(10);
-    let extraLine = duel.endReason ? `${duel.endReason}\n` : 'Seus Pontos de Vida chegaram a 0.\n';
+    let gainedXp = 0;
+    if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(10)) || 10;
+    const notes = [];
     if (duel.mode === 'ranked') {
       state.rankedLossStreak++;
       state.rankedWinStreak = 0;
@@ -3616,15 +4078,25 @@ function checkDuelEnd() {
         state.rankedLossStreak = 0;
         if (state.rankedTierIdx > 0) {
           state.rankedTierIdx--;
-          extraLine += `⬇ Rebaixado para ${RANKED_TIERS[state.rankedTierIdx]}.`;
+          notes.push(`⬇ Rebaixado para ${RANKED_TIERS[state.rankedTierIdx]}.`);
         }
       }
     }
+    const snap = getDuelResultSnapshot(duel);
     saveState();
     updateHUD();
     duel = null;
     renderArenaHub();
-    showFmDialog('💀 DERROTA', extraLine.trim(), { titleColor: '#f87171' });
+    showDuelResultScreen({
+      didWin: false,
+      ...snap,
+      gold: 0,
+      dust: 0,
+      xp: gainedXp,
+      packs: 0,
+      notes,
+      dropCard: null
+    });
     return true;
   }
   return false;
@@ -4033,6 +4505,11 @@ function tryStartTargetTrapSelection(card, stIdx) {
       if (!duel || !duel.plrST[stIdx] || !duel.oppMon[picked.slotIdx]) return;
       duel.plrST[stIdx] = null;
       duel.plrGY.push(card);
+      if (duel.metrics) {
+        duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+        duel.metrics.trapsUsed = (duel.metrics.trapsUsed || 0) + 1;
+        trackDuelCardPerf(card, { plays: 1, bonus: 22, tag: 'Armadilha decisiva' });
+      }
       const targetMon = duel.oppMon[picked.slotIdx];
       duelFxSpellOrTrap(card, true);
       if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.trap === 'function') {
@@ -4044,6 +4521,10 @@ function tryStartTargetTrapSelection(card, stIdx) {
         if (defVal <= 2000) {
           duel.oppGY.push(targetMon.card);
           duel.oppMon[picked.slotIdx] = null;
+          if (duel.metrics) {
+            duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1;
+            trackDuelCardPerf(card, { kills: 1 });
+          }
           triggerBlackPendantBurn(targetMon, 'opp');
           if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(targetMon, 'opp');
           setDuelLog(`🧪 ${card.name} revelou e destruiu ${targetMon.card.name} (DEF ${defVal} ≤ 2000)!`);
@@ -4224,6 +4705,15 @@ function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem
     duel.plrST[sourceIdx] = null;
   }
   duel.plrGY.push(spellCard);
+  if (duel.metrics) {
+    duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+    duel.metrics.spellsUsed = (duel.metrics.spellsUsed || 0) + 1;
+    duel.metrics.fusionsRituals = (duel.metrics.fusionsRituals || 0) + 1;
+    trackDuelCardPerf(spellCard, { plays: 1, bonus: 15, tag: 'Fusão / Ritual' });
+    if (targetItem && targetItem.card) {
+      trackDuelCardPerf(targetItem.card, { plays: 1, bonus: 35, tag: 'Invocação Especial' });
+    }
+  }
 
   // Checa contra-armadilhas de Magia do rival (ex: Magic Jammer)
   if (checkReactiveTraps('ON_SPELL', 'plr', 0, spellCard)) {

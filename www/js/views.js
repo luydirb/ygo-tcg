@@ -1211,6 +1211,11 @@ function switchMainScreen(screenKey) {
     activePalaceRoom = null;
     closeCityDrawer();
     renderRoomSubnav(null, null);
+    const sp = document.getElementById('title-splash-overlay');
+    const splashOpen = sp && !sp.classList.contains('gone');
+    if (!splashOpen && typeof AudioEngine !== 'undefined' && typeof AudioEngine.resumeContextTrack === 'function') {
+      AudioEngine.resumeContextTrack();
+    }
   }
   previousMainScreen = currentMainScreen;
   currentMainScreen = targetScreen;

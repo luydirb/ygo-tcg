@@ -1663,6 +1663,7 @@ if (titleSplashEl) {
     if (splashDismissed) return;
     splashDismissed = true;
     if (splashFxRaf) cancelAnimationFrame(splashFxRaf);
+    if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('city');
     titleSplashEl.classList.add('leaving');
     setTimeout(() => {
       titleSplashEl.classList.add('gone');
@@ -1715,6 +1716,17 @@ if (titleSplashEl) {
     duelTutBtn.addEventListener('click', () => {
       if (duelMenuPop) duelMenuPop.classList.remove('open');
       if (typeof startYugiTutorial === 'function') startYugiTutorial('duel', true);
+    });
+  }
+
+  const duelResultBtn = document.getElementById('btn-duel-result-continue');
+  if (duelResultBtn) {
+    duelResultBtn.addEventListener('click', () => {
+      if (typeof closeDuelResultScreen === 'function') closeDuelResultScreen();
+      else {
+        const ov = document.getElementById('duel-result-overlay');
+        if (ov) ov.classList.remove('open');
+      }
     });
   }
 

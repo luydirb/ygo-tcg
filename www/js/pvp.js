@@ -223,6 +223,27 @@ function openPvpBoardUI(oppName, oppAvatar) {
 
 function finishPvpDuel(didWin, reasonText) {
   const wasActive = duel && duel.mode === 'pvp';
+  const duelSnap = wasActive ? {
+    turn: Math.max(1, Number(duel.turn) || 1),
+    plrLP: Math.max(0, Number(duel.plrLP) || 0),
+    deckLeft: Array.isArray(duel.plrDeck) ? duel.plrDeck.length : 0,
+    mvp: typeof pickDuelMvpCard === 'function' ? pickDuelMvpCard(duel) : null,
+    metrics: duel.metrics ? { ...duel.metrics } : {
+      cardsUsed: Array.isArray(duel.plrGY) ? duel.plrGY.length : 0,
+      monstersDestroyedOpp: Array.isArray(duel.oppGY) ? duel.oppGY.filter(c => c && String(c.type || '').includes('Monster')).length : 0,
+      monstersDestroyedPlr: Array.isArray(duel.plrGY) ? duel.plrGY.filter(c => c && String(c.type || '').includes('Monster')).length : 0,
+      spellsUsed: Array.isArray(duel.plrGY) ? duel.plrGY.filter(c => c && String(c.type || '').includes('Spell')).length : 0,
+      trapsUsed: Array.isArray(duel.plrGY) ? duel.plrGY.filter(c => c && String(c.type || '').includes('Trap')).length : 0,
+      fusionsRituals: 0,
+      directHits: 0
+    }
+  } : {
+    turn: 1,
+    plrLP: 0,
+    deckLeft: 0,
+    mvp: null,
+    metrics: { cardsUsed: 0, monstersDestroyedOpp: 0, monstersDestroyedPlr: 0, spellsUsed: 0, trapsUsed: 0, fusionsRituals: 0, directHits: 0 }
+  };
   duel = null;
   leavePvpRoom(true);
   if (!wasActive) return;
@@ -240,7 +261,31 @@ function finishPvpDuel(didWin, reasonText) {
     saveState();
     updateHUD();
     renderArenaHub();
-    showFmDialog('🏆 VITÓRIA NO PvP!', `${reasonText ? reasonText + '\n' : ''}Você derrotou ${pvp.oppName}!\n\nRecompensa: +${pvpGold} G • ✨ +${pvpDust} Fragmentos do Milênio`, { titleColor: '#4ade80' });
+    if (typeof showDuelResultScreen === 'function') {
+      showDuelResultScreen({
+        didWin: true,
+        mode: 'pvp',
+        oppName: pvp.oppName || 'ADVERSÁRIO',
+        oppMeta: 'DUELO ONLINE PvP',
+        oppPortrait: pvp.oppAvatar || 'assets/bosses/boss_0.png',
+        endReason: reasonText || `Você derrotou ${pvp.oppName}!`,
+        metrics: duelSnap.metrics,
+        mvp: duelSnap.mvp,
+        turn: duelSnap.turn,
+        plrLP: duelSnap.plrLP,
+        deckLeft: duelSnap.deckLeft,
+        gold: pvpGold,
+        dust: pvpDust,
+        xp: 35,
+        packs: 0,
+        notes: [],
+        dropCard: null
+      });
+    } else {
+      if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.victory === 'function') DuelVFX.sfx.victory();
+      if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.resumeContextTrack === 'function') AudioEngine.resumeContextTrack();
+      showFmDialog('🏆 VITÓRIA NO PvP!', `${reasonText ? reasonText + '\n' : ''}Você derrotou ${pvp.oppName}!\n\nRecompensa: +${pvpGold} G • ✨ +${pvpDust} Fragmentos do Milênio`, { titleColor: '#4ade80' });
+    }
   } else {
     state.stats.duelsLost = (state.stats.duelsLost || 0) + 1;
     if (typeof recordDuelModeStat === 'function') recordDuelModeStat('pvp', false);
@@ -248,7 +293,31 @@ function finishPvpDuel(didWin, reasonText) {
     saveState();
     updateHUD();
     renderArenaHub();
-    showFmDialog('💀 DERROTA NO PvP', reasonText || 'Seus Pontos de Vida chegaram a 0.', { titleColor: '#f87171' });
+    if (typeof showDuelResultScreen === 'function') {
+      showDuelResultScreen({
+        didWin: false,
+        mode: 'pvp',
+        oppName: pvp.oppName || 'ADVERSÁRIO',
+        oppMeta: 'DUELO ONLINE PvP',
+        oppPortrait: pvp.oppAvatar || 'assets/bosses/boss_0.png',
+        endReason: reasonText || 'Seus Pontos de Vida chegaram a 0.',
+        metrics: duelSnap.metrics,
+        mvp: duelSnap.mvp,
+        turn: duelSnap.turn,
+        plrLP: duelSnap.plrLP,
+        deckLeft: duelSnap.deckLeft,
+        gold: 0,
+        dust: 0,
+        xp: 12,
+        packs: 0,
+        notes: [],
+        dropCard: null
+      });
+    } else {
+      if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.defeat === 'function') DuelVFX.sfx.defeat();
+      if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.resumeContextTrack === 'function') AudioEngine.resumeContextTrack();
+      showFmDialog('💀 DERROTA NO PvP', reasonText || 'Seus Pontos de Vida chegaram a 0.', { titleColor: '#f87171' });
+    }
   }
 }
 
