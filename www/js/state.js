@@ -142,7 +142,7 @@ function normalizeStateObject(parsed) {
       if (parsed.deckCompletions[k]) normalizedDecks[k] = true;
     });
   }
-  const parsedEnergy = Number.isFinite(Number(parsed.energy)) ? Math.max(0, Math.min(ENERGY_MAX, Math.floor(Number(parsed.energy)))) : ENERGY_MAX;
+  const parsedEnergy = Number.isFinite(Number(parsed.energy)) ? Math.max(0, Math.floor(Number(parsed.energy))) : ENERGY_MAX;
   const parsedEnergyAt = Number.isFinite(Number(parsed.energyUpdatedAt)) ? Number(parsed.energyUpdatedAt) : Date.now();
   const inferredFirstClear = { ...(parsed.campaignFirstClear || {}) };
   const unlockedNum = Number(parsed.campaignUnlocked) || 0;
@@ -380,7 +380,6 @@ function syncEnergy() {
 
   const now = Date.now();
   if (state.energy >= ENERGY_MAX) {
-    state.energy = ENERGY_MAX;
     state.energyUpdatedAt = now;
     return;
   }
@@ -498,7 +497,7 @@ function updateEnergyDisplays() {
 
   if (hudEnergy) {
     hudEnergy.textContent = `${state.energy}/${ENERGY_MAX}`;
-    hudEnergy.style.color = state.energy > 0 ? '#7dd3fc' : '#f87171';
+    hudEnergy.style.color = state.energy > ENERGY_MAX ? '#fde047' : state.energy > 0 ? '#7dd3fc' : '#f87171';
   }
   if (hudTimer) {
     if (countdown) {
@@ -510,13 +509,22 @@ function updateEnergyDisplays() {
   }
   if (arenaEnergy) {
     arenaEnergy.textContent = `Energia: ${state.energy} / ${ENERGY_MAX}`;
-    arenaEnergy.style.color = state.energy > 0 ? '#7dd3fc' : '#f87171';
+    arenaEnergy.style.color = state.energy > ENERGY_MAX ? '#fde047' : state.energy > 0 ? '#7dd3fc' : '#f87171';
   }
   if (arenaRegen) {
     arenaRegen.textContent = countdown
       ? `+1 ⚡ em ${countdown} • 1 ⚡/Duelo (Quiz grátis)`
-      : 'Cheia • 1 ⚡ por Duelo (Quiz grátis)';
+      : (state.energy > ENERGY_MAX ? 'Energia acumulada (+bônus) • 1 ⚡ por Duelo (Quiz grátis)' : 'Cheia • 1 ⚡ por Duelo (Quiz grátis)');
   }
+}
+
+function addEnergy(delta) {
+  if (!state) return 0;
+  syncEnergy();
+  const add = Math.max(0, Math.floor(Number(delta) || 0));
+  state.energy = Math.max(0, Math.floor(Number(state.energy) || 0)) + add;
+  if (state.energy >= ENERGY_MAX) state.energyUpdatedAt = Date.now();
+  return state.energy;
 }
 
 function consumeEnergy(cost = 1) {

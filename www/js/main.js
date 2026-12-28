@@ -1290,7 +1290,7 @@ document.getElementById('btn-debug-refill-packs').addEventListener('click', () =
 });
 
 document.getElementById('btn-debug-refill-energy').addEventListener('click', () => {
-  state.energy = ENERGY_MAX;
+  state.energy = Math.max(Number(state.energy) || 0, ENERGY_MAX);
   state.energyUpdatedAt = Date.now();
   saveState();
   updateHUD();
@@ -1772,7 +1772,8 @@ function applyPromoRewardsLocally(rewards) {
   }
   if (rewards.energy && Number(rewards.energy) > 0) {
     const v = Math.round(Number(rewards.energy));
-    state.energy = Math.min(20, (state.energy || 0) + v);
+    if (typeof addEnergy === 'function') addEnergy(v);
+    else state.energy = Math.max(0, Number(state.energy) || 0) + v;
     summary.push(`⚡ +${v} Energia`);
   }
   if (rewards.xp && Number(rewards.xp) > 0 && typeof addDuelistXp === 'function') {
@@ -1823,6 +1824,7 @@ function applyPromoRewardsLocally(rewards) {
   saveState();
   if (typeof renderAllViews === 'function') renderAllViews();
   else if (typeof updateHUD === 'function') updateHUD();
+  if (typeof updateEnergyDisplays === 'function') updateEnergyDisplays();
   return summary.join(' · ') || 'Recompensa aplicada!';
 }
 
