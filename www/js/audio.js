@@ -14,7 +14,8 @@ const BGM_TRACKS = {
   shop:     'assets/audio/bgm-shop.mp3',
   club:     'assets/audio/bgm-cafe.mp3',
   stadium:  'assets/audio/bgm-arena.mp3',
-  museum:   'assets/audio/bgm-museum.mp3',
+  museum:     'assets/audio/bgm-museum.mp3',
+  deck:       'assets/audio/bgm-deck.mp3',
   duel:       'assets/audio/bgm-duel.mp3',
   duelBoss:   'assets/audio/bgm-duel-boss.mp3',
   resultWin:  'assets/audio/bgm-victory.mp3',
@@ -44,6 +45,7 @@ const SFX_TRACKS = {
 const AudioEngine = (() => {
   let currentTrackKey = null;
   let bgmEl = null;
+  let jingleEl = null;
   let unlocked = false;
   let sfxMuted = false;
   const missingTracks = new Set();
@@ -61,14 +63,32 @@ const AudioEngine = (() => {
   }
 
   function applyMusicVolume() {
-    if (!bgmEl) return;
     const { musicVol } = getSettings();
-    bgmEl.volume = Math.max(0, Math.min(1, musicVol / 100));
+    const vol = Math.max(0, Math.min(1, musicVol / 100));
+    if (jingleEl) {
+      jingleEl.volume = vol;
+      if (musicVol <= 0) {
+        try { jingleEl.pause(); } catch (e) {}
+      }
+    }
+    if (!bgmEl) return;
+    bgmEl.volume = vol;
     if (musicVol <= 0) {
       try { bgmEl.pause(); } catch (e) {}
-    } else if (unlocked && currentTrackKey && !missingTracks.has(currentTrackKey) && bgmEl.paused) {
+    } else if (unlocked && !jingleEl && currentTrackKey && !missingTracks.has(currentTrackKey) && bgmEl.paused) {
       bgmEl.play().catch(() => {});
     }
+  }
+
+  function stopJingle() {
+    if (!jingleEl) return;
+    try {
+      jingleEl.onended = null;
+      jingleEl.onerror = null;
+      jingleEl.pause();
+      jingleEl.currentTime = 0;
+    } catch (e) {}
+    jingleEl = null;
   }
 
   function ensureBgmElement() {
@@ -84,6 +104,7 @@ const AudioEngine = (() => {
 
   function playTrack(trackKey) {
     if (!trackKey || !BGM_TRACKS[trackKey]) return;
+    stopJingle();
     if (currentTrackKey === trackKey && bgmEl && !bgmEl.paused) return;
     currentTrackKey = trackKey;
     if (missingTracks.has(trackKey)) return;
@@ -100,6 +121,55 @@ const AudioEngine = (() => {
     }
   }
 
+  function playResultAudio(didWin, fallbackFn) {
+    stopJingle();
+    stopMusic();
+    currentTrackKey = null;
+
+    const { musicVol } = getSettings();
+    if (!unlocked || musicVol <= 0) return;
+
+    const jingleKey = didWin ? 'victory' : 'defeat';
+    const src = SFX_TRACKS[jingleKey];
+    const startLoopIfOpen = () => {
+      if (!didWin) return;
+      const ov = document.getElementById('duel-result-overlay');
+      if (ov && ov.classList.contains('open')) {
+        playTrack('resultWin');
+      }
+    };
+
+    if (!src || missingSfx.has(jingleKey)) {
+      if (typeof fallbackFn === 'function') fallbackFn();
+      startLoopIfOpen();
+      return;
+    }
+
+    let handled = false;
+    const onFail = () => {
+      if (handled) return;
+      handled = true;
+      missingSfx.add(jingleKey);
+      stopJingle();
+      if (typeof fallbackFn === 'function') fallbackFn();
+      startLoopIfOpen();
+    };
+
+    const el = new Audio(src);
+    el.loop = false;
+    el.volume = Math.max(0, Math.min(1, musicVol / 100));
+    el.onended = () => {
+      if (jingleEl === el) jingleEl = null;
+      startLoopIfOpen();
+    };
+    el.onerror = onFail;
+    jingleEl = el;
+    el.play().catch((err) => {
+      if (err && err.name === 'AbortError') return;
+      if (el.error) onFail();
+    });
+  }
+
   function resumeContextTrack() {
     const interior = (typeof activeModernInterior !== 'undefined' && activeModernInterior && BGM_TRACKS[activeModernInterior])
       ? activeModernInterior
@@ -108,6 +178,7 @@ const AudioEngine = (() => {
   }
 
   function stopMusic() {
+    stopJingle();
     if (bgmEl) {
       try { bgmEl.pause(); } catch (e) {}
     }
@@ -194,16 +265,21 @@ const AudioEngine = (() => {
 
   // Pause music cleanly when tab/app goes to background
   document.addEventListener('visibilitychange', () => {
-    if (!bgmEl) return;
     if (document.hidden) {
-      try { bgmEl.pause(); } catch (e) {}
+      if (bgmEl) { try { bgmEl.pause(); } catch (e) {} }
+      if (jingleEl) { try { jingleEl.pause(); } catch (e) {} }
     } else {
+      if (jingleEl && getSettings().musicVol > 0 && unlocked) {
+        jingleEl.play().catch(() => {});
+      }
       applyMusicVolume();
     }
   });
 
   return {
     playTrack,
+    playResultAudio,
+    stopJingle,
     resumeContextTrack,
     stopMusic,
     applyMusicVolume,

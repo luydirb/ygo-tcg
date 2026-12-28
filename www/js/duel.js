@@ -3788,14 +3788,18 @@ function showDuelResultScreen(opts = {}) {
 
   overlay.classList.add('open');
 
-  // Áudio sincronizado com a tela de resultado
-  if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.playTrack === 'function') {
+  // Áudio sincronizado com a tela de resultado (jingle de vitória/derrota sem sobrepor BGM)
+  if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.playResultAudio === 'function') {
+    AudioEngine.playResultAudio(didWin, () => {
+      if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) {
+        if (didWin && typeof DuelVFX.sfx.victory === 'function') DuelVFX.sfx.victory();
+        else if (!didWin && typeof DuelVFX.sfx.defeat === 'function') DuelVFX.sfx.defeat();
+      }
+    });
+  } else if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.playTrack === 'function') {
     AudioEngine.playTrack(didWin ? 'resultWin' : 'resultLoss');
   }
   if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) {
-    if (didWin && typeof DuelVFX.sfx.victory === 'function') DuelVFX.sfx.victory();
-    else if (!didWin && typeof DuelVFX.sfx.defeat === 'function') DuelVFX.sfx.defeat();
-
     window._duelResultTimers.push(setTimeout(() => {
       if (overlay.classList.contains('open') && typeof DuelVFX.sfx.rankStamp === 'function') {
         DuelVFX.sfx.rankStamp();
@@ -3819,8 +3823,9 @@ function closeDuelResultScreen() {
     window._duelResultTimers.forEach(t => clearTimeout(t));
     window._duelResultTimers = [];
   }
-  if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.resumeContextTrack === 'function') {
-    AudioEngine.resumeContextTrack();
+  if (typeof AudioEngine !== 'undefined') {
+    if (typeof AudioEngine.stopJingle === 'function') AudioEngine.stopJingle();
+    if (typeof AudioEngine.resumeContextTrack === 'function') AudioEngine.resumeContextTrack();
   }
   const cb = window._duelResultOnClose;
   window._duelResultOnClose = null;

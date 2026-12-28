@@ -1207,15 +1207,21 @@ function openPalaceRoom(roomKey, subKey = null) {
 
 function switchMainScreen(screenKey) {
   let targetScreen = screenKey || 'hub';
+  const sp = document.getElementById('title-splash-overlay');
+  const splashOpen = sp && !sp.classList.contains('gone');
+  const inActiveDuel = typeof duel !== 'undefined' && Boolean(duel);
   if (targetScreen === 'hub') {
     activePalaceRoom = null;
     closeCityDrawer();
     renderRoomSubnav(null, null);
-    const sp = document.getElementById('title-splash-overlay');
-    const splashOpen = sp && !sp.classList.contains('gone');
-    if (!splashOpen && typeof AudioEngine !== 'undefined' && typeof AudioEngine.resumeContextTrack === 'function') {
+    if (!splashOpen && !inActiveDuel && typeof AudioEngine !== 'undefined' && typeof AudioEngine.resumeContextTrack === 'function') {
       AudioEngine.resumeContextTrack();
     }
+  } else if (!splashOpen && !inActiveDuel && typeof AudioEngine !== 'undefined' && typeof AudioEngine.playTrack === 'function') {
+    if (targetScreen === 'deck') AudioEngine.playTrack('deck');
+    else if (targetScreen === 'collection' || targetScreen === 'profile' || targetScreen === 'trophies') AudioEngine.playTrack('museum');
+    else if (targetScreen === 'temple' || targetScreen === 'shop') AudioEngine.playTrack('shop');
+    else if (targetScreen === 'arena') AudioEngine.playTrack(activeModernInterior === 'club' ? 'club' : 'stadium');
   }
   previousMainScreen = currentMainScreen;
   currentMainScreen = targetScreen;
