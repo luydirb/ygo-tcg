@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>YGO TCG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cinzel+Decorative:wght@700;900&family=Exo+2:wght@500;600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css?v=155" />
+  <link rel="stylesheet" href="css/cards.css?v=26" />
+  <link rel="stylesheet" href="css/pack-opening.css?v=26" />
+  <link rel="stylesheet" href="css/arena.css?v=116" />
+</head>
+<body class="on-city-hub">
+  <div id="app-shell">
+    <!-- ==================== FLOATING INTEGRATED HUD (FORBIDDEN MEMORIES SLATE-STONE STYLE) ==================== -->
+    <header id="top-hud">
+      <button type="button" id="btn-palace-back" class="fmr-btn palace-back-pill" title="Voltar" style="display:none;">
+        <span class="fmr-txt" style="font-size:12px;"><span style="font-family:'Exo 2',sans-serif; margin-right:3px;">‹</span><span id="palace-back-label">CIDADE</span></span>
+      </button>
+
+      <div id="hud-profile-trigger" data-menu-modal="modal-auth" title="Abrir Conta e Perfil" class="palace-user-pill is-logged-out">
+        <span id="hud-login-btn-view" class="hud-login-btn"><span>✦</span><span>LOGIN</span></span>
+        <div id="hud-logged-view" style="display:none; align-items:center; gap:6px; min-width:0;">
+          <img id="hud-profile-avatar" src="assets/bosses/boss_4.png" alt="Perfil" class="ygo-logo-icon" style="width:26px !important; height:26px !important;" draggable="false" />
+          <div class="hud-user-meta">
+            <div class="hud-name-lvl-row">
+              <div id="hud-user-tag" class="font-ygo-brand" style="min-width:0; font-size:11px; font-weight:900; color:#f4f7ff; letter-spacing:0.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                Duelista
+              </div>
+              <span id="hud-lvl-badge" class="hud-lvl-tag">NV. 1</span>
+            </div>
+            <div class="hud-xp-row">
+              <div class="hud-xp-track"><div id="hud-xp-fill" class="hud-xp-fill" style="width:0%;"></div></div>
+              <span id="hud-xp-pct" class="hud-xp-pct tabular">0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+        <!-- Energy Balance (Egyptian Scarab Lightning) -->
+        <div class="hud-pill tabular" title="Energia para Duelos (recarrega +1 a cada 5 min)">
+          <img src="assets/icons/energy.png?v=2" alt="Energia" class="ygo-hud-pill-icon" draggable="false" />
+          <span id="hud-energy" style="font-size:11px; font-weight:900; color:#7dd3fc;">10/10</span>
+          <span id="hud-energy-timer" style="font-size:8.5px; font-weight:700; color:var(--text-muted); display:none;">05:00</span>
+        </div>
+
+        <!-- Gold Balance (Millennium Eye Gold Coins) -->
+        <div class="hud-pill tabular" title="Ouro">
+          <img src="assets/icons/gold.png?v=2" alt="Ouro" class="ygo-hud-pill-icon" style="width:17px;" draggable="false" />
+          <span id="hud-coins" style="font-size:11px; font-weight:900; color:var(--gold-bright);">1000</span>
+        </div>
+
+        <!-- Hidden legacy quick buttons kept for zero-break compatibility -->
+        <button type="button" id="btn-top-deck" class="hud-icon-btn" data-nav="deck" style="display:none;"></button>
+        <button type="button" id="btn-top-trophies" class="hud-icon-btn" data-nav="trophies" style="display:none;">
+          <span id="nav-trophies-badge" class="nav-reward-badge" style="display:none;">!</span>
+        </button>
+
+        <!-- Compact Dropdown Menu Trigger -->
+        <button type="button" id="btn-top-menu" class="hud-icon-btn" title="Menu">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <path d="M4 6.5H20M4 12H20M4 17.5H20" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Dropdown Menu Items -->
+      <div id="top-dropdown-menu">
+        <button type="button" class="dropdown-item" data-menu-modal="modal-settings">
+          <span>⚙️</span><span>Configurações</span>
+        </button>
+        <button type="button" class="dropdown-item" data-menu-modal="modal-tutorial-picker">
+          <span>🎓</span><span>Tutorial</span>
+        </button>
+        <button type="button" class="dropdown-item" data-menu-modal="modal-promo">
+          <span>🎁</span><span>Código Promocional</span>
+        </button>
+        <button type="button" class="dropdown-item" data-menu-modal="modal-about">
+          <span>📜</span><span>Sobre</span>
+        </button>
+        <button type="button" class="dropdown-item" id="btn-menu-debug-item" data-menu-modal="modal-debug" style="display:none;">
+          <span>🛠️</span><span>Debug</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTEXTUAL ROOM SUB-NAVIGATION (SHOWN INSIDE SANTUÁRIO / BAZAR / SALA DO TRONO) -->
+    <div id="room-subnav" class="room-subnav" style="display:none;"></div>
+
+    <!-- ==================== MAIN SCREENS ==================== -->
+    <main id="main-views">
+      <!-- 0. ERA MODERNA — CIDADE VIVA URBANA + 3 INTERIORES ILUSTRADOS COM ZOOM -->
+      <section id="view-hub" class="screen-view active">
+        <div id="modern-outer">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <filter id="modern-ocean-ripple" x="-4%" y="-4%" width="108%" height="108%">
+                <feTurbulence id="modern-water-turb" type="fractalNoise" baseFrequency="0.014 0.088" numOctaves="3" seed="5" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="5.5" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+              <filter id="modern-ocean-shimmer" x="-4%" y="-4%" width="108%" height="108%">
+                <feTurbulence id="modern-water-turb2" type="turbulence" baseFrequency="0.022 0.125" numOctaves="2" seed="17" result="n2"/>
+                <feDisplacementMap in="SourceGraphic" in2="n2" scale="3.5" xChannelSelector="G" yChannelSelector="B"/>
+              </filter>
+              <filter id="modern-cloud-blur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="12"/>
+              </filter>
+              <filter id="modern-soft-blur" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.5"/>
+              </filter>
+              <filter id="modern-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.9"/>
+              </filter>
+              <filter id="modern-tap-glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="14"/>
+              </filter>
+              <radialGradient id="modern-g-relic">
+                <stop offset="0%" stop-color="#fff4b0" stop-opacity="0.72"/>
+                <stop offset="48%" stop-color="#f5b832" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#f5b832" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="modern-g-lamp">
+                <stop offset="0%" stop-color="#ffe188" stop-opacity="0.52"/>
+                <stop offset="45%" stop-color="#ff9b30" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#ff8014" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="modern-g-arena-holo">
+                <stop offset="0%" stop-color="#7ce4ff" stop-opacity="0.45"/>
+                <stop offset="50%" stop-color="#f5c95c" stop-opacity="0.20"/>
+                <stop offset="100%" stop-color="#3fa6ff" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="modern-g-spotlight" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#fff7d6" stop-opacity="0.30"/>
+                <stop offset="45%" stop-color="#bfe2ff" stop-opacity="0.12"/>
+                <stop offset="100%" stop-color="#9ad0ff" stop-opacity="0"/>
+              </linearGradient>
+              <radialGradient id="modern-g-shop-warm">
+                <stop offset="0%" stop-color="#ffd574" stop-opacity="0.48"/>
+                <stop offset="100%" stop-color="#ff9820" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+
+            <!-- LAYER 1: PURE ANIMATED WATER -->
+            <g id="modern-water-layer">
+              <image href="assets/bg/camada-agua.png?v=1" x="0" y="0" width="756" height="1344" preserveAspectRatio="none"/>
+              <image id="modern-water-ripple-img" href="assets/bg/camada-agua.png?v=1" x="0" y="0" width="756" height="1344" preserveAspectRatio="none" filter="url(#modern-ocean-ripple)"/>
+              <image id="modern-water-shimmer-img" href="assets/bg/camada-agua.png?v=1" x="0" y="0" width="756" height="1344" preserveAspectRatio="none" opacity="0.30" style="mix-blend-mode:soft-light;" filter="url(#modern-ocean-shimmer)"/>
+            </g>
+
+            <!-- LAYER 2: TERRAIN CUTOUT ON TOP OF WATER -->
+            <image href="assets/bg/terreno-sem-agua.png?v=2" x="0" y="0" width="756" height="1344" preserveAspectRatio="none"/>
+
+            <!-- LAYER 3: SKY, STARS, CLOUDS, SHOOTING STAR & BIRDS -->
+            <g id="modern-sky-layer" style="pointer-events:none;">
+              <g id="modern-stars-layer"></g>
+              <g id="modern-clouds-layer" filter="url(#modern-cloud-blur)"></g>
+              <g id="modern-shoot-layer"></g>
+              <g id="modern-birds-layer"></g>
+            </g>
+
+            <!-- LAYER 4: BACK CANVAS — 8-DIR CARS & STREET NPCS (STRICTLY BELOW STRUCTURES) -->
+            <foreignObject x="0" y="0" width="756" height="1344" style="pointer-events:none;">
+              <canvas id="modern-canvas-back" width="756" height="1344" xmlns="http://www.w3.org/1999/xhtml" style="width:756px;height:1344px;display:block;"></canvas>
+            </foreignObject>
+
+            <!-- LAYER 5: MODERN URBAN STRUCTURES OVERLAY (MUSEUM, URBAN HOUSES, SHOP, CAFÉ, URBAN ARENA) -->
+            <image href="assets/bg/estruturas-cidade-urbana.png?v=2" x="0" y="0" width="756" height="1344" preserveAspectRatio="none"/>
+
+            <!-- LAYER 6: FRONT CANVAS — 305 ANIMATED ARENA FANS & 2 DUELISTS -->
+            <foreignObject x="0" y="0" width="756" height="1344" style="pointer-events:none;">
+              <canvas id="modern-canvas-front" width="756" height="1344" xmlns="http://www.w3.org/1999/xhtml" style="width:756px;height:1344px;display:block;"></canvas>
+            </foreignObject>
+
+            <!-- LAYER 7: FOUNTAIN, BREEZE, LAMPS, CAFÉ STEAM, ARENA HOLO & SPOTLIGHTS -->
+            <g id="modern-fountain-layer" style="pointer-events:none;"></g>
+            <g id="modern-breeze-layer" style="pointer-events:none;"></g>
+
+            <g style="pointer-events:none; mix-blend-mode:screen;">
+              <circle cx="290" cy="408" r="56" fill="url(#modern-g-relic)" class="modern-svg-glow"/>
+              <ellipse id="modern-glow-shop" cx="196" cy="774" rx="46" ry="26" fill="url(#modern-g-shop-warm)"/>
+              <ellipse id="modern-glow-cafe" cx="595" cy="746" rx="58" ry="34" fill="url(#modern-g-shop-warm)"/>
+              <circle cx="454" cy="542" r="24" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:0.8s"/>
+              <circle cx="80"  cy="452" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:1.4s"/>
+              <circle cx="318" cy="512" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:2.1s"/>
+              <circle cx="464" cy="596" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:0.4s"/>
+              <circle cx="422" cy="754" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:1.9s"/>
+              <circle cx="136" cy="842" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:2.6s"/>
+              <circle cx="638" cy="866" r="28" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:1.1s"/>
+              <circle cx="60"  cy="982" r="26" fill="url(#modern-g-lamp)" class="modern-svg-glow" style="animation-delay:0.6s"/>
+            </g>
+            <g id="modern-steam-layer" style="pointer-events:none;"></g>
+
+            <g style="pointer-events:none; mix-blend-mode:screen;">
+              <ellipse id="modern-holo-l" cx="322" cy="1042" rx="34" ry="20" fill="url(#modern-g-arena-holo)"/>
+              <ellipse id="modern-holo-r" cx="434" cy="1042" rx="34" ry="20" fill="url(#modern-g-arena-holo)"/>
+              <line id="modern-holo-line" x1="378" y1="1006" x2="378" y2="1078" stroke="#ffe591" stroke-width="2" opacity="0.35" filter="url(#modern-soft-blur)"/>
+              <g id="modern-flashes-layer"></g>
+              <g id="modern-spot-1" transform="translate(262, 838) rotate(-22)">
+                <polygon points="-8,0 8,0 60,-320 -60,-320" fill="url(#modern-g-spotlight)" filter="url(#modern-soft-blur)"/>
+              </g>
+              <g id="modern-spot-2" transform="translate(494, 838) rotate(20)">
+                <polygon points="-8,0 8,0 60,-320 -60,-320" fill="url(#modern-g-spotlight)" filter="url(#modern-soft-blur)"/>
+              </g>
+            </g>
+
+            <!-- 4 Clickable City Landmarks (1-tap direct entry with soft golden glow) -->
+            <polygon class="modern-hit" data-modern-bldg="museum"
+              points="0,276 130,224 362,248 370,384 446,426 266,512 0,468"/>
+            <polygon class="modern-hit" data-modern-bldg="shop"
+              points="196,670 256,698 256,772 194,812 136,776 136,698"/>
+            <polygon class="modern-hit" data-modern-bldg="club"
+              points="604,626 716,682 712,772 628,856 446,784 446,720 502,672"/>
+            <polygon class="modern-hit" data-modern-bldg="stadium"
+              points="262,824 494,824 672,944 672,1176 502,1268 254,1268 84,1176 84,944"/>
+
+            <!-- Clean Slate-Stone Labels & Live Dynamic Badges -->
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="88" y="458" width="218" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="197" y="473" class="modern-tag-txt" font-size="14.5">MUSEU DO MILÊNIO</text>
+              <g id="hub-svg-badge-museum" style="display:none;">
+                <circle cx="197" cy="226" r="18" fill="#181c22" stroke="#f0cf65" stroke-width="2.5"/>
+                <circle cx="197" cy="226" r="14.5" fill="#9c6b18"/>
+                <path d="M194,216 L200,216 L199,228 L195,228 Z" fill="#fff7d1" stroke="#241500" stroke-width="0.9" stroke-linejoin="round"/>
+                <circle cx="197" cy="233.5" r="2.7" fill="#fff7d1" stroke="#241500" stroke-width="0.9"/>
+              </g>
+
+              <rect x="108" y="800" width="176" height="28" rx="2" class="modern-tag-bg"/>
+              <text x="196" y="814" class="modern-tag-txt" font-size="14">LOJA DE CARTAS</text>
+              <g id="hub-svg-badge-shop" style="display:none;">
+                <circle cx="196" cy="654" r="17" fill="#141e18" stroke="#f0cf65" stroke-width="2.5"/>
+                <circle cx="196" cy="654" r="13.5" fill="#237a3f"/>
+                <path d="M193,644.5 L199,644.5 L198,656 L194,656 Z" fill="#fff7d1" stroke="#0c2614" stroke-width="0.9" stroke-linejoin="round"/>
+                <circle cx="196" cy="661.2" r="2.6" fill="#fff7d1" stroke="#0c2614" stroke-width="0.9"/>
+              </g>
+
+              <rect x="476" y="818" width="224" height="28" rx="2" class="modern-tag-bg"/>
+              <text x="588" y="832" class="modern-tag-txt" font-size="13.5">CAFÉ DOS DUELISTAS</text>
+
+              <rect x="308" y="1238" width="140" height="34" rx="2" class="modern-tag-bg"/>
+              <text x="378" y="1255" class="modern-tag-txt" font-size="16">ARENA</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- INTERIOR 1: LOJA DE CARTAS (URBANA) -->
+        <div id="mscene-shop" class="modern-zoom-scene">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <image id="mshop-bg" href="assets/bg/modern-shop-hd.jpg?v=3" x="0" y="0" width="756" height="1344"/>
+            <!-- Living interior FX: fusion pad energy ring, warm showcase glow & trade screen pulse -->
+            <g style="pointer-events:none; mix-blend-mode:screen;">
+              <ellipse cx="222" cy="1008" rx="68" ry="38" fill="url(#modern-g-arena-holo)" class="int-holo-pulse"/>
+              <ellipse cx="222" cy="1008" rx="48" ry="26" fill="none" stroke="#9beaff" stroke-width="2" class="int-ring-pulse"/>
+              <ellipse cx="145" cy="520" rx="110" ry="70" fill="url(#modern-g-shop-warm)" class="int-warm-pulse"/>
+              <ellipse cx="590" cy="445" rx="125" ry="95" fill="url(#modern-g-shop-warm)" class="int-warm-pulse" style="animation-delay:1.8s"/>
+              <ellipse cx="608" cy="776" rx="76" ry="52" fill="url(#modern-g-arena-holo)" class="int-holo-pulse" style="animation-delay:0.9s"/>
+            </g>
+            <polygon class="modern-hit" data-city-action="shrine:temple"
+              points="0,350 220,305 375,540 375,725 65,880 0,835"/>
+            <polygon class="modern-hit" data-city-action="bazar:shop"
+              points="422,250 756,340 756,740 422,570"/>
+            <polygon class="modern-hit" data-city-action="bazar:fusion"
+              points="76,940 240,895 372,970 372,1150 224,1215 76,1135"/>
+            <polygon class="modern-hit" data-city-action="bazar:collection"
+              points="476,775 756,685 756,1045 690,1060 476,940"/>
+
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="112" y="784" width="164" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="194" y="799" class="modern-tag-txt" font-size="15">BOOSTERS</text>
+              <g id="mshop-badge-free" style="display:none;">
+                <circle cx="194" cy="482" r="18" fill="#141e18" stroke="#f0cf65" stroke-width="2.5"/>
+                <circle cx="194" cy="482" r="14.5" fill="#237a3f"/>
+                <path d="M191,472 L197,472 L196,484 L192,484 Z" fill="#fff7d1" stroke="#0c2614" stroke-width="0.9" stroke-linejoin="round"/>
+                <circle cx="194" cy="489.5" r="2.7" fill="#fff7d1" stroke="#0c2614" stroke-width="0.9"/>
+              </g>
+
+              <rect x="492" y="622" width="198" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="591" y="637" class="modern-tag-txt" font-size="14.5">COMPRA &amp; VENDA</text>
+
+              <rect x="148" y="1174" width="152" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="224" y="1189" class="modern-tag-txt" font-size="15">FUSÃO</text>
+
+              <rect x="536" y="1008" width="150" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="611" y="1023" class="modern-tag-txt" font-size="15">COLEÇÃO</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- INTERIOR 2: CAFÉ DOS DUELISTAS (URBANO) -->
+        <div id="mscene-club" class="modern-zoom-scene">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <image id="mcafe-bg" href="assets/bg/modern-cafe-hd.jpg?v=3" x="0" y="0" width="756" height="1344"/>
+            <!-- Living interior FX: warm pendant & table lamps, Millennium Eye aura & gentle espresso steam -->
+            <g style="pointer-events:none; mix-blend-mode:screen;">
+              <circle cx="204" cy="568" r="78" fill="url(#modern-g-lamp)" class="int-warm-pulse"/>
+              <circle cx="536" cy="842" r="72" fill="url(#modern-g-lamp)" class="int-warm-pulse" style="animation-delay:1.6s"/>
+              <circle cx="618" cy="422" r="56" fill="url(#modern-g-relic)" class="int-warm-pulse" style="animation-delay:0.7s"/>
+            </g>
+            <g style="pointer-events:none;" filter="url(#modern-soft-blur)">
+              <circle cx="578" cy="616" r="5" fill="#f0f4ff" class="int-steam"/>
+              <circle cx="592" cy="610" r="4.5" fill="#f0f4ff" class="int-steam" style="animation-delay:1.4s"/>
+              <circle cx="566" cy="622" r="4" fill="#f0f4ff" class="int-steam" style="animation-delay:2.7s"/>
+              <circle cx="504" cy="664" r="4" fill="#f0f4ff" class="int-steam" style="animation-delay:0.8s"/>
+            </g>
+            <polygon class="modern-hit" data-city-action="cafe:training"
+              points="75,715 245,670 328,742 320,868 158,885 84,812"/>
+            <polygon class="modern-hit" data-city-action="bazar:quiz"
+              points="415,405 745,425 745,765 568,805 398,718 400,545"/>
+            <polygon class="modern-hit" data-city-action="cafe:trade"
+              points="276,845 500,825 692,908 665,1085 524,1145 276,1008"/>
+
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="98" y="864" width="206" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="201" y="879" class="modern-tag-txt" font-size="14.5">DUELOS DO CAFÉ</text>
+
+              <rect x="488" y="744" width="188" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="582" y="759" class="modern-tag-txt" font-size="14.5">QUIZ DO FARAÓ</text>
+
+              <rect x="394" y="1092" width="198" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="493" y="1107" class="modern-tag-txt" font-size="14.5">TROCA &amp; DECKS</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- INTERIOR 3: MUSEU DO MILÊNIO -->
+        <div id="mscene-museum" class="modern-zoom-scene">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <image id="mmuseum-bg" href="assets/bg/modern-museum-hd.jpg?v=2" x="0" y="0" width="756" height="1344"/>
+            <!-- Living interior FX: golden relic aura & floating dust motes -->
+            <g style="pointer-events:none; mix-blend-mode:screen;">
+              <circle cx="378" cy="512" r="115" fill="url(#modern-g-relic)" class="int-warm-pulse"/>
+              <circle cx="310" cy="460" r="2.2" fill="#fff0b0" class="int-mote"/>
+              <circle cx="435" cy="495" r="2.0" fill="#fff0b0" class="int-mote" style="animation-delay:1.5s"/>
+              <circle cx="362" cy="565" r="1.8" fill="#fff0b0" class="int-mote" style="animation-delay:3.0s"/>
+              <circle cx="408" cy="438" r="2.3" fill="#fff0b0" class="int-mote" style="animation-delay:2.2s"/>
+            </g>
+            <ellipse class="modern-hit" data-city-action="palace:profile" cx="378" cy="524" rx="188" ry="148"/>
+            <polygon class="modern-hit" data-city-action="palace:collection"
+              points="0,774 180,680 426,956 340,1184 12,1268 0,1040"/>
+            <polygon class="modern-hit" data-city-action="trophies:main"
+              points="428,722 574,698 756,826 756,1054 662,1076 426,928"/>
+
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="260" y="636" width="236" height="32" rx="2" class="modern-tag-bg"/>
+              <text x="378" y="652" class="modern-tag-txt" font-size="15">PERFIL &amp; RELÍQUIAS</text>
+
+              <rect x="78" y="1148" width="204" height="32" rx="2" class="modern-tag-bg"/>
+              <text id="mmuseum-col-txt" x="180" y="1164" class="modern-tag-txt" font-size="15">COLEÇÃO</text>
+
+              <rect x="470" y="1044" width="232" height="32" rx="2" class="modern-tag-bg"/>
+              <text x="586" y="1060" class="modern-tag-txt" font-size="14.5">TROFÉUS</text>
+              <g id="mmuseum-badge-trophies" style="display:none;">
+                <circle cx="586" cy="706" r="18" fill="#181c22" stroke="#f0cf65" stroke-width="2.5"/>
+                <circle cx="586" cy="706" r="14.5" fill="#9c6b18"/>
+                <path d="M583,696 L589,696 L588,708 L584,708 Z" fill="#fff7d1" stroke="#241500" stroke-width="0.9" stroke-linejoin="round"/>
+                <circle cx="586" cy="713.5" r="2.7" fill="#fff7d1" stroke="#241500" stroke-width="0.9"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- INTERIOR 4: ARENA — SALÃO PRINCIPAL URBANO -->
+        <div id="mscene-stadium" class="modern-zoom-scene">
+          <svg class="modern-scene-svg" viewBox="0 0 756 1344" preserveAspectRatio="xMidYMid slice">
+            <image id="marena-bg" href="assets/bg/modern-arena-hd.jpg?v=3" x="0" y="0" width="756" height="1344"/>
+            <!-- Living interior FX: starry glass atrium, golden trophy aura, PvP holo pods & deck lamp -->
+            <g style="pointer-events:none; mix-blend-mode:screen;">
+              <circle cx="118" cy="64" r="1.5" fill="#fff6d6" class="int-star"/>
+              <circle cx="242" cy="42" r="1.8" fill="#fff6d6" class="int-star" style="animation-delay:1.1s"/>
+              <circle cx="412" cy="52" r="1.4" fill="#fff6d6" class="int-star" style="animation-delay:2.3s"/>
+              <circle cx="584" cy="78" r="1.6" fill="#fff6d6" class="int-star" style="animation-delay:0.6s"/>
+              <circle cx="668" cy="46" r="1.5" fill="#fff6d6" class="int-star" style="animation-delay:1.8s"/>
+              <circle cx="332" cy="596" r="78" fill="url(#modern-g-relic)" class="int-warm-pulse"/>
+              <ellipse cx="602" cy="828" rx="95" ry="62" fill="url(#modern-g-arena-holo)" class="int-holo-pulse"/>
+              <circle cx="188" cy="948" r="82" fill="url(#modern-g-lamp)" class="int-warm-pulse" style="animation-delay:1.4s"/>
+              <circle cx="312" cy="572" r="1.8" fill="#fff0b0" class="int-mote"/>
+              <circle cx="354" cy="588" r="2.0" fill="#fff0b0" class="int-mote" style="animation-delay:1.9s"/>
+            </g>
+
+            <!-- 3 Clickable Grand Lobby Stations -->
+            <polygon class="modern-hit" data-city-action="arena:campaign"
+              points="105,335 352,295 398,530 395,725 148,735 105,630"/>
+            <polygon class="modern-hit" data-city-action="arena:ranked"
+              points="446,725 655,705 752,855 745,1035 552,1045 438,910"/>
+            <polygon class="modern-hit" data-city-action="arena:deck"
+              points="28,1015 272,965 380,1085 355,1230 165,1268 28,1165"/>
+
+            <g filter="url(#modern-shadow)" style="pointer-events:none;">
+              <rect x="172" y="728" width="164" height="32" rx="2" class="modern-tag-bg"/>
+              <text x="254" y="744" class="modern-tag-txt" font-size="15.5">TORNEIO</text>
+
+              <rect x="516" y="1026" width="176" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="604" y="1041" class="modern-tag-txt" font-size="15">ARENA PVP</text>
+
+              <rect x="116" y="1224" width="178" height="30" rx="2" class="modern-tag-bg"/>
+              <text x="205" y="1239" class="modern-tag-txt" font-size="15">MEUS DECKS</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Interior Back Button (‹ CIDADE) -->
+        <button type="button" id="btn-modern-interior-back" class="fmr-btn modern-interior-back">
+          <span class="fmr-txt" style="font-size:12px;"><span style="font-family:'Exo 2',sans-serif; margin-right:3px;">‹</span>CIDADE</span>
+        </button>
+
+        <!-- Discreet Side Edge Tab: MISSÕES -->
+        <button type="button" id="btn-missions-tab" class="missions-edge-tab" title="Missões Diárias e Semanais">
+          <span id="missions-tab-dot" class="missions-tab-dot"></span>
+          <span>MISSÕES</span>
+        </button>
+
+        <!-- Compact Missions Modal/Drawer (Diárias & Semanais) -->
+        <div id="missions-drawer-backdrop" class="missions-drawer-backdrop">
+          <div class="missions-drawer compact-missions">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(243,200,92,0.35); padding-bottom:7px;">
+              <div class="font-cinzel" style="font-size:13.5px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">📋 MISSÕES</div>
+              <button type="button" id="btn-missions-close" class="fm-btn" style="width:26px; height:26px; padding:0; font-size:11px;">✕</button>
+            </div>
+            <!-- Hidden compatibility nodes for legacy relic counter -->
+            <span id="missions-relics-count" style="display:none;">0/7</span>
+            <div id="missions-relics-grid" style="display:none;"></div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:2px;">
+              <button type="button" id="btn-missions-tab-daily" class="fm-btn-gold" style="padding:6px 4px; font-size:10.5px;">DIÁRIAS</button>
+              <button type="button" id="btn-missions-tab-weekly" class="fm-btn" style="padding:6px 4px; font-size:10.5px;">SEMANAIS</button>
+            </div>
+
+            <div id="missions-daily-list" class="no-scrollbar" style="display:flex; flex-direction:column; gap:6px; overflow-y:auto; max-height:320px;"></div>
+            <div id="missions-weekly-list" class="no-scrollbar" style="display:none; flex-direction:column; gap:6px; overflow-y:auto; max-height:320px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. BOOSTERS (BALCÃO DA LOJA DE CARTAS) -->
+      <section id="view-temple" class="screen-view shop-counter-screen" style="padding:0; gap:0; overflow:hidden; justify-content:space-between;">
+        <!-- Dynamic Per-Collection Atmospheric Backdrop -->
+        <div class="temple-dynamic-bg">
+          <div id="temple-dynamic-art" class="temple-dynamic-art"></div>
+          <div class="temple-dynamic-wash"></div>
+        </div>
+
+        <!-- Floating Help Button (Top-Right of Templo) -->
+        <button type="button" class="screen-help-btn" data-help-screen="temple" title="Ajuda do Templo" style="position:absolute; top:8px; right:10px; z-index:12;">?</button>
+
+        <!-- Free-Floating Booster Chamber with Left/Right Arrows -->
+        <div style="flex:1 1 auto; min-height:0; padding:12px 10px 4px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; gap:4px;">
+          <div style="flex-shrink:0; padding:0 26px;">
+            <div id="temple-set-code" class="font-cinzel" style="font-size:10.5px; font-weight:800; color:var(--gold-bright); letter-spacing:0.14em; text-shadow:0 2px 8px rgba(0,0,0,0.9);">FM1</div>
+            <div id="temple-set-name" class="font-cinzel" style="font-size:15.5px; font-weight:900; color:#fff; line-height:1.15; text-shadow:0 2px 12px rgba(0,0,0,0.95), 0 0 18px rgba(212,163,56,0.35);">
+              Legend of Blue Eyes White Dragon
+            </div>
+          </div>
+
+          <!-- Booster Carousel Row: Prev Arrow + 3D Pack + Next Arrow -->
+          <div class="temple-carousel-row">
+            <button type="button" id="btn-temple-prev" class="temple-nav-arrow" title="Coleção Anterior" aria-label="Coleção Anterior">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M15 5L8 12L15 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+
+            <div class="temple-pack-stage" style="flex:1; min-width:0; padding:4px 0 6px;">
+              <div id="booster-visual-box" class="real-pack-3d">
+                <img id="booster-cover-art" src="assets/packs/FM1.jpg?v=4" alt="Booster" class="real-pack-img" draggable="false" />
+                <div class="pack-foil-sheen"></div>
+                <div class="pack-edge-highlight"></div>
+              </div>
+              <div class="temple-pack-shadow"></div>
+              <div id="booster-pack-footer" style="display:none;">FM1</div>
+            </div>
+
+            <button type="button" id="btn-temple-next" class="temple-nav-arrow" title="Próxima Coleção" aria-label="Próxima Coleção">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M9 5L16 12L9 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Owned Free Boosters Indicator + Pagination Dots -->
+          <div style="display:flex; flex-direction:column; align-items:center; gap:6px; flex-shrink:0;">
+            <div id="temple-free-packs-indicator" class="hud-pill tabular" title="Boosters Grátis (4 por dia, saldo único para qualquer coleção)" style="padding:3px 10px; font-size:12px; gap:5px;">
+              <img src="assets/icons/pack.png" alt="" style="width:12px; height:18px; object-fit:contain; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.75));" draggable="false" />
+              <span id="temple-free-packs-label">4/4</span>
+              <span id="temple-free-packs-timer" style="display:none; font-size:10px; color:#93c5fd; font-weight:700;"></span>
+            </div>
+            <div id="temple-set-tabs" class="temple-set-dots">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Dock (Dynamic Free/Gold Buttons) -->
+        <div class="temple-action-dock">
+          <div style="width:100%; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+            <button type="button" id="btn-buy-pack" class="fm-btn-gold tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
+              1x PACOTE<br><span id="btn-buy-pack-sub" style="font-size:9.5px;">GRÁTIS</span>
+            </button>
+            <button type="button" id="btn-buy-pack-5" class="fm-btn tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
+              5x PACOTES<br><span id="btn-buy-pack-5-sub" style="font-size:9.5px; color:#fde047;">1.250 G</span>
+            </button>
+            <button type="button" id="btn-buy-pack-10" class="fm-btn tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
+              10x PACOTES<br><span id="btn-buy-pack-10-sub" style="font-size:9.5px; color:#fde047;">2.500 G</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1B. PERFIL DO DUELISTA (MUSEU DO MILÊNIO — MASTER DUEL) -->
+      <section id="view-profile" class="screen-view md-screen" style="padding:8px; gap:8px;">
+        <div id="profile-scroll-body" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:9px; padding-bottom:12px;">
+          <!-- Populated by renderProfileScreen() -->
+        </div>
+      </section>
+
+      <!-- 2. COLEÇÃO (ACCORDION BY SET — MASTER DUEL) -->
+      <section id="view-collection" class="screen-view md-screen" style="padding:8px; gap:7px;">
+        <div class="fm-window" style="padding:7px 10px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span class="font-cinzel" style="font-size:13px; font-weight:900; color:var(--gold-bright);">COLEÇÃO</span>
+          <button type="button" class="screen-help-btn" data-help-screen="collection" title="Ajuda da Coleção">?</button>
+        </div>
+
+        <!-- Collapsible Sets Accordion -->
+        <div id="collection-accordion" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:7px; padding-bottom:8px;">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 3. LOJA DE CARTAS (COMPRA & VENDA + FUSÃO + TROCA NO CAFÉ) -->
+      <section id="view-shop" class="screen-view shop-counter-screen" style="padding:8px; gap:6px;">
+        <div id="shop-buy-sell-bar" class="fm-window" style="padding:7px 9px; flex-shrink:0; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <span class="font-cinzel" style="font-size:12.5px; font-weight:900; color:var(--gold-bright);">LOJA DE CARTAS</span>
+            <button type="button" class="screen-help-btn" data-help-screen="shop" title="Ajuda da Loja">?</button>
+          </div>
+          <!-- Toggle limpo: Comprar vs Vender Repetidas (Fusão e Boosters na barra superior) -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button type="button" id="shop-subtab-buy" class="fm-btn-gold" style="padding:6px 4px; font-size:10px;">
+              🛒 COMPRAR CARTAS
+            </button>
+            <button type="button" id="shop-subtab-sell" class="fm-btn" style="padding:6px 4px; font-size:10px;">
+              💰 REPETIDAS (<span id="dup-total-badge" class="tabular">0</span>)
+            </button>
+            <button type="button" id="shop-subtab-fusion" class="fm-btn" style="display:none;">FUSÃO</button>
+            <button type="button" id="shop-subtab-trade" class="fm-btn" style="display:none;">TROCA</button>
+          </div>
+        </div>
+
+        <!-- Shop Buy Subview -->
+        <div id="shop-buy-panel" style="flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <select id="shop-set-filter" style="flex:0.95; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:5px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;">
+              <option value="ALL" selected>Todas as Coleções (FM1–FM2)</option>
+              <option value="FM1">FM1 — Vol 1 - Soberania das Sombras</option>
+              <option value="FM2">FM2 — Vol 2 - Fúria do Proibido</option>
+            </select>
+            <input type="text" id="shop-search-input" placeholder="Buscar comum..." style="flex:1.05; min-width:0; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:5px 7px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;" />
+          </div>
+          <div id="shop-buy-grid" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; align-content:start; padding-bottom:6px;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Shop Sell Duplicates Subview -->
+        <div id="shop-sell-panel" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; gap:6px;">
+          <div class="fm-window-lapis" style="padding:7px 9px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div style="font-size:11px;">
+              <div style="color:var(--text-muted);">Excedentes (mantém 1 cópia):</div>
+              <div style="font-weight:800; color:var(--gold-bright);">Valor total: <span id="dup-sell-value" class="tabular">0</span> G</div>
+            </div>
+            <button type="button" id="btn-sell-all-dups" class="fm-btn-gold" style="padding:6px 10px; font-size:10px;">
+              VENDER TUDO
+            </button>
+          </div>
+          <div id="shop-sell-list" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-bottom:6px;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Shop Fusion Lab Subview (5 cartas raridade X + Fragmentos do Milênio -> 1 carta raridade X+1) -->
+        <div id="shop-fusion-panel" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; gap:6px;">
+          <div class="fm-window-lapis" style="padding:7px 9px; flex-shrink:0; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <div class="font-cinzel" style="font-size:11px; font-weight:900; color:var(--gold-bright);">⚗️ LABORATÓRIO DE FUSÃO</div>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <div class="hud-pill tabular" title="Saldo de Fragmentos do Milênio" style="padding:2px 8px; font-size:10.5px; gap:4px; color:#e879f9; border-color:rgba(232,121,249,0.55);">
+                  <span>✨</span>
+                  <span id="fusion-dust-balance" style="color:#f5d0fe; font-weight:900;">200</span>
+                  <span style="font-size:9px; color:#cbd5e1;">FRAG.</span>
+                </div>
+                <button type="button" id="btn-fusion-help" class="screen-help-btn" title="Como funciona a Fusão e os Fragmentos">?</button>
+              </div>
+            </div>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <select id="fusion-rarity-select" style="flex:1; background:#140e08; color:var(--text-parchment); border:1px solid var(--gold-mid); padding:5px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;">
+                <option value="Comum">5x Comum ➔ Rara (50 Frag.)</option>
+                <option value="Rara">5x Rara ➔ Super Rara (150 Frag.)</option>
+                <option value="Super Rara">5x Super ➔ Ultra Rara (400 Frag.)</option>
+                <option value="Ultra Rara">5x Ultra ➔ Secreta (1.000 Frag.)</option>
+              </select>
+              <button type="button" id="btn-fusion-auto" class="fm-btn" style="padding:5px 8px; font-size:9.5px;">AUTO (5)</button>
+              <button type="button" id="btn-fusion-clear" class="fm-btn" style="padding:5px 8px; font-size:9.5px;">LIMPAR</button>
+            </div>
+            <!-- 5 Slots Visuais de Sacrifício -> Resultado -->
+            <div class="md-fusion-stage">
+              <div id="fusion-visual-slots" class="md-f-slots"></div>
+              <div class="md-f-arrow">➔</div>
+              <div class="md-f-result">
+                <span>?</span>
+                <span id="fusion-target-rarity-lbl" style="font-size:7.5px; color:#f5d0fe; text-transform:uppercase;">RARA</span>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <span id="fusion-counter-label" class="tabular" style="font-size:11px; font-weight:800; color:var(--gold-bright);">Selecionadas: 0 / 5</span>
+              <button type="button" id="btn-fusion-execute" class="fm-btn-gold" style="padding:6px 12px; font-size:10.5px;" disabled>
+                ⚗️ FUNDIR (-50 FRAG.)
+              </button>
+            </div>
+          </div>
+
+          <div id="fusion-result-banner" class="fm-window" style="display:none; padding:7px 9px; flex-shrink:0; align-items:center; justify-content:space-between; gap:8px; border-color:#4ade80;">
+            <!-- Populated when a fusion completes -->
+          </div>
+
+          <div id="fusion-cards-grid" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:max-content; align-items:start; align-content:start; gap:6px; padding-bottom:6px;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Shop Multiplayer Trade Subview (acessada pelo Café dos Duelistas) -->
+        <div id="shop-trade-panel" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; gap:7px;">
+          <div class="fm-window-lapis" style="padding:10px 11px; flex-shrink:0; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <div class="font-cinzel" style="font-size:12.5px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">🤝 TROCA DE CARTAS</div>
+              <button type="button" id="btn-trade-costs-help" class="screen-help-btn" title="Custos em Fragmentos do Milênio">?</button>
+            </div>
+            <div id="trade-status-text" style="display:none; font-size:10.5px; color:var(--text-muted);"></div>
+
+            <!-- Lobby Idle -->
+            <div id="trade-lobby-box" style="display:flex; flex-direction:column; gap:8px;">
+              <button type="button" id="btn-trade-create" class="fm-btn-gold" style="padding:10px; font-size:11px;">
+                CRIAR SALA
+              </button>
+              <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+                <input type="text" id="trade-room-input" maxlength="12" placeholder="Código (ex: TRC-4821)" style="width:100%; background:#0a0f1f; color:var(--gold-bright); border:1px solid var(--gold-mid); padding:8px; font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;" />
+                <button type="button" id="btn-trade-join" class="fm-btn" style="padding:8px 14px; font-size:10.5px;">ENTRAR</button>
+              </div>
+            </div>
+
+            <!-- Waiting for Peer -->
+            <div id="trade-wait-box" style="display:none; flex-direction:column; gap:7px; align-items:center; padding:8px; background:rgba(6,10,22,0.72); border:1px solid var(--gold-mid);">
+              <div style="font-size:10px; color:var(--text-muted);">CÓDIGO DA SALA DE TROCA:</div>
+              <div id="trade-room-code-display" class="font-cinzel tabular" style="font-size:21px; font-weight:900; color:#4ade80; letter-spacing:0.12em;">TRC-0000</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%;">
+                <button type="button" id="btn-trade-copy" class="fm-btn-gold" style="padding:7px; font-size:10px;">📋 COPIAR</button>
+                <button type="button" id="btn-trade-cancel" class="fm-btn-crimson" style="padding:7px; font-size:10px;">CANCELAR</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Connected Trade Room -->
+          <div id="trade-active-room" style="display:none; flex:1 1 auto; min-height:0; flex-direction:column; gap:6px;">
+            <div class="fm-window" style="padding:6px 8px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <div style="font-size:10.5px; color:var(--text-parchment); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                Trocando com: <strong id="trade-peer-name" style="color:#4ade80;">Amigo</strong>
+              </div>
+              <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                <span class="hud-pill tabular" style="padding:2px 6px; font-size:10px; color:#f5d0fe; border-color:rgba(232,121,249,0.5);">✨ <span id="trade-dust-balance">0</span> FRAG.</span>
+                <button type="button" id="btn-trade-leave" class="fm-btn-crimson" style="padding:4px 7px; font-size:9px;">SAIR</button>
+              </div>
+            </div>
+
+            <!-- Offers Side-by-Side / Stacked -->
+            <div class="fm-window" style="padding:6px 8px; flex-shrink:0; display:flex; flex-direction:column; gap:5px;">
+              <div style="display:flex; flex-direction:column; gap:2px;">
+                <div style="font-size:9.5px; font-weight:800; color:var(--gold-bright);">SUA OFERTA (toque na carta para remover):</div>
+                <div id="trade-my-offer-row" class="no-scrollbar" style="display:flex; align-items:center; gap:5px; overflow-x:auto; min-height:58px; padding:3px; background:rgba(5,9,18,0.65); border:1px solid rgba(216,188,116,0.28);"></div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:2px;">
+                <div style="font-size:9.5px; font-weight:800; color:#7dd3fc;">OFERTA DO AMIGO:</div>
+                <div id="trade-peer-offer-row" class="no-scrollbar" style="display:flex; align-items:center; gap:5px; overflow-x:auto; min-height:58px; padding:3px; background:rgba(5,9,18,0.65); border:1px solid rgba(125,211,252,0.28);"></div>
+              </div>
+              <div id="trade-rule-banner" style="font-size:10px; font-weight:800; color:#fde047; text-align:center;">
+                Os dois duelistas precisam oferecer cartas.
+              </div>
+              <button type="button" id="btn-trade-confirm" class="fm-btn-gold" style="padding:8px; font-size:11px;" disabled>
+                CONFIRMAR TROCA
+              </button>
+            </div>
+
+            <!-- Category Picker & Owned Cards Pool -->
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+              <span style="font-size:10px; font-weight:800; color:var(--text-muted); white-space:nowrap;">SUAS CARTAS:</span>
+              <select id="trade-tier-select" style="flex:1; background:#140e08; color:var(--text-parchment); border:1px solid var(--gold-mid); padding:5px; font-family:'Rajdhani',sans-serif; font-size:11.5px; font-weight:700;">
+                <option value="Comum">Comum (50 Frag.)</option>
+                <option value="Rara">Rara (75 Frag.)</option>
+                <option value="Super Rara">Super Rara (100 Frag.)</option>
+                <option value="Ultra Rara">Ultra Rara (150 Frag.)</option>
+                <option value="Secreta Rara">Secreta Rara (200 Frag.)</option>
+                <option value="Holo">✧ Holo (250 Frag.)</option>
+                <option value="Foil">✦ Foil (300 Frag.)</option>
+              </select>
+            </div>
+
+            <div id="trade-cards-pool" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:max-content; align-items:start; align-content:start; gap:6px; padding-bottom:6px;">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. ARENA (TORNEIO MUNDIAL + RANQUEADA + PVP PRIVADO + QUIZ + TREINAMENTO) -->
+      <section id="view-arena" class="screen-view arena-screen-bg" style="padding:8px; gap:6px;">
+        <!-- Mode Switcher (hidden now that #room-subnav handles Arena/Bazar navigation cleanly) -->
+        <div style="display:none; grid-template-columns:repeat(5, 1fr) 26px; gap:4px; align-items:center; flex-shrink:0;">
+          <button type="button" id="arena-tab-campaign" class="fm-btn-gold" style="padding:6px 2px; font-size:9px;">CAMPANHA</button>
+          <button type="button" id="arena-tab-challenges" class="fm-btn" style="padding:6px 2px; font-size:9px;">DESAFIOS</button>
+          <button type="button" id="arena-tab-ranked" class="fm-btn" style="padding:6px 2px; font-size:9px;">RANQUE</button>
+          <button type="button" id="arena-tab-pvp" class="fm-btn" style="padding:6px 2px; font-size:9px;">PvP</button>
+          <button type="button" id="arena-tab-quiz" class="fm-btn" style="padding:6px 2px; font-size:9px;">QUIZ</button>
+          <button type="button" class="screen-help-btn" data-help-screen="arena" title="Ajuda da Arena" style="justify-self:center;">?</button>
+        </div>
+
+        <!-- Arena Energy Bar -->
+        <div id="arena-energy-bar" class="fm-window tabular" style="padding:5px 9px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:10.5px;">
+          <div style="display:flex; align-items:center; gap:5px;">
+            <span>⚡</span>
+            <strong id="arena-energy-text" style="color:#7dd3fc;">Energia: 10 / 10</strong>
+          </div>
+          <div id="arena-energy-regen" style="color:var(--text-muted); font-weight:700;">
+            Cheia • 1 ⚡ por Duelo (Quiz grátis)
+          </div>
+        </div>
+
+        <!-- A) TORNEIO MUNDIAL (FORBIDDEN MEMORIES) -->
+        <div id="arena-panel-campaign" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:7px;">
+          <div class="md-jumb">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <div>
+                <div style="font-size:9.5px; color:#5cb8ff; font-weight:800; letter-spacing:0.6px; text-transform:uppercase;">Campeonato Mundial · 8.000 LP</div>
+                <div class="font-cinzel" style="font-size:13px; font-weight:900; color:#f3c85c; letter-spacing:1.1px;">🏆 TORNEIO DO MILÊNIO</div>
+              </div>
+              <button type="button" id="btn-tour-help" class="screen-help-btn" title="Regras do Torneio">?</button>
+            </div>
+            <div class="md-diff-bar" id="tour-diff-bar">
+              <button type="button" class="md-diff-btn active" data-tour-diff="normal">I · NORMAL<span>Deck Básico · 1x</span></button>
+              <button type="button" class="md-diff-btn" data-tour-diff="hard">II · DIFÍCIL<span>Deck Avançado · 1.5x</span></button>
+              <button type="button" class="md-diff-btn" data-tour-diff="legend">III · LENDÁRIO<span>Deck Máximo · 2x</span></button>
+            </div>
+          </div>
+          <div id="campaign-boss-list" style="display:flex; flex-direction:column; gap:7px; padding-bottom:10px;">
+            <!-- Populated by renderArenaHub() -->
+          </div>
+        </div>
+
+        <!-- B) RANKED MODE -->
+        <div id="arena-panel-ranked" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; justify-content:space-between; gap:8px;">
+          <div class="fm-window-lapis" style="padding:12px; text-align:center; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span class="font-cinzel" style="font-size:11px; color:#8ea8d4; letter-spacing:0.08em; font-weight:800;">LIGA DO MILÊNIO</span>
+              <button type="button" id="btn-ranked-help" class="screen-help-btn" title="Regras da Ranqueada">?</button>
+            </div>
+            <div id="ranked-tier-emblem" class="md-rank-emblem" style="background:none; border:none; box-shadow:none; width:auto; height:auto;"></div>
+            <div id="ranked-tier-name" class="font-cinzel" style="font-size:19px; font-weight:900; color:#f3c85c; letter-spacing:1.4px;">BRONZE</div>
+            <div id="ranked-dp-cap-pill" class="tabular" style="font-size:10.5px; font-weight:800; color:#fde047;">⚡ Limite do Rank: 3.000 DP</div>
+            <div style="font-size:10px; color:#8ea8d4;">+300 G · ✨ Fragmentos do Milênio por vitória</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+              <div class="fm-window" style="padding:7px 6px;">
+                <div style="font-size:9.5px; color:#8ea8d4; font-weight:700;">PROMOÇÃO (<span id="ranked-win-streak" class="tabular" style="color:#4ade80;">0 / 5</span>)</div>
+                <div id="ranked-win-dots" class="md-dots"></div>
+              </div>
+              <div class="fm-window" style="padding:7px 6px;">
+                <div style="font-size:9.5px; color:#8ea8d4; font-weight:700;">QUEDA (<span id="ranked-loss-streak" class="tabular" style="color:#f87171;">0 / 3</span>)</div>
+                <div id="ranked-loss-dots" class="md-dots"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fm-window" style="padding:9px 11px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div style="min-width:0;">
+              <div style="font-size:9.5px; color:#8ea8d4; text-transform:uppercase; font-weight:800;">Deck Ativo</div>
+              <div id="ranked-active-deck-name" style="font-size:13px; font-weight:800; color:#f4f7ff;">Auto-Deck</div>
+              <div id="ranked-active-deck-sub" style="font-size:10.5px; color:#5cb8ff; font-weight:700;">Pronto para duelo</div>
+            </div>
+            <button type="button" id="btn-ranked-quick-deck" class="fm-btn" style="padding:7px 10px; font-size:10px; flex-shrink:0;">✎ TROCAR</button>
+          </div>
+
+          <button type="button" id="btn-start-ranked" class="fm-btn-gold" style="padding:12px; font-size:13px;">
+            ⚔️ DUELAR NA RANQUEADA
+          </button>
+        </div>
+
+        <!-- B2) PVP 1v1 PRIVADO (CAFÉ DOS DUELISTAS) -->
+        <div id="arena-panel-pvp" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; gap:8px;">
+          <div class="fm-window-lapis" style="padding:11px; display:flex; flex-direction:column; gap:9px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <div class="font-cinzel" style="font-size:13px; font-weight:900; color:#f3c85c;">⚔️ DUELO PRIVADO 1v1</div>
+              <button type="button" id="btn-pvp-help" class="screen-help-btn" title="Regras do Duelo Privado">?</button>
+            </div>
+            <div id="pvp-lobby-status" style="display:none; font-size:11px; color:var(--text-muted);"></div>
+
+            <div id="pvp-idle-box" style="display:flex; flex-direction:column; gap:8px;">
+              <button type="button" id="btn-pvp-create" class="fm-btn-gold" style="padding:10px; font-size:11.5px;">
+                CRIAR SALA
+              </button>
+              <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+                <input type="text" id="pvp-room-input" maxlength="12" placeholder="Código (ex: YGO-4821)" style="width:100%; background:#0a0f1f; color:var(--gold-bright); border:1px solid var(--gold-mid); padding:8px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;" />
+                <button type="button" id="btn-pvp-join" class="fm-btn" style="padding:8px 14px; font-size:10.5px;">ENTRAR</button>
+              </div>
+            </div>
+
+            <div id="pvp-waiting-box" style="display:none; flex-direction:column; gap:8px; align-items:center; padding:8px; background:rgba(6,10,22,0.72); border:1px solid var(--gold-mid);">
+              <div style="font-size:10px; color:var(--text-muted);">CÓDIGO DA SUA SALA:</div>
+              <div id="pvp-room-code-display" class="font-cinzel tabular" style="font-size:22px; font-weight:900; color:#4ade80; letter-spacing:0.12em;">YGO-0000</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%;">
+                <button type="button" id="btn-pvp-copy" class="fm-btn-gold" style="padding:7px; font-size:10px;">📋 COPIAR</button>
+                <button type="button" id="btn-pvp-cancel" class="fm-btn-crimson" style="padding:7px; font-size:10px;">CANCELAR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- C) QUIZ MODE (ONLY CARD NAME GUESSING) -->
+        <div id="arena-panel-quiz" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; justify-content:space-between; gap:6px;">
+          <div class="fm-window" style="padding:7px 9px; display:flex; flex-direction:column; gap:3px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span class="font-cinzel" style="font-size:11px; font-weight:800; color:var(--gold-bright);">DESAFIO DO NOME (GRÁTIS)</span>
+              <span id="quiz-daily-badge" class="tabular" style="font-size:10.5px; color:#86efac; font-weight:800;">10 / 10 hoje</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--text-muted);">
+              <span>Combo: <strong id="quiz-streak-text" class="tabular" style="color:#fde047;">0 / 10</strong></span>
+              <span>10 seguidas = <strong style="color:#fde047;">+1 Pacote Grátis!</strong></span>
+            </div>
+          </div>
+
+          <div class="fm-window-lapis" style="flex:1 1 auto; min-height:0; padding:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;">
+            <div style="font-size:11px; color:var(--text-muted);">Qual é o nome oficial desta carta?</div>
+            <img id="quiz-card-img" src="assets/cards/89631139.jpg" alt="Quiz" style="width:136px; height:136px; object-fit:cover; border:2px solid var(--gold-bright); box-shadow:0 6px 18px rgba(0,0,0,0.85);" />
+            <div id="quiz-feedback" style="font-size:12px; font-weight:800; min-height:18px; color:var(--gold-bright);"></div>
+          </div>
+
+          <div id="quiz-options-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; flex-shrink:0;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- A2) ELEMENT & DECK POWER CHALLENGES -->
+        <div id="arena-panel-challenges" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:none; flex-direction:column; gap:6px;">
+          <div class="fm-window" style="padding:7px 9px; font-size:11px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <div class="font-cinzel" style="font-weight:800; color:var(--gold-bright);">DESAFIOS DE ELEMENTO &amp; PODER</div>
+              <div style="color:var(--text-muted); font-size:10.5px;">Use decks temáticos e de poder limitado para ganhar Ouro e Boosters Grátis!</div>
+            </div>
+            <button type="button" class="fm-btn-gold" data-nav="deck" style="padding:5px 8px; font-size:9.5px; flex-shrink:0;">🃏 DECKS</button>
+          </div>
+          <div id="arena-challenges-list" style="display:flex; flex-direction:column; gap:6px; padding-bottom:6px;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- D) ACTIVE DUEL BOARD OVERLAY INSIDE ARENA (POKÉMON TCG POCKET LAYOUT) -->
+        <div id="arena-duel-screen" style="display:none; flex:1 1 auto; min-height:0; flex-direction:column;">
+          <div id="duel-arena-wrap">
+            <div id="duel-board-grid" class="pocket-arena">
+              <div class="arena-rim"></div>
+
+              <!-- TOP-RIGHT FLOATING RIVAL HUD PILL -->
+              <div class="hud-pill-opp">
+                <span class="pill-stars tabular"><img src="assets/icons/star.svg?v=3" alt="★" draggable="false" /><span id="duel-opp-stars">4/4</span></span>
+                <div class="pill-col" style="align-items:flex-end;">
+                  <div class="pill-top">
+                    <span id="duel-opp-name" class="font-cinzel pill-name" style="color:#fca5a5;">OPONENTE</span>
+                    <span id="duel-opp-lp" class="pill-lp tabular" style="color:#f87171;">8000</span>
+                  </div>
+                  <div class="duel-lp-bar pill-lp-bar"><div id="duel-opp-lp-ghost" class="duel-lp-ghost"></div><div id="duel-opp-lp-fill" class="duel-lp-fill"></div></div>
+                </div>
+                <img id="duel-opp-portrait" src="" alt="" draggable="false" class="duel-hud-avatar" style="display:none;" />
+              </div>
+
+              <!-- TOP-CENTER RIVAL HAND FAN -->
+              <div id="duel-opp-hand-strip"></div>
+
+              <!-- FLOATING LOG TOAST (compact, non-intrusive) -->
+              <div id="duel-log-line" class="duel-log-toast">Selecione uma carta da mão</div>
+
+              <!-- LEFT EDGE PEEKING: RIVAL GY + RIVAL DECK + SHARED FIELD -->
+              <div class="edge-pile z-gy pile-opp-gy" title="Cemitério Rival">
+                <span class="pile-tag">GY</span>
+                <span class="pile-count tabular" id="duel-opp-gy-cnt">0</span>
+              </div>
+              <div class="edge-pile z-deck pile-opp-deck" title="Baralho Rival">
+                <span class="pile-tag">DECK</span>
+                <span class="pile-count tabular" id="duel-opp-deck-cnt">25</span>
+              </div>
+              <div class="edge-pile z-field pile-shared-field" id="duel-shared-field" title="Terreno (Compartilhado)">
+                <span class="pile-tag" style="color:#86efac;">TERR.</span>
+              </div>
+
+              <!-- RIGHT EDGE PEEKING (DIAGONAL MIRROR): PLAYER DECK + PLAYER GY -->
+              <div class="edge-pile z-deck pile-plr-deck" title="Seu Baralho">
+                <span class="pile-tag">DECK</span>
+                <span class="pile-count tabular" id="duel-plr-deck-cnt">25</span>
+              </div>
+              <div class="edge-pile z-gy pile-plr-gy" title="Seu Cemitério">
+                <span class="pile-tag">GY</span>
+                <span class="pile-count tabular" id="duel-plr-gy-cnt">0</span>
+              </div>
+
+              <!-- RIGHT-CENTER FLOATING PASS TURN + 30s TURN TIMER -->
+              <div id="duel-bar-default" class="floating-pass-wrap">
+                <div id="duel-turn-timer" class="duel-turn-timer tabular">30s</div>
+                <button type="button" id="btn-duel-battle" class="floating-pass-btn">PASSAR<br/>TURNO</button>
+              </div>
+
+              <!-- BOTTOM-LEFT FLOATING MENU BUTTON & POPOVER -->
+              <button type="button" id="btn-duel-menu" class="floating-menu-btn" title="Menu do Duelo">☰</button>
+              <div id="duel-menu-popover" class="duel-menu-popover">
+                <div class="duel-menu-row">
+                  <span id="duel-turn-badge" class="font-cinzel" style="font-size:10px; font-weight:900; color:var(--gold-bright);">T1</span>
+                  <button type="button" id="btn-duel-sfx" class="duel-mini-toggle active" title="Som">🔊</button>
+                  <button type="button" id="btn-duel-speed" class="duel-mini-toggle" title="Velocidade 1x / 2x">1x</button>
+                </div>
+                <button type="button" id="btn-duel-tutorial" class="fm-btn" style="padding:6px 10px; font-size:9.5px; width:100%;">🎓 TUTORIAL</button>
+                <button type="button" id="btn-duel-surrender" class="fm-btn-crimson" style="padding:6px 10px; font-size:9.5px; width:100%;">🏳️ SAIR / RENDER</button>
+              </div>
+
+              <!-- CENTER FULL-HEIGHT DUEL FIELD (EGYPTIAN 3-ZONE CROSS PLAYMAT) -->
+              <div class="duel-board-stage" id="duel-board-stage">
+                <div class="duel-field-zone-rect">
+                  <div id="duel-field-backdrop" class="duel-field-backdrop"></div>
+                  <div class="duel-half-box">
+                    <div id="row-opp-st" class="board-row row-st"></div>
+                    <div id="row-opp-mon" class="board-row row-mon"></div>
+                  </div>
+                  <div class="duel-center-band">
+                    <div class="duel-center-medallion">
+                      <img src="assets/playmat/millennium-eye-center.png" alt="Olho do Milênio" draggable="false" />
+                    </div>
+                  </div>
+                  <div class="duel-half-box">
+                    <div id="row-plr-mon" class="board-row row-mon"></div>
+                    <div id="row-plr-st" class="board-row row-st"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- FLOATING CONTEXTUAL CARD ACTIONS (SHOWS WHEN HAND CARD IS SELECTED) -->
+              <div id="duel-bar-card" class="card-action-pop" style="display:none;">
+                <button type="button" id="btn-duel-summon-atk" class="pop-btn atk" disabled>INVOCAR ATK</button>
+                <button type="button" id="btn-duel-summon-def" class="pop-btn def" disabled>DEF</button>
+                <button type="button" id="btn-duel-discard" class="pop-btn disc" disabled>DESC.</button>
+                <button type="button" id="btn-duel-cancel-sel" class="pop-btn cancel" title="Cancelar">✕</button>
+              </div>
+
+              <!-- BOTTOM-LEFT FLOATING PLAYER HUD PILL -->
+              <div class="hud-pill-plr">
+                <div class="pill-col">
+                  <div class="pill-top">
+                    <span class="font-cinzel pill-name" style="color:#86efac;">VOCÊ</span>
+                    <span id="duel-player-lp" class="pill-lp tabular" style="color:#4ade80;">8000</span>
+                  </div>
+                  <div class="duel-lp-bar pill-lp-bar"><div id="duel-plr-lp-ghost" class="duel-lp-ghost"></div><div id="duel-plr-lp-fill" class="duel-lp-fill plr"></div></div>
+                </div>
+                <span class="pill-stars tabular"><img src="assets/icons/star.svg?v=3" alt="★" draggable="false" /><span id="duel-plr-stars">4/4</span></span>
+              </div>
+
+              <!-- BOTTOM-CENTER PLAYER HAND FAN -->
+              <div id="duel-hand-bar" class="plr-hand-fan"></div>
+
+              <!-- FX, WebGL Shader Canvas & Forbidden Memories Clash Overlay -->
+              <div id="duel-fx-layer"></div>
+              <canvas id="duel-webgl-vfx"></canvas>
+              <div id="fm-clash-overlay">
+                <div id="clash-sub" class="clash-sub-banner">CONFRONTO DE MONSTROS</div>
+                <div id="clash-stage" class="clash-stage"></div>
+                <div id="clash-dmg" class="clash-dmg-banner tabular"></div>
+              </div>
+
+              <!-- Interactive Duel Picker Overlay (Monster Reborn / Premature Burial / Call of the Haunted / Trap Hole) -->
+              <div id="duel-picker-overlay" class="duel-picker-overlay">
+                <div class="duel-picker-box">
+                  <div id="duel-picker-title" class="font-cinzel duel-picker-title">ESCOLHA UMA CARTA</div>
+                  <div id="duel-picker-sub" class="duel-picker-sub"></div>
+                  <div id="duel-picker-grid" class="duel-picker-grid no-scrollbar"></div>
+                  <div id="duel-picker-actions" class="duel-picker-actions">
+                    <button type="button" id="btn-duel-picker-cancel" class="fm-btn-crimson" style="padding:7px 14px; font-size:10px;">CANCELAR</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. TROFÉUS (MUSEU DO MILÊNIO — MASTER DUEL) -->
+      <section id="view-trophies" class="screen-view md-screen" style="padding:8px; gap:7px;">
+        <div class="md-panel gold-frame" style="padding:9px 11px; display:flex; flex-direction:column; gap:7px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div>
+              <span class="font-cinzel" style="font-size:13px; font-weight:900; color:var(--md-accent); letter-spacing:1.2px;">TROFÉUS</span>
+              <div id="trophies-header-summary" class="tabular" style="font-size:10.5px; font-weight:700; color:var(--md-muted); margin-top:1px;">Relíquias &amp; Medalhões</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span id="trophies-pin-counter" class="md-pvp-pill">★ 0 / 3 no Perfil</span>
+              <button type="button" class="screen-help-btn" data-help-screen="trophies" title="Ajuda dos Troféus">?</button>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button type="button" id="trophies-tab-trophies" class="fm-btn-gold" style="padding:6px 4px; font-size:10px; position:relative;">
+              🏆 TROFÉUS
+              <span id="subtab-goals-dot" style="display:none; margin-left:3px; color:#dc2626; font-weight:900;">●</span>
+            </button>
+            <button type="button" id="trophies-tab-decks" class="fm-btn" style="padding:6px 4px; font-size:10px; position:relative;">
+              🃏 BARALHOS
+              <span id="subtab-decks-dot" style="display:none; margin-left:3px; color:#dc2626; font-weight:900;">●</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros da aba Troféus -->
+        <div id="trophies-filter-bar" class="md-filter-row no-scrollbar">
+          <button type="button" class="md-fchip active" data-trophy-filter="all">Todos</button>
+          <button type="button" class="md-fchip" data-trophy-filter="done">Conquistados</button>
+          <button type="button" class="md-fchip" data-trophy-filter="progress">Em Progresso</button>
+          <button type="button" class="md-fchip" data-trophy-filter="pinned">No Perfil</button>
+        </div>
+
+        <!-- Sub-aba 1: Troféus em Degraus (Relíquia do Milênio) -->
+        <div id="trophies-panel-trophies" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:7px; padding-bottom:10px;">
+          <!-- Populated by renderTrophies() -->
+        </div>
+
+        <!-- Sub-aba 2: Baralhos de Personagens -->
+        <div id="trophies-panel-decks" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:none; flex-direction:column; gap:7px; padding-bottom:10px;">
+          <!-- Populated by renderTrophies() -->
+        </div>
+      </section>
+
+      <!-- 6. CONSTRUTOR DE DECKS (3 SLOTS SALVOS • ACESSO PELO TOP HUD) -->
+      <section id="view-deck" class="screen-view arena-screen-bg" style="padding:5px; gap:4px; overflow:hidden;">
+        <div class="fm-window deck-top-panel">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+              <span class="font-cinzel" style="font-size:11px; font-weight:900; color:var(--gold-bright); white-space:nowrap;">🃏 DECKS</span>
+              <span id="deck-power-badge" class="tabular" style="font-size:9.5px; font-weight:800; color:#7dd3fc;">0 DP</span>
+              <span id="deck-builder-count" class="tabular" style="font-size:9.5px; font-weight:800; color:#fde047;">0 / 30</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+              <button type="button" id="btn-deck-toggle-auto" class="deck-drawer-btn" title="Opções do deck e Auto-Deck">⚙ Opções</button>
+              <button type="button" class="screen-help-btn" data-help-screen="deck" title="Ajuda do Construtor de Decks">?</button>
+            </div>
+          </div>
+
+          <!-- 3 Saved Deck Slots -->
+          <div id="deck-slots-bar" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px;">
+            <button type="button" class="fm-btn-gold deck-slot-btn" data-deck-slot="0" style="padding:3px 3px; font-size:8.5px;">DECK 1</button>
+            <button type="button" class="fm-btn deck-slot-btn" data-deck-slot="1" style="padding:3px 3px; font-size:8.5px;">DECK 2</button>
+            <button type="button" class="fm-btn deck-slot-btn" data-deck-slot="2" style="padding:3px 3px; font-size:8.5px;">DECK 3</button>
+          </div>
+
+          <!-- Collapsible Options & Smart Auto-Build Drawer -->
+          <div id="deck-auto-drawer" class="deck-drawer-panel">
+            <div style="display:grid; grid-template-columns:1fr auto; gap:4px; align-items:center;">
+              <input type="text" id="deck-name-input" class="deck-input" maxlength="20" placeholder="Nome do Deck..." />
+              <button type="button" id="btn-deck-toggle-mode" class="fm-btn" style="padding:5px 7px; font-size:9px; white-space:nowrap;">MODO: AUTO-DECK</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+              <select id="deck-auto-dp" class="deck-select" style="color:#7dd3fc;">
+                <option value="0">DP: Sem Limite (Mestre / Torneio)</option>
+                <option value="2400">DP: ≤ 2.400 (Bronze)</option>
+                <option value="3000">DP: ≤ 3.000 (Prata)</option>
+                <option value="3700">DP: ≤ 3.700 (Ouro)</option>
+                <option value="4500">DP: ≤ 4.500 (Diamante)</option>
+                <option value="5300">DP: ≤ 5.300 (Esmeralda)</option>
+                <option value="6100">DP: ≤ 6.100 (Campeão)</option>
+                <option value="7000">DP: ≤ 7.000 (Lenda)</option>
+              </select>
+              <select id="deck-auto-attr" class="deck-select" style="color:#fde047;">
+                <option value="ALL">Auto Foco: Equilibrado</option>
+                <option value="Spellcaster">Mago</option>
+                <option value="Warrior">Guerreiro</option>
+                <option value="Fiend">Demônio</option>
+                <option value="Zombie">Zumbi</option>
+                <option value="Fairy">Fada</option>
+                <option value="Rock">Rocha</option>
+                <option value="Aqua">Aqua</option>
+                <option value="Fish">Peixe</option>
+                <option value="Plant">Planta</option>
+                <option value="Dragon">Dragão</option>
+                <option value="LOW_STAR">⭐ Peso-Pena (★≤4)</option>
+              </select>
+            </div>
+            <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:4px;">
+              <button type="button" id="btn-deck-autofill" class="fm-btn-gold" style="padding:5px 4px; font-size:9.5px;">⚡ MONTAR AUTO</button>
+              <button type="button" id="btn-deck-clear" class="fm-btn-crimson" style="padding:5px 4px; font-size:9.5px;">LIMPAR SLOT</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="deck-strip-panel" class="fm-window-lapis deck-strip-panel">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:9.5px; color:var(--text-muted);">
+            <span id="deck-attr-summary" class="tabular" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Toque na carta para remover</span>
+            <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+              <span id="deck-builder-status" style="font-weight:800; color:#fde047;">Auto-Deck Ativo</span>
+              <button type="button" id="btn-deck-toggle-strip" class="deck-strip-toggle-btn" title="Recolher/expandir cartas do deck">▾</button>
+            </div>
+          </div>
+          <div id="deck-builder-current" class="no-scrollbar" style="display:flex; gap:4px; overflow-x:auto; min-height:44px; align-items:center; padding-bottom:1px;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="deck-filter-wrap">
+          <div class="deck-filter-toolbar">
+            <input type="text" id="deck-builder-search" class="deck-input" placeholder="🔍 Buscar carta por nome..." style="flex:1 1 auto;" />
+            <button type="button" id="btn-deck-toggle-filters" class="deck-drawer-btn" title="Abrir filtros e ordenação">
+              <span>🎛 Filtros</span>
+              <span id="deck-filter-badge" class="deck-filter-badge" style="display:none;">0</span>
+            </button>
+            <button type="button" id="btn-deck-reset-filters" class="deck-reset-btn" style="display:none;" title="Limpar filtros">✕</button>
+          </div>
+          <div id="deck-filters-drawer" class="deck-drawer-panel">
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
+              <select id="deck-builder-filter" class="deck-select">
+                <option value="ALL">Tipo: Todas</option>
+                <option value="MONSTER">Monstros</option>
+                <option value="SPELL">Magias</option>
+                <option value="TRAP">Armadilhas</option>
+              </select>
+              <select id="deck-builder-attr" class="deck-select">
+                <option value="ALL">Raça: Todas</option>
+                <option value="Spellcaster">Mago</option>
+                <option value="Warrior">Guerreiro</option>
+                <option value="Fiend">Demônio</option>
+                <option value="Zombie">Zumbi</option>
+                <option value="Fairy">Fada</option>
+                <option value="Rock">Rocha</option>
+                <option value="Aqua">Aqua</option>
+                <option value="Fish">Peixe</option>
+                <option value="Plant">Planta</option>
+                <option value="Dragon">Dragão</option>
+                <option value="Beast">Besta</option>
+                <option value="Beast-Warrior">Besta-Guerreira</option>
+                <option value="Machine">Máquina</option>
+                <option value="Thunder">Trovão</option>
+                <option value="Pyro">Piro</option>
+              </select>
+              <select id="deck-builder-sort" class="deck-select">
+                <option value="DEFAULT">Ordem: Padrão</option>
+                <option value="DP_ASC">Menor Poder DP</option>
+                <option value="DP_DESC">Maior Poder DP</option>
+                <option value="ATK_DESC">Maior ATK</option>
+                <option value="ATK_ASC">Menor ATK</option>
+                <option value="DEF_DESC">Maior DEF</option>
+                <option value="DEF_ASC">Menor DEF</option>
+                <option value="STARS_DESC">Mais Estrelas ★</option>
+                <option value="STARS_ASC">Menos Estrelas ★</option>
+              </select>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px;">
+              <select id="deck-builder-stars" class="deck-select">
+                <option value="ALL">★ Todas</option>
+                <option value="1-4">★ 1–4</option>
+                <option value="5-6">★ 5–6</option>
+                <option value="7+">★ 7+</option>
+                <option value="1">★ 1</option>
+                <option value="2">★ 2</option>
+                <option value="3">★ 3</option>
+                <option value="4">★ 4</option>
+                <option value="5">★ 5</option>
+                <option value="6">★ 6</option>
+                <option value="7">★ 7</option>
+                <option value="8+">★ 8+</option>
+              </select>
+              <select id="deck-builder-atk" class="deck-select">
+                <option value="ALL">ATK: Todos</option>
+                <option value="0-1000">ATK ≤ 1000</option>
+                <option value="1000+">ATK ≥ 1000</option>
+                <option value="1500+">ATK ≥ 1500</option>
+                <option value="2000+">ATK ≥ 2000</option>
+                <option value="2500+">ATK ≥ 2500</option>
+              </select>
+              <select id="deck-builder-def" class="deck-select">
+                <option value="ALL">DEF: Todos</option>
+                <option value="0-1000">DEF ≤ 1000</option>
+                <option value="1000+">DEF ≥ 1000</option>
+                <option value="1500+">DEF ≥ 1500</option>
+                <option value="2000+">DEF ≥ 2000</option>
+                <option value="2500+">DEF ≥ 2500</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="deck-builder-pool" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:max-content; align-items:start; align-content:start; gap:5px; padding-bottom:8px;">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- TELA INICIAL (YU-GI-OH! TCG POCKET) -->
+    <div id="title-splash-overlay" title="Toque para Iniciar">
+      <div class="title-splash-aura"></div>
+      <div class="title-splash-art"></div>
+      <canvas id="title-splash-fx" class="title-splash-fx"></canvas>
+      <div class="title-splash-cta">Toque para Iniciar</div>
+      <div class="title-splash-logo">
+        <img src="assets/icons/title-logo-pocket.png?v=2" alt="Yu-Gi-Oh! TCG Pocket" draggable="false" />
+      </div>
+    </div>
+
+    <!-- ==================== BOTTOM NAVIGATION (OFFICIAL YGO HD ICONS) ==================== -->
+    <nav id="bottom-nav">
+      <button type="button" class="nav-tab active" data-nav="temple">
+        <img src="assets/icons/temple.png?v=28" alt="Templo" class="ygo-nav-icon" draggable="false" />
+        <span>TEMPLO</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav="collection">
+        <img src="assets/icons/collection.png" alt="Coleção" class="ygo-nav-icon" draggable="false" />
+        <span>COLEÇÃO</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav="shop">
+        <img src="assets/icons/shop.png?v=29" alt="Loja" class="ygo-nav-icon" draggable="false" />
+        <span>LOJA</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav="arena">
+        <img src="assets/icons/arena.png?v=28" alt="Arena" class="ygo-nav-icon" draggable="false" />
+        <span>ARENA</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== FULLSCREEN ISOLATED PACK OPENING OVERLAY ==================== -->
+  <div id="pack-opening-overlay">
+    <div style="width:100%; max-width:440px; display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
+      <div style="width:100%; display:flex; align-items:center; justify-content:space-between;">
+        <span id="pack-open-set-title" class="font-cinzel" style="font-size:12px; font-weight:900; color:var(--gold-bright);">FM1 • PACOTE</span>
+        <span id="pack-open-counter" class="tabular" style="font-size:12px; font-weight:800; color:var(--text-parchment);">Lacre Selado</span>
+      </div>
+      <div id="lucky-pack-banner" class="font-cinzel" style="display:none; width:100%; text-align:center; padding:4px 8px; font-size:11px; font-weight:900; letter-spacing:0.1em; color:#1a0d02; background:linear-gradient(90deg, #f59e0b, #fef08a, #f472b6, #fef08a, #f59e0b); border:1.5px solid #ffffff; box-shadow:0 0 18px rgba(253,224,71,0.85);">
+        ★ LUCKY PACK! SOMENTE CARTAS ESPECIAIS (H/F/G) ★
+      </div>
+    </div>
+
+    <!-- Fase 1: Lacre Real Deslizável (Pacote Físico Rasgável) -->
+    <div id="pack-step-sealed" style="position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; width:100%; max-width:340px;">
+      <div id="pack-burst-flash" class="pack-burst-flash"></div>
+      <div style="font-size:11.5px; color:var(--text-muted); letter-spacing:0.02em;">Deslize o dedo no topo do pacote para rasgar</div>
+      <div id="sealed-pack-shell">
+        <div id="pack-inner-glow"></div>
+        <div id="tear-top-strip">
+          <div id="tear-top-art" class="tear-top-art"></div>
+          <div class="tear-seam-line"></div>
+          <div id="tear-progress-beam"></div>
+          <div id="tear-scissor-knob">✂</div>
+        </div>
+        <div id="sealed-pack-body">
+          <img id="sealed-pack-img" src="assets/packs/FM1.jpg" alt="Booster" draggable="false" />
+          <div class="pack-foil-sheen"></div>
+          <div id="sealed-pack-count-label" class="sealed-qty-pill font-cinzel">
+            YGO TCG • 5 CARTAS
+          </div>
+        </div>
+      </div>
+      <button type="button" id="btn-cut-pack" class="fm-btn-gold" style="padding:10px 22px; font-size:12px; letter-spacing:0.06em;">
+        ✂ RASGAR PACOTE
+      </button>
+    </div>
+
+    <!-- Fase 2: Revelação Individual (1 a 9) com Pilha de Cartas -->
+    <div id="pack-step-reveal" style="display:none; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:10px; width:100%; max-width:340px;">
+      <div id="reveal-stack-stage">
+        <div id="reveal-stack-back-2" class="reveal-stack-back"></div>
+        <div id="reveal-stack-back-1" class="reveal-stack-back"></div>
+        <div id="reveal-card-slot"></div>
+      </div>
+      <div style="text-align:center; min-height:38px;">
+        <div id="reveal-card-name" class="font-cinzel" style="font-size:14px; font-weight:900; color:#fff;"></div>
+        <div id="reveal-card-sub" class="tabular" style="font-size:11px; font-weight:700; color:var(--gold-bright); margin-top:2px;"></div>
+      </div>
+      <div style="display:flex; gap:10px; width:100%; margin-top:2px;">
+        <button type="button" id="btn-skip-reveal" class="fm-btn" style="flex:1; padding:10px 6px; font-size:11px;">PULAR TUDO ⏭️</button>
+        <button type="button" id="btn-next-reveal" class="fm-btn-gold" style="flex:1.4; padding:10px 6px; font-size:12px;">PRÓXIMA CARTA ▶</button>
+      </div>
+    </div>
+
+    <!-- Fase 3: Resumo Final 3x3 -->
+    <div id="pack-step-summary" style="display:none; flex:1; flex-direction:column; align-items:center; justify-content:space-between; width:100%; max-width:440px; min-height:0; gap:8px;">
+      <div style="width:100%; display:flex; flex-direction:column; gap:2px; flex-shrink:0;">
+        <div style="width:100%; display:flex; align-items:center; justify-content:space-between;">
+          <span class="font-cinzel" style="font-size:13px; font-weight:900; color:var(--gold-bright);">CARTAS OBTIDAS NO PACOTE</span>
+          <span id="pack-summary-highlights" class="tabular" style="font-size:10.5px; font-weight:800; color:#fde047;"></span>
+        </div>
+        <div style="font-size:10px; color:var(--text-muted);">🔍 Toque em qualquer carta para dar zoom 3D e ver detalhes</div>
+      </div>
+      <div id="pack-summary-grid" class="no-scrollbar" style="flex:1; min-height:0; width:100%; overflow-y:auto; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; align-content:start;"></div>
+      <button type="button" id="btn-finish-pack" class="fm-btn-gold" style="width:100%; padding:11px; font-size:13px; flex-shrink:0;">
+        GUARDAR NA COLEÇÃO
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== CARD INSPECTION MODAL ==================== -->
+  <div id="modal-card-inspect" class="fm-modal-backdrop" style="z-index:950;">
+    <div class="fm-window" style="width:100%; max-width:340px; padding:12px; display:flex; flex-direction:column; align-items:center; gap:8px;">
+      <div id="inspect-card-stage" style="width:210px; display:flex; flex-direction:column; align-items:center;"></div>
+      <div id="inspect-card-name" class="font-cinzel" style="font-size:14px; font-weight:900; color:var(--gold-bright); text-align:center;"></div>
+      <div id="inspect-card-desc" class="no-scrollbar" style="width:100%; max-height:74px; overflow-y:auto; font-size:11px; color:var(--text-parchment); background:rgba(0,0,0,0.45); padding:6px; border:1px solid rgba(156,114,36,0.4);"></div>
+      <button type="button" class="fm-btn-gold close-modal-btn" style="width:100%; padding:8px; font-size:12px;">FECHAR</button>
+    </div>
+  </div>
+
+  <!-- ==================== TOP MENU MODALS ==================== -->
+  <div id="modal-save" class="fm-modal-backdrop">
+    <div class="fm-window" style="width:100%; max-width:380px; padding:14px; display:flex; flex-direction:column; gap:10px;">
+      <div class="font-cinzel" style="font-size:14px; font-weight:900; color:var(--gold-bright);">💾 SAVE — IMPORTAR / EXPORTAR</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button type="button" id="btn-export-json" class="fm-btn-gold" style="padding:8px; font-size:11px;">BAIXAR .JSON</button>
+        <button type="button" id="btn-copy-save" class="fm-btn" style="padding:8px; font-size:11px;">COPIAR CÓDIGO</button>
+      </div>
+      <textarea id="save-code-box" rows="4" placeholder="Cole aqui o JSON do seu save para importar..." style="width:100%; background:#0c0906; color:var(--text-parchment); border:1px solid var(--gold-mid); padding:6px; font-size:11px; resize:none;"></textarea>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <label class="fm-btn" style="padding:8px; font-size:11px; text-align:center; display:block;">
+          CARREGAR .JSON
+          <input type="file" id="input-import-file" accept=".json" style="display:none;" />
+        </label>
+        <button type="button" id="btn-import-text" class="fm-btn-gold" style="padding:8px; font-size:11px;">IMPORTAR TEXTO</button>
+      </div>
+      <button type="button" id="btn-reset-save" class="fm-btn-crimson" style="padding:7px; font-size:10px;">APAGAR TODO O PROGRESSO</button>
+      <button type="button" class="fm-btn close-modal-btn" style="padding:8px; font-size:11px;">FECHAR</button>
+    </div>
+  </div>
+
+  <div id="modal-stats" class="fm-modal-backdrop">
+    <div class="fm-window" style="width:100%; max-width:380px; padding:14px; display:flex; flex-direction:column; gap:8px;">
+      <div class="font-cinzel" style="font-size:14px; font-weight:900; color:var(--gold-bright);">📊 ESTATÍSTICAS DO DUELISTA</div>
+      <div id="stats-content-grid" class="tabular" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:11px;"></div>
+      <button type="button" class="fm-btn-gold close-modal-btn" style="padding:8px; font-size:11px;">FECHAR</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIGURAÇÕES ==================== -->
+  <div id="modal-settings" class="fm-modal-backdrop">
+    <div class="fm-window-lapis" style="width:100%; max-width:360px; padding:14px; display:flex; flex-direction:column; gap:11px; font-size:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span class="font-cinzel" style="font-size:13.5px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">⚙️ CONFIGURAÇÕES</span>
+        <button type="button" class="fm-btn close-modal-btn" style="width:26px; height:26px; padding:0; font-size:11px;">✕</button>
+      </div>
+
+      <div class="md-setting-row">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>🎵 Volume da Música</span>
+          <strong id="set-music-val" class="tabular" style="color:var(--gold-bright);">65%</strong>
+        </div>
+        <input type="range" id="set-music-slider" min="0" max="100" step="5" value="65" style="width:100%;" />
+      </div>
+
+      <div class="md-setting-row">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>🔊 Volume dos Efeitos</span>
+          <strong id="set-sfx-val" class="tabular" style="color:var(--gold-bright);">80%</strong>
+        </div>
+        <input type="range" id="set-sfx-slider" min="0" max="100" step="5" value="80" style="width:100%;" />
+      </div>
+
+      <div class="md-setting-row" style="display:flex; align-items:center; justify-content:space-between;">
+        <span>📳 Vibração</span>
+        <button type="button" id="set-vibration-toggle" class="fm-btn-gold" style="padding:5px 12px; font-size:10px; min-width:86px;">ATIVADA</button>
+      </div>
+
+      <div class="md-setting-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span>🌐 Idioma</span>
+        <select id="set-lang-select" style="background:#0a1226; color:#f1f5f9; border:1px solid rgba(243,200,92,0.5); padding:5px 8px; font-size:11.5px; font-weight:700;">
+          <option value="pt-BR">Português (BR)</option>
+          <option value="en-US">English (Em breve)</option>
+        </select>
+      </div>
+
+      <button type="button" class="fm-btn-gold close-modal-btn" style="padding:8px; font-size:11px; margin-top:2px;">SALVAR E FECHAR</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SELETOR DE TUTORIAL ==================== -->
+  <div id="modal-tutorial-picker" class="fm-modal-backdrop">
+    <div class="fm-window-lapis" style="width:100%; max-width:360px; padding:14px; display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span class="font-cinzel" style="font-size:13.5px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">🎓 REVER TUTORIAL</span>
+        <button type="button" class="fm-btn close-modal-btn" style="width:26px; height:26px; padding:0; font-size:11px;">✕</button>
+      </div>
+      <div style="font-size:11.5px; color:#94a3b8;">Escolha qual seção você deseja rever com o Yugi:</div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button type="button" class="fm-btn-gold tut-pick-btn" data-tut-pick="city" style="padding:9px 10px; font-size:11px; text-align:left;">🏙️ Tour Completo da Cidade</button>
+        <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="duel" style="padding:8px 10px; font-size:11px; text-align:left;">⚔️ Duelo (Regras de Batalha)</button>
+        <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="help_temple" style="padding:8px 10px; font-size:11px; text-align:left;">📦 Abertura de Boosters</button>
+        <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="help_deck" style="padding:8px 10px; font-size:11px; text-align:left;">🃏 Montagem de Decks</button>
+        <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="help_trade" style="padding:8px 10px; font-size:11px; text-align:left;">🤝 Troca de Cartas</button>
+        <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="help_fusion" style="padding:8px 10px; font-size:11px; text-align:left;">⚗️ Laboratório de Fusão</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LISTA DE AMIGOS ==================== -->
+  <div id="modal-friends" class="fm-modal-backdrop">
+    <div class="fm-window-lapis" style="width:100%; max-width:380px; max-height:82vh; padding:14px; display:flex; flex-direction:column; gap:9px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span class="font-cinzel" style="font-size:13.5px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">👥 LISTA DE AMIGOS</span>
+        <button type="button" class="fm-btn close-modal-btn" style="width:26px; height:26px; padding:0; font-size:11px;">✕</button>
+      </div>
+
+      <!-- Busca por Login -->
+      <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+        <input type="text" id="friends-search-input" maxlength="32" placeholder="Buscar por login..." autocomplete="off"
+          style="width:100%; background:#070d1e; color:#f1f5f9; border:1px solid rgba(243,200,92,0.5); padding:7px 9px; font-size:12px; font-weight:700;" />
+        <button type="button" id="btn-friends-search" class="fm-btn-gold" style="padding:7px 12px; font-size:10.5px;">BUSCAR</button>
+      </div>
+      <div id="friends-feedback" style="display:none; font-size:11px; font-weight:700; text-align:center;"></div>
+      <div id="friends-search-results" class="no-scrollbar" style="display:none; flex-direction:column; gap:5px; max-height:150px; overflow-y:auto; padding:6px; background:rgba(5,10,24,0.65); border:1px solid rgba(59,130,246,0.35);"></div>
+
+      <!-- Abas: Amigos / Pedidos -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button type="button" id="btn-friends-tab-list" class="fm-btn-gold" style="padding:6px; font-size:10.5px;">AMIGOS (<span id="friends-count-badge">0</span>)</button>
+        <button type="button" id="btn-friends-tab-req" class="fm-btn" style="padding:6px; font-size:10.5px;">PEDIDOS (<span id="friends-req-badge">0</span>)</button>
+      </div>
+
+      <div id="friends-list-container" class="no-scrollbar" style="display:flex; flex-direction:column; gap:6px; overflow-y:auto; max-height:260px;"></div>
+      <div id="friends-req-container" class="no-scrollbar" style="display:none; flex-direction:column; gap:6px; overflow-y:auto; max-height:260px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CÓDIGO PROMOCIONAL ==================== -->
+  <div id="modal-promo" class="fm-modal-backdrop">
+    <div class="fm-window-lapis" style="width:100%; max-width:360px; padding:14px; display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span class="font-cinzel" style="font-size:13.5px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">🎁 CÓDIGO PROMOCIONAL</span>
+        <button type="button" class="fm-btn close-modal-btn" style="width:26px; height:26px; padding:0; font-size:11px;">✕</button>
+      </div>
+      <div style="font-size:11.5px; color:#94a3b8; line-height:1.4;">
+        Digite um código promocional para resgatar recompensas exclusivas na sua conta.
+      </div>
+      <input type="text" id="promo-code-input" maxlength="32" placeholder="EX: BEMVINDO2026" autocomplete="off"
+        style="width:100%; background:#070d1e; color:#fde047; border:1.5px solid rgba(243,200,92,0.55); padding:9px 10px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:1.2px; text-align:center;" />
+      <div id="promo-code-feedback" style="display:none; font-size:11.5px; font-weight:700; text-align:center; line-height:1.35;"></div>
+      <button type="button" id="btn-promo-redeem" class="fm-btn-gold" style="padding:9px; font-size:11.5px;">RESGATAR CÓDIGO</button>
+    </div>
+  </div>
+
+  <div id="modal-about" class="fm-modal-backdrop">
+    <div class="fm-window-lapis" style="width:100%; max-width:360px; padding:16px; display:flex; flex-direction:column; gap:10px; font-size:12px; text-align:center;">
+      <div class="font-cinzel" style="font-size:14px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">📜 SOBRE</div>
+      <p style="margin:0; color:#e2e8f0; line-height:1.55;">
+        Este jogo foi desenvolvido pela <strong style="color:#fde047;">RB Gaming</strong> e não possui qualquer ligação, afiliação ou patrocínio da <strong>Konami</strong>.
+      </p>
+      <p style="margin:0; color:#94a3b8; font-size:11.5px; line-height:1.45;">
+        Projeto feito de fã para fã, totalmente sem fins lucrativos.
+      </p>
+      <button type="button" class="fm-btn-gold close-modal-btn" style="padding:8px; font-size:11px; margin-top:4px;">FECHAR</button>
+    </div>
+  </div>
+
+  <div id="modal-debug" class="fm-modal-backdrop">
+    <div class="fm-window" style="width:100%; max-width:380px; padding:14px; display:flex; flex-direction:column; gap:9px; font-size:11px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <div class="font-cinzel" style="font-size:14px; font-weight:900; color:var(--gold-bright);">🛠️ FERRAMENTAS DE DEBUG</div>
+        <button type="button" id="btn-debug-disable" class="fm-btn-crimson" style="padding:4px 8px; font-size:9px;">🔒 DESATIVAR DEBUG</button>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
+        <button type="button" class="fm-btn-gold debug-gold-btn" data-add="1000" style="padding:7px 4px; font-size:10px;">+1.000 G</button>
+        <button type="button" class="fm-btn-gold debug-gold-btn" data-add="10000" style="padding:7px 4px; font-size:10px;">+10.000 G</button>
+        <button type="button" class="fm-btn-gold debug-gold-btn" data-add="100000" style="padding:7px 4px; font-size:10px;">+100.000 G</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+        <button type="button" id="btn-debug-refill-packs" class="fm-btn" style="padding:7px 4px; font-size:9.5px;">PACOTES 4/4</button>
+        <button type="button" id="btn-debug-refill-energy" class="fm-btn" style="padding:7px 4px; font-size:9.5px;">ENERGIA 10/10 ⚡</button>
+      </div>
+      <button type="button" id="btn-debug-complete-all" class="fm-btn-gold" style="padding:7px 6px; font-size:10px;">
+        📚 COMPLETAR TODAS AS COLEÇÕES
+      </button>
+
+      <div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Chance Holo — Ultra Raras (%):</span>
+          <strong id="debug-holo-val" class="tabular" style="color:#f0abfc;">3.5%</strong>
+        </div>
+        <input type="range" id="debug-holo-slider" min="0" max="100" step="0.5" value="3.5" style="width:100%;" />
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Chance Foil — Secretas (%):</span>
+          <strong id="debug-foil-val" class="tabular" style="color:#7dd3fc;">1.5%</strong>
+        </div>
+        <input type="range" id="debug-foil-slider" min="0" max="100" step="0.5" value="1.5" style="width:100%;" />
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Chance Gold 24K — Top 3 Set (%):</span>
+          <strong id="debug-gold-val" class="tabular" style="color:#fde047;">0.3%</strong>
+        </div>
+        <input type="range" id="debug-gold-slider" min="0" max="100" step="0.1" value="0.3" style="width:100%;" />
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Chance Lucky Pack — Só Especiais (%):</span>
+          <strong id="debug-lucky-val" class="tabular" style="color:#f472b6;">0.2%</strong>
+        </div>
+        <input type="range" id="debug-lucky-slider" min="0" max="100" step="0.1" value="0.2" style="width:100%;" />
+      </div>
+
+      <button type="button" id="btn-debug-reset-rates" class="fm-btn" style="padding:6px; font-size:10px;">RESTAURAR TAXAS (3.5% / 1.5% / 0.3% / 0.2%)</button>
+      <button type="button" id="btn-debug-reset-progress" class="fm-btn-crimson" style="padding:7px; font-size:10px;">🗑️ RESETAR TODO O PROGRESSO</button>
+      <button type="button" class="fm-btn-gold close-modal-btn" style="padding:8px; font-size:11px;">FECHAR</button>
+    </div>
+  </div>
+
+  <!-- MODAL ? CUSTOS EM FRAGMENTOS DO MILÊNIO NA TROCA -->
+  <div id="modal-trade-costs" class="fm-modal-backdrop">
+    <div class="fm-window-lapis" style="width:min(92vw, 360px); padding:13px; display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span class="font-cinzel" style="font-size:12px; font-weight:900; color:#f3c85c; letter-spacing:1px;">FRAGMENTOS DO MILÊNIO</span>
+        <button type="button" class="fm-btn close-modal-btn" style="width:24px; height:24px; padding:0; font-size:11px;">✕</button>
+      </div>
+      <div style="font-size:11px; color:#8ea8d4;">Cada duelista paga Fragmentos pelas cartas que receber (1 a 5 cartas):</div>
+      <div class="md-cost-grid">
+        <div class="md-cost-chip">Comum<b>50 Frag.</b></div>
+        <div class="md-cost-chip">Rara<b>75 Frag.</b></div>
+        <div class="md-cost-chip">Super<b>100 Frag.</b></div>
+        <div class="md-cost-chip">Ultra<b>150 Frag.</b></div>
+        <div class="md-cost-chip">Secreta<b>200 Frag.</b></div>
+        <div class="md-cost-chip" style="border-color:rgba(240,171,252,0.45);">✧ Holo<b>250 Frag.</b></div>
+        <div class="md-cost-chip" style="border-color:rgba(125,211,252,0.45);">✦ Foil<b>300 Frag.</b></div>
+        <div class="md-cost-chip" style="grid-column:span 2; border-color:rgba(251,191,36,0.4); color:#fde68a;">★ Gold 24K <b style="color:#fbbf24;">Bloqueada</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SELETOR DE CARTAS FAVORITAS DO PERFIL -->
+  <div id="modal-fav-picker" class="fm-modal-backdrop">
+    <div class="md-panel gold-frame" style="width:min(94vw, 390px); padding:13px; display:flex; flex-direction:column; gap:9px; background:linear-gradient(165deg, rgba(18,34,72,0.98), rgba(9,16,38,0.99));">
+      <div class="md-sec-title" style="margin-bottom:0;">
+        <span id="fav-picker-title">Escolher Carta Favorita</span>
+        <button type="button" id="btn-close-fav-picker" class="md-btn-mini">✕</button>
+      </div>
+      <input type="text" id="fav-picker-search" placeholder="🔍 Filtrar cartas da sua coleção..." style="width:100%; padding:7px 9px; background:rgba(5,10,24,0.82); color:#f4f7ff; border:1px solid rgba(104,162,255,0.38); font-size:12px; outline:none;" />
+      <div id="fav-picker-grid" class="md-fav-picker-grid no-scrollbar"></div>
+    </div>
+  </div>
+
+  <div id="modal-auth" class="fm-modal-backdrop">
+    <div class="fm-window-lapis" style="width:100%; max-width:376px; max-height:90dvh; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; font-size:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div class="font-cinzel" id="auth-modal-title" style="font-size:14.5px; font-weight:900; color:#f3c85c; letter-spacing:1px;">ACESSO DO DUELISTA</div>
+        <button type="button" class="fm-btn close-modal-btn" style="width:26px; height:26px; padding:0; font-size:12px;">✕</button>
+      </div>
+      <div id="auth-feedback" style="font-size:11px; font-weight:800; min-height:0;"></div>
+
+      <!-- Logged OUT: Abas Entrar / Criar Conta -->
+      <div id="auth-logged-out-box" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="md-auth-tabs">
+          <button type="button" id="auth-tab-login" class="md-auth-tab active">Entrar</button>
+          <button type="button" id="auth-tab-register" class="md-auth-tab">Criar Conta</button>
+        </div>
+
+        <!-- Aba Entrar: somente Login e Senha -->
+        <div id="auth-pane-login" style="display:flex; flex-direction:column; gap:9px;">
+          <div class="md-auth-field">
+            <label for="auth-login-user">Login</label>
+            <input type="text" id="auth-login-user" autocomplete="username" placeholder="Seu login ou e-mail" />
+          </div>
+          <div class="md-auth-field">
+            <label for="auth-login-pass">Senha</label>
+            <div class="md-pass-wrap">
+              <input type="password" id="auth-login-pass" autocomplete="current-password" placeholder="••••••••" />
+              <button type="button" class="md-pass-eye" data-toggle-pass="auth-login-pass" title="Mostrar/ocultar senha">👁</button>
+            </div>
+          </div>
+          <button type="button" id="btn-auth-login" class="fm-btn-gold" style="padding:9px; font-size:11.5px; margin-top:2px;">ENTRAR</button>
+        </div>
+
+        <!-- Aba Criar Conta: Nome, Login, Data de Nascimento, E-mail e Senha -->
+        <div id="auth-pane-register" style="display:none; flex-direction:column; gap:8px;">
+          <div class="md-auth-field">
+            <label for="auth-reg-name">Nome do Duelista</label>
+            <input type="text" id="auth-reg-name" maxlength="18" placeholder="Como aparecerá no seu perfil" />
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+            <div class="md-auth-field">
+              <label for="auth-reg-login">Login</label>
+              <input type="text" id="auth-reg-login" maxlength="24" autocomplete="username" placeholder="usuario123" />
+            </div>
+            <div class="md-auth-field">
+              <label for="auth-reg-birth">Nascimento</label>
+              <input type="date" id="auth-reg-birth" />
+            </div>
+          </div>
+          <div class="md-auth-field">
+            <label for="auth-reg-email">E-mail</label>
+            <input type="email" id="auth-reg-email" autocomplete="email" placeholder="voce@exemplo.com" />
+          </div>
+          <div class="md-auth-field">
+            <label for="auth-reg-pass">Senha</label>
+            <div class="md-pass-wrap">
+              <input type="password" id="auth-reg-pass" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+              <button type="button" class="md-pass-eye" data-toggle-pass="auth-reg-pass" title="Mostrar/ocultar senha">👁</button>
+            </div>
+          </div>
+          <button type="button" id="btn-auth-signup" class="fm-btn-gold" style="padding:9px; font-size:11.5px; margin-top:2px;">CRIAR CONTA E ENTRAR</button>
+        </div>
+
+        <button type="button" class="fm-btn close-modal-btn" style="padding:7px; font-size:10.5px; opacity:0.82;">Continuar sem conta (Visitante)</button>
+      </div>
+
+      <!-- Logged IN Profile (Auto-Sync ativo, sem botão manual de sincronizar) -->
+      <div id="auth-logged-in-box" style="display:none; flex-direction:column; gap:9px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:#8ea8d4;">
+          <span id="profile-sync-status" style="color:#86efac; font-weight:700;">☁️ Sincronização automática ativa</span>
+          <strong id="profile-pvp-wins" style="color:#f3c85c;">0 vitórias PvP</strong>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+          <input type="text" id="profile-username-input" maxlength="18" placeholder="Nome de Duelista" style="width:100%; background:#081024; color:#f3c85c; border:1px solid rgba(104,162,255,0.45); padding:7px 9px; font-size:12px; font-weight:800;" />
+          <button type="button" id="btn-profile-save" class="fm-btn-gold" style="padding:7px 11px; font-size:10.5px;">SALVAR</button>
+        </div>
+        <div style="font-size:10.5px; color:#8ea8d4; font-weight:700;">Escolha seu Avatar:</div>
+        <div id="profile-avatar-grid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:5px;"></div>
+        <button type="button" id="btn-auth-logoff" class="fm-btn-crimson" style="padding:8px; font-size:10.5px; margin-top:2px;">SAIR DA CONTA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FORBIDDEN MEMORIES PRE-DUEL DIALOGUE MODAL ==================== -->
+  <div id="modal-preduel" class="fm-modal-backdrop" style="z-index:975;">
+    <div class="preduel-box">
+      <div class="preduel-stage">
+        <div class="preduel-meta-strip">
+          <span id="preduel-stage-chip" class="preduel-chip">TORNEIO</span>
+          <span id="preduel-dp-chip" class="preduel-chip" style="display:none;"></span>
+        </div>
+        <img id="preduel-portrait" class="preduel-portrait" src="" alt="Oponente" draggable="false" />
+      </div>
+      <div class="preduel-dialog-panel">
+        <div class="preduel-speaker">
+          <span id="preduel-name" class="preduel-name">REX RAPTOR</span>
+          <span id="preduel-title" class="preduel-title" style="display:none;"></span>
+        </div>
+        <div id="preduel-quote" class="preduel-quote"></div>
+        <div class="preduel-actions">
+          <button type="button" id="btn-preduel-cancel" class="fm-btn" style="padding:9px 10px; font-size:11.5px;">RECUAR</button>
+          <button type="button" id="btn-preduel-start" class="fm-btn-gold" style="padding:9px 10px; font-size:11.5px;">CONTINUAR ›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STYLED DIALOG / DUEL RESULT MODAL ==================== -->
+  <!-- ==================== DUEL RESULT SCREEN (FORBIDDEN MEMORIES × MASTER DUEL v2) ==================== -->
+  <div id="duel-result-overlay" class="fm-modal-backdrop duel-result-backdrop" style="z-index:960;">
+    <div id="duel-result-card" class="fm-window duel-result-card is-win">
+      <div class="duel-result-banner">
+        <div id="duel-result-mode" class="duel-result-mode">TORNEIO MUNDIAL</div>
+        <div id="duel-result-title" class="font-cinzel duel-result-title">VITÓRIA NO DUELO</div>
+      </div>
+
+      <div class="duel-result-hero">
+        <div class="duel-result-opp">
+          <img id="duel-result-opp-img" src="assets/bosses/boss_0.png" alt="" class="duel-result-opp-img" draggable="false" />
+          <div style="min-width:0; display:flex; flex-direction:column; gap:2px;">
+            <span style="font-size:8px; font-weight:800; letter-spacing:0.12em; color:#8ea8d4;">ADVERSÁRIO</span>
+            <span id="duel-result-opp-name" class="font-cinzel" style="font-size:12.5px; font-weight:900; color:#f8fafc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">RIVAL</span>
+            <span id="duel-result-opp-meta" class="duel-result-opp-badge">FASE 1/11</span>
+          </div>
+        </div>
+
+        <div id="duel-result-rank-box" class="duel-result-rank-box rank-S">
+          <span class="duel-result-rank-kicker">RANK</span>
+          <span id="duel-result-rank" class="font-cinzel duel-result-rank-code">S</span>
+          <span id="duel-result-rank-sub" class="duel-result-rank-sub">SUPREMO</span>
+        </div>
+      </div>
+
+      <div id="duel-result-stats" class="duel-result-stats tabular">
+        <!-- Populated by showDuelResultScreen() -->
+      </div>
+
+      <div id="duel-result-rewards" class="duel-result-rewards tabular">
+        <!-- Populated by showDuelResultScreen() -->
+      </div>
+
+      <div id="duel-result-received-box" class="duel-result-notes" style="display:none;">
+        <span id="duel-result-received-kicker" class="duel-result-notes-kicker">CARTA RECEBIDA</span>
+        <span id="duel-result-received-name">—</span>
+      </div>
+
+      <div id="duel-result-mvp-section" class="duel-result-mvp-section" style="display:none;">
+        <div class="font-cinzel duel-result-mvp-header">★ CARTA EM DESTAQUE ★</div>
+        <div class="duel-result-drop-body">
+          <div id="duel-result-mvp-card" class="duel-result-drop-card"></div>
+          <div class="duel-result-drop-meta">
+            <div id="duel-result-mvp-name" class="font-cinzel" style="font-size:12.5px; font-weight:900; color:#fef08a;">—</div>
+            <div id="duel-result-mvp-rarity" style="font-size:10px; font-weight:800; color:#93c5fd;">—</div>
+            <div id="duel-result-mvp-reason" style="font-size:10px; font-weight:700; color:#e2e8f0; line-height:1.25;">—</div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-duel-result-continue" class="fm-btn-gold" style="width:100%; padding:10px 8px; font-size:12px; letter-spacing:1.2px;">CONTINUAR</button>
+    </div>
+  </div>
+
+  <div id="modal-dialog" class="fm-modal-backdrop" style="z-index:980;">
+    <div class="fm-window" style="width:100%; max-width:350px; padding:14px; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;">
+      <div id="dialog-title" class="font-cinzel" style="font-size:15px; font-weight:900; color:var(--gold-bright);">AVISO</div>
+      <div id="dialog-body" style="font-size:12px; color:var(--text-parchment); line-height:1.45; white-space:pre-line;"></div>
+      <div id="dialog-drop-box" style="display:none; width:100%; padding:8px; background:rgba(14,23,42,0.85); border:1.5px solid var(--gold-bright); border-radius:6px; align-items:center; gap:9px; text-align:left;">
+        <img id="dialog-drop-img" src="" alt="" style="width:46px; height:46px; object-fit:cover; border:1.5px solid var(--gold-bright); flex-shrink:0;" />
+        <div style="min-width:0;">
+          <div class="font-cinzel" style="font-size:9.5px; font-weight:900; color:#4ade80;">CARTA DROPADA DO CHEFE!</div>
+          <div id="dialog-drop-name" style="font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+          <div id="dialog-drop-sub" style="font-size:10px; color:var(--gold-bright);"></div>
+        </div>
+      </div>
+      <div id="dialog-actions" style="width:100%; display:grid; grid-template-columns:1fr; gap:6px;">
+        <button type="button" id="btn-dialog-ok" class="fm-btn-gold" style="padding:9px; font-size:11.5px;">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== YUGI MUTO INTERACTIVE TUTORIAL OVERLAY ==================== -->
+  <div id="yugi-tutorial-overlay" aria-modal="true" role="dialog">
+    <div id="yugi-tut-spotlight" class="yugi-tut-spotlight"></div>
+    <div id="yugi-tut-anchor" class="yugi-tut-anchor">
+      <div class="yugi-tut-wrap">
+        <img src="assets/icons/yugi_muto_guide.png" alt="Yugi Muto" id="yugi-tut-img" class="yugi-tut-img" draggable="false" />
+        <div id="yugi-tut-dialog" class="yugi-tut-dialog">
+          <div class="yugi-tut-top">
+            <div class="yugi-tut-speaker">
+              <span class="yugi-tut-name">YUGI MUTO</span>
+              <span id="yugi-tut-tag" class="yugi-tut-tag">GUIA</span>
+            </div>
+            <button type="button" id="yugi-tut-skip" class="yugi-tut-skip">Pular ✕</button>
+          </div>
+          <div id="yugi-tut-text" class="yugi-tut-text"></div>
+          <div class="yugi-tut-footer">
+            <div id="yugi-tut-dots" class="yugi-tut-dots"></div>
+            <div class="yugi-tut-actions">
+              <button type="button" id="yugi-tut-prev" class="yugi-tut-btn" title="Anterior">‹</button>
+              <button type="button" id="yugi-tut-next" class="yugi-tut-btn primary">PRÓXIMO ›</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js?v=152"></script>
+  <script src="js/state.js?v=151"></script>
+  <script src="js/audio.js?v=143"></script>
+  <script src="js/telemetry.js?v=111"></script>
+  <script src="js/supabase-client.js?v=148"></script>
+  <script src="js/api.js?v=149"></script>
+  <script src="js/cards-ui.js?v=152"></script>
+  <script src="js/pack-opening.js?v=148"></script>
+  <script src="js/views.js?v=155"></script>
+  <script src="js/duel-vfx.js?v=113"></script>
+  <script src="js/card-effects.js?v=149"></script>
+  <script src="js/monster-effects.js?v=149"></script>
+  <script src="js/duel.js?v=155"></script>
+  <script src="js/pvp.js?v=152"></script>
+  <script src="js/trade.js?v=148"></script>
+  <script src="js/tutorial.js?v=148"></script>
+  <script src="js/main.js?v=155"></script>
+</body>
+</html>

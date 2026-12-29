@@ -71,6 +71,7 @@ function createDefaultState() {
     tutorialDuelCleared: false,
     tournamentSeasonCleared: {},
     settings: {
+      masterVol: 100,
       musicVol: 65,
       sfxVol: 80,
       vibration: true,
@@ -227,6 +228,7 @@ function normalizeStateObject(parsed) {
     tutorialDuelCleared: Boolean(parsed.tutorialDuelCleared),
     tournamentSeasonCleared: (parsed.tournamentSeasonCleared && typeof parsed.tournamentSeasonCleared === 'object') ? parsed.tournamentSeasonCleared : {},
     settings: {
+      masterVol: (parsed.settings && Number.isFinite(Number(parsed.settings.masterVol))) ? Math.max(0, Math.min(100, Number(parsed.settings.masterVol))) : 100,
       musicVol: (parsed.settings && Number.isFinite(Number(parsed.settings.musicVol))) ? Math.max(0, Math.min(100, Number(parsed.settings.musicVol))) : 65,
       sfxVol: (parsed.settings && Number.isFinite(Number(parsed.settings.sfxVol))) ? Math.max(0, Math.min(100, Number(parsed.settings.sfxVol))) : 80,
       vibration: (parsed.settings && typeof parsed.settings.vibration === 'boolean') ? parsed.settings.vibration : true,

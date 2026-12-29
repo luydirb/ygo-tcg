@@ -193,7 +193,52 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
   const consumeTrap = () => {
     defST[trapIdx] = null;
     defGY.push(trapCard);
-    duelFxSpellOrTrap(trapCard, true);
+    if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.queueTrapFx === 'function') {
+      let kind = 'block';
+      let burnAttacker = false;
+      let dmgText = '';
+      let amount = 0;
+      let attackerCard = null;
+      let atkVal = 0;
+      let targetIndices = Number.isInteger(targetSlotIdx) ? [targetSlotIdx] : [1];
+      let targetSide = actingSide;
+      if (tid === 62279055) { // Cilindro Mágico
+        kind = 'mirror'; burnAttacker = false;
+        const a = actMon[targetSlotIdx];
+        if (a) { attackerCard = a.card; atkVal = getDynamicAtk(a, actingSide); dmgText = `-${atkVal} LP`; }
+      } else if (tid === 22359980) { // Parede Espelhada
+        kind = 'mirror'; burnAttacker = false;
+        const a = actMon[targetSlotIdx];
+        if (a) { attackerCard = a.card; atkVal = getDynamicAtk(a, actingSide); dmgText = 'ATK ÷ 2'; }
+      } else if (tid === 96355986) { // Dardo Encantado
+        kind = 'heal';
+        const a = actMon[targetSlotIdx];
+        amount = a ? getDynamicAtk(a, actingSide) : 0;
+      } else if (tid === 77754944) { // Ruína Generalizada
+        kind = 'explosion';
+        const b = _strongestIdx(actMon, actingSide, false);
+        targetIndices = b !== -1 ? [b] : [1];
+      } else if (tid === 98069388 || tid === 41420027 || tid === 5616412) {
+        kind = 'explosion';
+      } else if (tid === 41356845 || tid === 78977532 || tid === 15361130 || tid === 42578427 || tid === 15083728 || tid === 4149689 || tid === 57139487) {
+        kind = 'miniexplosion';
+      }
+      DuelVFX.queueTrapFx({
+        card: trapCard,
+        trapSide: defSide,
+        trapSlotIdx: trapIdx,
+        kind,
+        targetSide,
+        targetIndices,
+        attackerCard,
+        atkVal,
+        dmgText,
+        burnAttacker,
+        amount
+      });
+    } else {
+      duelFxSpellOrTrap(trapCard, true);
+    }
   };
 
   if (eventType === 'ON_ATTACK') {

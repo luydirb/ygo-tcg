@@ -15,3 +15,11 @@ ios/
 # Temporários
 *.tmp
 *.bak
+
+# Assets brutos de VFX (testes/downloads do itch.io)
+www/assets/vfxrepo/
+vfxrepo/
+
+# Assets brutos de SFX (pacotes baixados)
+www/assets/sfxrepo/
+sfxrepo/

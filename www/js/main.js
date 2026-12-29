@@ -509,9 +509,21 @@ document.addEventListener('click', (e) => {
       mon.changedPos = true;
       if (duel.attackerSlotIdx === idx) duel.attackerSlotIdx = null;
       if (wasFacedown) {
-        if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) DuelVFX.sfx.summon();
+        if (typeof DuelVFX !== 'undefined' && DuelVFX.playTogglePos) DuelVFX.playTogglePos('row-plr-mon', idx);
+        else if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) DuelVFX.sfx.flip();
         setDuelLog(`🔄 Invocação-Virar! ${mon.card.name} foi virado para cima em ATK!`);
         if (checkReactiveTraps('ON_FLIP_SUMMON', 'plr', idx)) {
+          if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) {
+            duel.busy = true;
+            DuelVFX.flushPendingTrapFx().then(() => {
+              if (!duel) return;
+              duel.busy = false;
+              if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
+              checkDuelEnd();
+              renderDuelBoard();
+            });
+            return;
+          }
           if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
           checkDuelEnd();
           renderDuelBoard();
@@ -521,6 +533,7 @@ document.addEventListener('click', (e) => {
           triggerFlipEffect(mon, 'plr');
         }
       } else {
+        if (typeof DuelVFX !== 'undefined' && DuelVFX.playTogglePos) DuelVFX.playTogglePos('row-plr-mon', idx);
         setDuelLog(`${mon.card.name} mudou para posição de ${mon.pos}!`);
       }
       if (typeof applyPositionChangeMonsterEffect === 'function') {
@@ -638,6 +651,10 @@ document.addEventListener('click', (e) => {
             setDuelLog(spCheck.reason);
             return;
           }
+        }
+        if (typeof activatePlayerSetSpellOrTrap === 'function') {
+          activatePlayerSetSpellOrTrap(idx);
+          return;
         }
         duel.plrST[idx] = null;
         duel.plrGY.push(c);
@@ -1748,8 +1765,13 @@ if (titleSplashEl) {
 /* ==================== MENU EXTENSIONS: SETTINGS, TUTORIAL PICKER, PROMO CODES & MISSIONS TABS ==================== */
 function syncSettingsModalUI() {
   if (!state.settings) {
-    state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+    state.settings = { masterVol: 100, musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
   }
+  const masterValNum = Number.isFinite(Number(state.settings.masterVol)) ? Math.max(0, Math.min(100, Number(state.settings.masterVol))) : 100;
+  state.settings.masterVol = masterValNum;
+
+  const gSlider = document.getElementById('set-master-slider');
+  const gVal = document.getElementById('set-master-val');
   const mSlider = document.getElementById('set-music-slider');
   const mVal = document.getElementById('set-music-val');
   const sSlider = document.getElementById('set-sfx-slider');
@@ -1757,6 +1779,8 @@ function syncSettingsModalUI() {
   const vibBtn = document.getElementById('set-vibration-toggle');
   const langSel = document.getElementById('set-lang-select');
 
+  if (gSlider) gSlider.value = masterValNum;
+  if (gVal) gVal.textContent = `${masterValNum}%`;
   if (mSlider) mSlider.value = state.settings.musicVol;
   if (mVal) mVal.textContent = `${state.settings.musicVol}%`;
   if (sSlider) sSlider.value = state.settings.sfxVol;
@@ -1891,12 +1915,26 @@ function initMenuExtensions() {
     weeklyTab.addEventListener('click', () => setMissionsTab('weekly'));
   }
 
-  // 2) Configurações (Música, Efeitos, Vibração, Idioma)
+  // 2) Configurações (Volume Geral, Música, Efeitos, Vibração, Idioma)
+  const gSlider = document.getElementById('set-master-slider');
+  const gVal = document.getElementById('set-master-val');
+  if (gSlider) {
+    gSlider.addEventListener('input', () => {
+      if (!state.settings) state.settings = { masterVol: 100, musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      state.settings.masterVol = Number(gSlider.value) || 0;
+      if (gVal) gVal.textContent = `${state.settings.masterVol}%`;
+      if (typeof AudioEngine !== 'undefined') AudioEngine.applyMusicVolume();
+      saveState();
+    });
+    gSlider.addEventListener('change', () => {
+      if (typeof AudioEngine !== 'undefined' && AudioEngine.playSfx) AudioEngine.playSfx('lp', null, 0.7);
+    });
+  }
   const mSlider = document.getElementById('set-music-slider');
   const mVal = document.getElementById('set-music-val');
   if (mSlider) {
     mSlider.addEventListener('input', () => {
-      if (!state.settings) state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      if (!state.settings) state.settings = { masterVol: 100, musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
       state.settings.musicVol = Number(mSlider.value) || 0;
       if (mVal) mVal.textContent = `${state.settings.musicVol}%`;
       if (typeof AudioEngine !== 'undefined') AudioEngine.applyMusicVolume();
@@ -1907,16 +1945,19 @@ function initMenuExtensions() {
   const sVal = document.getElementById('set-sfx-val');
   if (sSlider) {
     sSlider.addEventListener('input', () => {
-      if (!state.settings) state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      if (!state.settings) state.settings = { masterVol: 100, musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
       state.settings.sfxVol = Number(sSlider.value) || 0;
       if (sVal) sVal.textContent = `${state.settings.sfxVol}%`;
       saveState();
+    });
+    sSlider.addEventListener('change', () => {
+      if (typeof AudioEngine !== 'undefined' && AudioEngine.playSfx) AudioEngine.playSfx('lp', null, 0.7);
     });
   }
   const vibBtn = document.getElementById('set-vibration-toggle');
   if (vibBtn) {
     vibBtn.addEventListener('click', () => {
-      if (!state.settings) state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      if (!state.settings) state.settings = { masterVol: 100, musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
       state.settings.vibration = !(state.settings.vibration !== false);
       syncSettingsModalUI();
       if (state.settings.vibration && typeof AudioEngine !== 'undefined') AudioEngine.vibrate(25);
@@ -1926,7 +1967,7 @@ function initMenuExtensions() {
   const langSel = document.getElementById('set-lang-select');
   if (langSel) {
     langSel.addEventListener('change', () => {
-      if (!state.settings) state.settings = { musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
+      if (!state.settings) state.settings = { masterVol: 100, musicVol: 65, sfxVol: 80, vibration: true, lang: 'pt-BR' };
       state.settings.lang = langSel.value || 'pt-BR';
       saveState();
     });

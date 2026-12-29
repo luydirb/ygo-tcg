@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/base.css?v=155" />
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
-  <link rel="stylesheet" href="css/arena.css?v=116" />
+  <link rel="stylesheet" href="css/arena.css?v=118" />
 </head>
 <body class="on-city-hub">
   <div id="app-shell">
@@ -929,6 +929,7 @@
               <div class="duel-board-stage" id="duel-board-stage">
                 <div class="duel-field-zone-rect">
                   <div id="duel-field-backdrop" class="duel-field-backdrop"></div>
+                  <canvas id="duel-bg-vfx-canvas"></canvas>
                   <div class="duel-half-box">
                     <div id="row-opp-st" class="board-row row-st"></div>
                     <div id="row-opp-mon" class="board-row row-mon"></div>
@@ -969,9 +970,15 @@
               <div id="duel-hand-bar" class="plr-hand-fan"></div>
 
               <!-- FX, WebGL Shader Canvas & Forbidden Memories Clash Overlay -->
+              <div id="duel-atmo-overlay"></div>
+              <div id="duel-flash-layer"></div>
               <div id="duel-fx-layer"></div>
+              <div id="duel-flying-layer"></div>
+              <canvas id="duel-sprite-vfx"></canvas>
               <canvas id="duel-webgl-vfx"></canvas>
               <div id="fm-clash-overlay">
+                <canvas id="clash-gl-canvas"></canvas>
+                <canvas id="clash-sprite-canvas"></canvas>
                 <div id="clash-sub" class="clash-sub-banner">CONFRONTO DE MONSTROS</div>
                 <div id="clash-stage" class="clash-stage"></div>
                 <div id="clash-dmg" class="clash-dmg-banner tabular"></div>
@@ -1346,6 +1353,14 @@
       <div style="display:flex; align-items:center; justify-content:space-between;">
         <span class="font-cinzel" style="font-size:13.5px; font-weight:900; color:var(--gold-bright); letter-spacing:1px;">⚙️ CONFIGURAÇÕES</span>
         <button type="button" class="fm-btn close-modal-btn" style="width:26px; height:26px; padding:0; font-size:11px;">✕</button>
+      </div>
+
+      <div class="md-setting-row">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>🎚️ Volume Geral</span>
+          <strong id="set-master-val" class="tabular" style="color:var(--gold-bright);">100%</strong>
+        </div>
+        <input type="range" id="set-master-slider" min="0" max="100" step="5" value="100" style="width:100%;" />
       </div>
 
       <div class="md-setting-row">
@@ -1755,21 +1770,21 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/data.js?v=152"></script>
-  <script src="js/state.js?v=151"></script>
-  <script src="js/audio.js?v=143"></script>
+  <script src="js/state.js?v=152"></script>
+  <script src="js/audio.js?v=145"></script>
   <script src="js/telemetry.js?v=111"></script>
   <script src="js/supabase-client.js?v=148"></script>
   <script src="js/api.js?v=149"></script>
   <script src="js/cards-ui.js?v=152"></script>
   <script src="js/pack-opening.js?v=148"></script>
   <script src="js/views.js?v=155"></script>
-  <script src="js/duel-vfx.js?v=113"></script>
-  <script src="js/card-effects.js?v=149"></script>
+  <script src="js/duel-vfx.js?v=114"></script>
+  <script src="js/card-effects.js?v=150"></script>
   <script src="js/monster-effects.js?v=149"></script>
-  <script src="js/duel.js?v=155"></script>
+  <script src="js/duel.js?v=156"></script>
   <script src="js/pvp.js?v=152"></script>
   <script src="js/trade.js?v=148"></script>
   <script src="js/tutorial.js?v=148"></script>
-  <script src="js/main.js?v=155"></script>
+  <script src="js/main.js?v=157"></script>
 </body>
 </html>

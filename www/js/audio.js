@@ -23,23 +23,34 @@ const BGM_TRACKS = {
 };
 
 const SFX_TRACKS = {
-  turn:    'assets/audio/sfx-turn.mp3',
-  draw:    'assets/audio/sfx-draw.mp3',
-  summon:  'assets/audio/sfx-summon.mp3',
-  set:     'assets/audio/sfx-set.mp3',
-  flip:    'assets/audio/sfx-flip.mp3',
-  attack:  'assets/audio/sfx-attack.mp3',
-  direct:  'assets/audio/sfx-direct.mp3',
-  destroy: 'assets/audio/sfx-destroy.mp3',
-  spell:   'assets/audio/sfx-spell.mp3',
-  equip:   'assets/audio/sfx-equip.mp3',
-  trap:    'assets/audio/sfx-trap.mp3',
-  coin:    'assets/audio/sfx-coin.mp3',
-  lp:      'assets/audio/sfx-lp.mp3',
-  victory:   'assets/audio/sfx-victory.mp3',
-  defeat:    'assets/audio/sfx-defeat.mp3',
-  rankStamp: 'assets/audio/sfx-rank-stamp.mp3',
-  cardDrop:  'assets/audio/sfx-card-drop.mp3'
+  turn:          'assets/audio/sfx-lp.wav',
+  draw:          'assets/audio/sfx-draw.wav',
+  summon:        'assets/audio/sfx-card-play.wav',
+  set:           'assets/audio/sfx-set.wav',
+  flip:          'assets/audio/sfx-flip.wav',
+  attack:        'assets/audio/sfx-attack.wav',
+  direct:        'assets/audio/sfx-direct.wav',
+  destroy:       'assets/audio/sfx-destroy.wav',
+  shield:        'assets/audio/sfx-shield.wav',
+  raigeki:       'assets/audio/sfx-raigeki.wav',
+  darkhole:      'assets/audio/sfx-darkhole.wav',
+  swords:        'assets/audio/sfx-swords.wav',
+  swordsEnd:     'assets/audio/sfx-swords-end.wav',
+  wind:          'assets/audio/sfx-wind.wav',
+  explosion:     'assets/audio/sfx-explosion.wav',
+  miniexplosion: 'assets/audio/sfx-miniexplosion.wav',
+  directDamage:  'assets/audio/sfx-direct-damage.wav',
+  heal:          'assets/audio/sfx-heal.wav',
+  spell:         'assets/audio/sfx-card-play.wav',
+  equip:         'assets/audio/sfx-equip.wav',
+  trap:          'assets/audio/sfx-card-play.wav',
+  field:         'assets/audio/sfx-field.wav',
+  coin:          'assets/audio/sfx-coin.wav',
+  lp:            'assets/audio/sfx-lp.wav',
+  victory:       'assets/audio/sfx-victory.mp3',
+  defeat:        'assets/audio/sfx-defeat.mp3',
+  rankStamp:     'assets/audio/sfx-rank-stamp.wav',
+  cardDrop:      'assets/audio/sfx-card-drop.wav'
 };
 
 const AudioEngine = (() => {
@@ -48,6 +59,9 @@ const AudioEngine = (() => {
   let jingleEl = null;
   let unlocked = false;
   let sfxMuted = false;
+  let sfxAudioCtx = null;
+  let sfxPreloadStarted = false;
+  const sfxBuffers = new Map();
   const missingTracks = new Set();
   const missingSfx = new Set();
   const sfxTemplates = new Map();
@@ -55,6 +69,7 @@ const AudioEngine = (() => {
   function getSettings() {
     const s = (typeof state !== 'undefined' && state && state.settings) ? state.settings : null;
     return {
+      masterVol: s && Number.isFinite(Number(s.masterVol)) ? Math.max(0, Math.min(100, Number(s.masterVol))) : 100,
       musicVol: s && Number.isFinite(Number(s.musicVol)) ? Math.max(0, Math.min(100, Number(s.musicVol))) : 65,
       sfxVol: s && Number.isFinite(Number(s.sfxVol)) ? Math.max(0, Math.min(100, Number(s.sfxVol))) : 80,
       vibration: s ? Boolean(s.vibration !== false) : true,
@@ -62,18 +77,22 @@ const AudioEngine = (() => {
     };
   }
 
+  function getEffectiveMusicGain() {
+    const { masterVol, musicVol } = getSettings();
+    return Math.max(0, Math.min(1, (masterVol / 100) * (musicVol / 100)));
+  }
+
   function applyMusicVolume() {
-    const { musicVol } = getSettings();
-    const vol = Math.max(0, Math.min(1, musicVol / 100));
+    const vol = getEffectiveMusicGain();
     if (jingleEl) {
       jingleEl.volume = vol;
-      if (musicVol <= 0) {
+      if (vol <= 0) {
         try { jingleEl.pause(); } catch (e) {}
       }
     }
     if (!bgmEl) return;
     bgmEl.volume = vol;
-    if (musicVol <= 0) {
+    if (vol <= 0) {
       try { bgmEl.pause(); } catch (e) {}
     } else if (unlocked && !jingleEl && currentTrackKey && !missingTracks.has(currentTrackKey) && bgmEl.paused) {
       bgmEl.play().catch(() => {});
@@ -109,14 +128,14 @@ const AudioEngine = (() => {
     currentTrackKey = trackKey;
     if (missingTracks.has(trackKey)) return;
 
-    const { musicVol } = getSettings();
+    const vol = getEffectiveMusicGain();
     const el = ensureBgmElement();
     const src = BGM_TRACKS[trackKey];
     if (!el.src || !el.src.endsWith(src)) {
       el.src = src;
     }
-    el.volume = Math.max(0, Math.min(1, musicVol / 100));
-    if (unlocked && musicVol > 0) {
+    el.volume = vol;
+    if (unlocked && vol > 0) {
       el.play().catch(() => {});
     }
   }
@@ -126,8 +145,8 @@ const AudioEngine = (() => {
     stopMusic();
     currentTrackKey = null;
 
-    const { musicVol } = getSettings();
-    if (!unlocked || musicVol <= 0) return;
+    const musicGain = getEffectiveMusicGain();
+    if (!unlocked || musicGain <= 0) return;
 
     const jingleKey = didWin ? 'victory' : 'defeat';
     const src = SFX_TRACKS[jingleKey];
@@ -157,7 +176,7 @@ const AudioEngine = (() => {
 
     const el = new Audio(src);
     el.loop = false;
-    el.volume = Math.max(0, Math.min(1, musicVol / 100));
+    el.volume = musicGain;
     el.onended = () => {
       if (jingleEl === el) jingleEl = null;
       startLoopIfOpen();
@@ -184,9 +203,45 @@ const AudioEngine = (() => {
     }
   }
 
+  function ensureSfxCtx() {
+    if (!sfxAudioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        try { sfxAudioCtx = new AC(); } catch (e) {}
+      }
+    }
+    if (sfxAudioCtx && sfxAudioCtx.state === 'suspended') {
+      try { sfxAudioCtx.resume().catch(() => {}); } catch (e) {}
+    }
+    return sfxAudioCtx;
+  }
+
+  async function preloadSfx() {
+    if (sfxPreloadStarted) return;
+    sfxPreloadStarted = true;
+    const ctx = ensureSfxCtx();
+    if (!ctx || typeof fetch !== 'function') return;
+    const uniqueSrcs = [...new Set(
+      Object.entries(SFX_TRACKS)
+        .filter(([k, src]) => k !== 'victory' && k !== 'defeat' && src && /\.wav(\?|$)/i.test(src))
+        .map(([, src]) => src)
+    )];
+    await Promise.all(uniqueSrcs.map(async (src) => {
+      if (sfxBuffers.has(src)) return;
+      try {
+        const res = await fetch(src);
+        if (!res.ok) return;
+        const arr = await res.arrayBuffer();
+        const buf = await ctx.decodeAudioData(arr);
+        sfxBuffers.set(src, buf);
+      } catch (e) {}
+    }));
+  }
+
   function unlock() {
     if (unlocked) return;
     unlocked = true;
+    ensureSfxCtx();
     applyMusicVolume();
     if (currentTrackKey && !missingTracks.has(currentTrackKey)) {
       playTrack(currentTrackKey);
@@ -202,7 +257,8 @@ const AudioEngine = (() => {
   }
 
   function getSfxGain() {
-    return getSettings().sfxVol / 100;
+    const { masterVol, sfxVol } = getSettings();
+    return Math.max(0, Math.min(1, (masterVol / 100) * (sfxVol / 100)));
   }
 
   function setSfxMuted(flag) {
@@ -213,14 +269,30 @@ const AudioEngine = (() => {
     return sfxMuted;
   }
 
-  function playSfx(key, fallbackFn) {
-    const vol = Math.max(0, Math.min(1, getSfxGain()));
+  function playSfx(key, fallbackFn, volScale = 1) {
+    const scale = Number.isFinite(Number(volScale)) ? Math.max(0, Number(volScale)) : 1;
+    const vol = Math.max(0, Math.min(1, getSfxGain() * scale));
     if (sfxMuted || vol <= 0) return;
 
     const src = key && SFX_TRACKS[key];
     if (!src || missingSfx.has(key)) {
       if (typeof fallbackFn === 'function') fallbackFn();
       return;
+    }
+
+    const ctx = ensureSfxCtx();
+    const cachedBuf = sfxBuffers.get(src);
+    if (ctx && cachedBuf) {
+      try {
+        const node = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        node.buffer = cachedBuf;
+        gain.gain.value = vol;
+        node.connect(gain);
+        gain.connect(ctx.destination);
+        node.start(0);
+        return;
+      } catch (e) {}
     }
 
     let fellBack = false;
@@ -269,7 +341,7 @@ const AudioEngine = (() => {
       if (bgmEl) { try { bgmEl.pause(); } catch (e) {} }
       if (jingleEl) { try { jingleEl.pause(); } catch (e) {} }
     } else {
-      if (jingleEl && getSettings().musicVol > 0 && unlocked) {
+      if (jingleEl && getEffectiveMusicGain() > 0 && unlocked) {
         jingleEl.play().catch(() => {});
       }
       applyMusicVolume();
@@ -288,6 +360,7 @@ const AudioEngine = (() => {
     setSfxMuted,
     isSfxMuted,
     playSfx,
+    preloadSfx,
     getSettings,
     tracks: BGM_TRACKS,
     sfxTracks: SFX_TRACKS
