@@ -625,6 +625,10 @@ document.addEventListener('click', (e) => {
         (typeof isExtendedReactiveTrap === 'function' && isExtendedReactiveTrap(c))
       );
       if (!isReactiveTrap) {
+        if ((duel.plrSpellLockTurns || 0) > 0) {
+          setDuelLog('❄️ Onda Fria impede ativar Magias/Armadilhas neste turno!');
+          return;
+        }
         if (c.type.includes('Trap') && stObj.setTurn >= duel.turn) {
           setDuelLog('Armadilhas só podem ser ativadas a partir do turno seguinte ao que foram baixadas!');
           return;

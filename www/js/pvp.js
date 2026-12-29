@@ -563,7 +563,7 @@ function hostHandleGuestAction(act) {
     if (canUseAux) duel.oppAuxSummonUsed = true;
     else duel.oppNormalSummonUsed = true;
     const isSetDef = mode === 'DEF';
-    duel.oppMon[emptyIdx] = { card, pos: mode, facedown: isSetDef, attacked: duel.turn === 1, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
+    duel.oppMon[emptyIdx] = { card, pos: mode, facedown: isSetDef, attacked: duel.turn === 1 && duel.firstPlayer === 'opp', changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
     duel.oppHand.splice(idx, 1);
     setDuelLog(isSetDef
       ? `${pvp.oppName} baixou um monstro em Defesa${canUseAux ? ' [Auxiliar]' : ''}!`

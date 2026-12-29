@@ -332,6 +332,13 @@ function resolveEndOfTurnCleanup(endingSide) {
       m.bindTurns--;
     }
   }
+  if (endingSide === 'plr') {
+    if ((duel.plrSpellLockTurns || 0) > 0) duel.plrSpellLockTurns--;
+    if ((duel.plrTributeLockTurns || 0) > 0) duel.plrTributeLockTurns--;
+  } else {
+    if ((duel.oppSpellLockTurns || 0) > 0) duel.oppSpellLockTurns--;
+    if ((duel.oppTributeLockTurns || 0) > 0) duel.oppTributeLockTurns--;
+  }
   [...duel.plrMon, ...duel.oppMon].forEach(m => {
     if (m) {
       m.tempAtkMod = 0;
@@ -512,23 +519,27 @@ function getTurnMaxStars(turnNum) {
   return Math.min(12, 3 + Math.max(1, turnNum));
 }
 
+function isFirstTurnAttackLocked(side) {
+  return Boolean(duel && duel.turn === 1 && duel.firstPlayer === side);
+}
+
 const RANKED_AI_PROFILES = [
   // 0: BRONZE (teto 2.400 DP)
   { targetDP: 2250, minLowAtk: 650,  maxLowAtk: 1400, maxHighAtk: 1750, auxQuota: 6, midQuota: 2, highQuota: 0, stQuota: 8, stapleQuota: 0, topSlice: 0.68, themed: false },
   // 1: PRATA (teto 3.000 DP)
-  { targetDP: 2860, minLowAtk: 900,  maxLowAtk: 1550, maxHighAtk: 2000, auxQuota: 5, midQuota: 3, highQuota: 0, stQuota: 8, stapleQuota: 1, topSlice: 0.56, themed: false },
-  // 2: OURO (teto 3.700 DP) — transição suave sem parede súbita
-  { targetDP: 3480, minLowAtk: 1150, maxLowAtk: 1700, maxHighAtk: 2200, auxQuota: 5, midQuota: 3, highQuota: 1, stQuota: 8, stapleQuota: 1, topSlice: 0.50, themed: false },
+  { targetDP: 2860, minLowAtk: 950,  maxLowAtk: 1550, maxHighAtk: 2000, auxQuota: 5, midQuota: 3, highQuota: 0, stQuota: 8, stapleQuota: 1, topSlice: 0.54, themed: false },
+  // 2: OURO (teto 3.700 DP) — transição competitiva
+  { targetDP: 3550, minLowAtk: 1350, maxLowAtk: 1800, maxHighAtk: 2250, auxQuota: 4, midQuota: 3, highQuota: 1, stQuota: 8, stapleQuota: 2, topSlice: 0.36, themed: false },
   // 3: DIAMANTE (teto 4.500 DP) — inicia sinergia de arquétipo
-  { targetDP: 4380, minLowAtk: 1350, maxLowAtk: 1850, maxHighAtk: 2550, auxQuota: 4, midQuota: 4, highQuota: 2, stQuota: 9, stapleQuota: 2, topSlice: 0.34, themed: true },
+  { targetDP: 4400, minLowAtk: 1500, maxLowAtk: 1950, maxHighAtk: 2600, auxQuota: 4, midQuota: 4, highQuota: 2, stQuota: 9, stapleQuota: 3, topSlice: 0.24, themed: true },
   // 4: ESMERALDA (teto 5.300 DP)
-  { targetDP: 5180, minLowAtk: 1450, maxLowAtk: 1950, maxHighAtk: 2800, auxQuota: 4, midQuota: 4, highQuota: 2, stQuota: 9, stapleQuota: 3, topSlice: 0.24, themed: true },
+  { targetDP: 5200, minLowAtk: 1600, maxLowAtk: 2050, maxHighAtk: 2850, auxQuota: 3, midQuota: 4, highQuota: 2, stQuota: 9, stapleQuota: 4, topSlice: 0.18, themed: true },
   // 5: CAMPEÃO (teto 6.100 DP — portão do Torneio Mundial!)
-  { targetDP: 5950, minLowAtk: 1550, maxLowAtk: 2100, maxHighAtk: 3000, auxQuota: 4, midQuota: 4, highQuota: 3, stQuota: 9, stapleQuota: 4, topSlice: 0.18, themed: true },
+  { targetDP: 6000, minLowAtk: 1680, maxLowAtk: 2150, maxHighAtk: 3000, auxQuota: 3, midQuota: 4, highQuota: 3, stQuota: 9, stapleQuota: 5, topSlice: 0.14, themed: true },
   // 6: LENDA (teto 7.000 DP)
-  { targetDP: 6600, minLowAtk: 1650, maxLowAtk: 2250, maxHighAtk: 9999, auxQuota: 3, midQuota: 4, highQuota: 4, stQuota: 9, stapleQuota: 5, topSlice: 0.12, themed: true },
+  { targetDP: 6750, minLowAtk: 1750, maxLowAtk: 2300, maxHighAtk: 9999, auxQuota: 3, midQuota: 4, highQuota: 4, stQuota: 9, stapleQuota: 5, topSlice: 0.10, themed: true },
   // 7: MESTRE DOS DUELISTAS (Sem limite de DP)
-  { targetDP: 6300, minLowAtk: 1700, maxLowAtk: 9999, maxHighAtk: 9999, auxQuota: 3, midQuota: 4, highQuota: 4, stQuota: 9, stapleQuota: 6, topSlice: 0.10, themed: true }
+  { targetDP: 7250, minLowAtk: 1800, maxLowAtk: 9999, maxHighAtk: 9999, auxQuota: 3, midQuota: 4, highQuota: 4, stQuota: 9, stapleQuota: 6, topSlice: 0.08, themed: true }
 ];
 
 const AI_SYNERGY_THEMES = [
@@ -656,7 +667,7 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
     const themeAux = [...poolMons.filter(isAuxiliarySummonMonster)].sort((a, b) => ((Number(b.atk) || 0) + (Number(b.def) || 0)) - ((Number(a.atk) || 0) + (Number(a.def) || 0)));
     const fallbackAux = [...allMons.filter(isAuxiliarySummonMonster)].sort((a, b) => ((Number(b.atk) || 0) + (Number(b.def) || 0)) - ((Number(a.atk) || 0) + (Number(a.def) || 0)));
     const auxSlice = (themeAux.length >= 3 ? themeAux : fallbackAux).slice(0, 6);
-    fillRandomFrom(auxSlice, 4, 2);
+    fillRandomFrom(auxSlice, 3, 2);
 
     // 3. Monstros de Tributo (★5+) — apenas o topo real da raça!
     const sortedHigh = [...poolMons.filter(c => (Number(c.level) || 4) >= 5)].sort((a, b) => monCombatRank(b) - monCombatRank(a));
@@ -668,15 +679,20 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
     }
 
     // 4. Linha de frente ★1–4 (corta todo o lixo fraco e exige piso digno de Campeão+!)
-    const minFront = Number(diff.minFrontAtk) || 1500;
+    const minFront = diffKey === 'legend' ? 1800 : (diffKey === 'hard' ? 1700 : 1600);
+    const tourTargetDP = diffKey === 'legend'
+      ? Math.round(Math.max(6650, Math.min(7550, (bossObj.maxDeckPower || 6600) * 1.02 + 850)))
+      : (diffKey === 'hard'
+        ? Math.round(Math.max(6150, Math.min(6950, (bossObj.maxDeckPower || 6200) * 0.96 + 650)))
+        : Math.round(Math.max(5600, Math.min(6400, (bossObj.maxDeckPower || 5800) * 0.90 + 400))));
     const sortedLow = [...poolMons.filter(c => (Number(c.level) || 4) <= 4 && !isAuxiliarySummonMonster(c))].sort((a, b) => monCombatRank(b) - monCombatRank(a));
     const strongThemeLow = sortedLow.filter(c => (Number(c.atk) || 0) >= minFront || (Number(c.def) || 0) >= 1800);
     let topLow = (strongThemeLow.length >= 5 ? strongThemeLow : sortedLow).slice(0, Math.max(6, Math.ceil(sortedLow.length * stageRatio)));
-    // Se a raça pura tiver poucos ★4 de 1500+ ATK (ex: Inseto/Dinossauro/Besta Alada), suplementa com vanguarda tática forte
+    // Se a raça pura tiver poucos ★4 de minFront+ ATK, suplementa com vanguarda forte
     if (topLow.filter(c => (Number(c.atk) || 0) >= minFront).length < 5) {
-      const tacticalSupport = allMons.filter(c =>
-        [54652250, 40640057, 78010363, 13039848, 34124316, 97590747, 7359741, 69140098].includes(Number(c.id))
-      );
+      const tacticalSupport = [...allMons.filter(c => (Number(c.level) || 4) <= 4 && !isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= minFront)]
+        .sort((a, b) => monCombatRank(b) - monCombatRank(a))
+        .slice(0, 12);
       topLow = [...topLow, ...tacticalSupport];
     }
     const targetMons = DECK_SIZE - (Number(diff.spellCount) || 9);
@@ -700,7 +716,52 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
     fillRandomFrom(staples.slice(0, diffKey === 'legend' ? 14 : 10), stapleQuota, 1);
     fillRandomFrom(synergyST.slice(0, 8), DECK_SIZE - deck.length, 2);
     fillRandomFrom(topLow, DECK_SIZE - deck.length, 3);
-    fillRandomFrom(allMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) >= 1500), DECK_SIZE - deck.length, 3);
+    fillRandomFrom(allMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) >= minFront), DECK_SIZE - deck.length, 3);
+
+    // 6. Upgrade de DP para que o Torneio supere Campeão e escale suavemente (Normal < Hard < Legend)
+    if (typeof getDeckPower === 'function' && getDeckPower(deck) < tourTargetDP - 150) {
+      const aceIdSet = new Set((bossObj.aceIds || []).map(Number));
+      const upLowMons = [...allMons.filter(c => (Number(c.level) || 4) <= 4 && !isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= minFront)]
+        .sort((a, b) => getCardPower(b) - getCardPower(a));
+      const upHighMons = [...allMons.filter(c => (Number(c.level) || 4) >= 5)]
+        .sort((a, b) => getCardPower(b) - getCardPower(a));
+      const upST = compatST.map(x => x.card).sort((a, b) => getCardPower(b) - getCardPower(a));
+      let tGuard = 0;
+      while (getDeckPower(deck) < tourTargetDP - 120 && tGuard < 45) {
+        tGuard++;
+        const curDP = getDeckPower(deck);
+        let auxKept = 0;
+        const protectedIdx = new Set();
+        for (let i = 0; i < deck.length; i++) {
+          if (aceIdSet.has(Number(deck[i].id))) protectedIdx.add(i);
+          else if (isAuxiliarySummonMonster(deck[i]) && auxKept < 3) { protectedIdx.add(i); auxKept++; }
+        }
+        const sortedIdx = deck.map((c, idx) => ({ idx, p: getCardPower(c), c }))
+          .filter(x => !protectedIdx.has(x.idx))
+          .sort((a, b) => a.p - b.p);
+        let upgraded = false;
+        for (const item of sortedIdx) {
+          const oc = item.c;
+          const isMon = String(oc.type || '').includes('Monster');
+          const isHigh = isMon && (Number(oc.level) || 4) >= 5;
+          const pool = isMon ? (isHigh ? upHighMons : upLowMons) : upST;
+          const alt = pool.find(c =>
+            c.id !== oc.id &&
+            getCardPower(c) > item.p &&
+            (curDP - item.p + getCardPower(c)) <= tourTargetDP + 180 &&
+            (usedCounts[c.id] || 0) < copyLimitOf(c, 2)
+          );
+          if (alt) {
+            usedCounts[oc.id] = Math.max(0, (usedCounts[oc.id] || 1) - 1);
+            usedCounts[alt.id] = (usedCounts[alt.id] || 0) + 1;
+            deck[item.idx] = { ...alt };
+            upgraded = true;
+            break;
+          }
+        }
+        if (!upgraded) break;
+      }
+    }
     return deck.slice(0, DECK_SIZE).sort(() => Math.random() - 0.5);
   }
 
@@ -711,7 +772,7 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
     const commonOnly = Boolean(challengeObj.aiCommonOnly);
     const allowFx = challengeObj.aiAllowEffects !== false;
     const targetDP = Number(challengeObj.aiTargetDP) || 0;
-    const minAtk = Math.max(550, cap - 550);
+    const minAtk = Math.min(1650, Math.max(550, cap - 550));
     const reqAttr = challengeObj.requiredAttr ? String(challengeObj.requiredAttr).toUpperCase() : null;
     const maxStar = challengeObj.maxStars ? Number(challengeObj.maxStars) : 12;
     const highQuota = challengeObj.aiHighQuota !== undefined
@@ -744,11 +805,17 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
     };
 
     const auxList = preferCafeRaces(filterMon(allMons.filter(c => isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= 450)), 4);
-    const lowList = preferCafeRaces(
+    let lowList = preferCafeRaces(
       [...filterMon(allMons.filter(c => (Number(c.level) || 4) <= Math.min(4, maxStar) && !isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= minAtk && (Number(c.atk) || 0) <= cap))]
         .sort((a, b) => monCombatRank(b) - monCombatRank(a)),
       8
     );
+    if (lowList.length < 8) {
+      const wideLow = [...filterMon(allMons.filter(c => (Number(c.level) || 4) <= Math.min(4, maxStar) && !isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= Math.min(minAtk, 1300) && (Number(c.atk) || 0) <= cap))]
+        .sort((a, b) => monCombatRank(b) - monCombatRank(a));
+      const seenLow = new Set(lowList.map(x => x.id));
+      wideLow.forEach(x => { if (!seenLow.has(x.id)) { lowList.push(x); seenLow.add(x.id); } });
+    }
     const highList = (maxStar <= 4 || highQuota <= 0) ? [] : preferCafeRaces(
       [...filterMon(allMons.filter(c => (Number(c.level) || 4) >= 5 && (Number(c.level) || 4) <= maxStar && (Number(c.atk) || 0) <= cap + 250))]
         .sort((a, b) => monCombatRank(b) - monCombatRank(a)),
@@ -759,7 +826,10 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
     if (highQuota > 0 && highList.length) {
       fillRandomFrom(highList.slice(0, 12), highQuota, 2);
     }
-    fillRandomFrom(lowList.slice(0, 18), 22 - deck.length, 3);
+    fillRandomFrom(lowList.slice(0, 18), Math.max(0, 22 - deck.length), 3);
+    if (deck.length < 22) {
+      fillRandomFrom(lowList, 22 - deck.length, 3);
+    }
 
     const chosenMons = deck.filter(c => String(c.type || '').includes('Monster'));
     let stPool = allST.filter(c => {
@@ -772,7 +842,7 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
       .filter(x => x.score > 0)
       .sort((a, b) => b.score - a.score)
       .map(x => x.card);
-    fillRandomFrom(compatST.slice(0, 14), DECK_SIZE - deck.length, 2);
+    fillRandomFrom(compatST.slice(0, 14), Math.min(8, DECK_SIZE - deck.length), 2);
     fillRandomFrom(lowList, DECK_SIZE - deck.length, 3);
     fillRandomFrom(auxList, DECK_SIZE - deck.length, 3);
 
@@ -884,7 +954,9 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
       const atk = Number(c.atk) || 0;
       const def = Number(c.def) || 0;
       if (lv > 4 || isAuxiliarySummonMonster(c)) return false;
-      const isTacticalFx = (String(c.type || '').includes('Effect') || String(c.type || '').includes('Flip')) && tierIdx >= 2;
+      const isTacticalFx = (String(c.type || '').includes('Effect') || String(c.type || '').includes('Flip'))
+        && tierIdx >= 2
+        && (atk >= Math.max(1150, prof.minLowAtk - 250) || def >= 1800 || [54652250, 78010363, 40640057, 34124316, 13039848].includes(Number(c.id)));
       return (atk >= prof.minLowAtk && atk <= prof.maxLowAtk) || (def >= prof.minLowAtk + 350 && tierIdx >= 1) || isTacticalFx;
     })].sort((a, b) => monCombatRank(b) - monCombatRank(a)),
     7
@@ -937,14 +1009,17 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
       usedCounts[rep.id] = (usedCounts[rep.id] || 0) + 1;
       deck[maxI] = { ...rep };
     }
-  } else if (tierIdx >= 3 && typeof getDeckPower === 'function' && getDeckPower(deck) < prof.targetDP - 200) {
-    const ceiling = Math.min(rankCap || Infinity, prof.targetDP + 120);
-    const upMons = [...allMons]
-      .filter(c => !isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) <= prof.maxHighAtk)
+  } else if (tierIdx >= 2 && typeof getDeckPower === 'function' && getDeckPower(deck) < prof.targetDP - 200) {
+    const ceiling = Math.min(rankCap || Infinity, prof.targetDP + 150);
+    const upLowMons = [...allMons]
+      .filter(c => !isAuxiliarySummonMonster(c) && (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) <= prof.maxHighAtk)
+      .sort((a, b) => getCardPower(b) - getCardPower(a));
+    const upHighMons = [...allMons]
+      .filter(c => !isAuxiliarySummonMonster(c) && (Number(c.level) || 4) >= 5 && (Number(c.atk) || 0) <= prof.maxHighAtk)
       .sort((a, b) => getCardPower(b) - getCardPower(a));
     const upST = compatST.map(x => x.card).sort((a, b) => getCardPower(b) - getCardPower(a));
     let uGuard = 0;
-    while (getDeckPower(deck) < prof.targetDP - 150 && uGuard < 40) {
+    while (getDeckPower(deck) < prof.targetDP - 150 && uGuard < 45) {
       uGuard++;
       const curDP = getDeckPower(deck);
       const tribCount = deck.filter(c => String(c.type || '').includes('Monster') && (Number(c.level) || 4) >= 5).length;
@@ -953,54 +1028,29 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
       for (let i = 0; i < deck.length && auxSeen < prof.auxQuota; i++) {
         if (isAuxiliarySummonMonster(deck[i])) { auxProtected.add(i); auxSeen++; }
       }
-      let lowIdx = -1, lowP = Infinity;
-      for (let i = 0; i < deck.length; i++) {
-        if (auxProtected.has(i)) continue;
-        const p = getCardPower(deck[i]);
-        if (p < lowP) { lowP = p; lowIdx = i; }
-      }
-      if (lowIdx === -1) break;
-      const oldCard = deck[lowIdx];
-      const isMonSlot = String(oldCard.type || '').includes('Monster');
-      const pool = isMonSlot ? upMons : upST;
-      const rep = pool.find(c => {
-        if (c.id === oldCard.id) return false;
-        const cp = getCardPower(c);
-        if (cp <= lowP) return false;
-        if ((curDP - lowP + cp) > ceiling) return false;
-        if (isMonSlot && (Number(c.level) || 4) >= 5 && (Number(oldCard.level) || 4) <= 4 && tribCount >= 8) return false;
-        return (usedCounts[c.id] || 0) < copyLimitOf(c, 2);
-      });
-      if (!rep) {
-        // Se a carta de menor DP não tiver substituto válido, tenta a próxima mais barata
-        let replaced = false;
-        const sortedIdx = deck.map((c, idx) => ({ idx, p: getCardPower(c), isM: String(c.type || '').includes('Monster') }))
-          .filter(x => !auxProtected.has(x.idx))
-          .sort((a, b) => a.p - b.p);
-        for (const item of sortedIdx) {
-          const oc = deck[item.idx];
-          const pl = item.isM ? upMons : upST;
-          const alt = pl.find(c =>
-            c.id !== oc.id &&
-            getCardPower(c) > item.p &&
-            (curDP - item.p + getCardPower(c)) <= ceiling &&
-            (!item.isM || (Number(c.level) || 4) <= 4 || (Number(oc.level) || 4) >= 5 || tribCount < 8) &&
-            (usedCounts[c.id] || 0) < copyLimitOf(c, 2)
-          );
-          if (alt) {
-            usedCounts[oc.id] = Math.max(0, (usedCounts[oc.id] || 1) - 1);
-            usedCounts[alt.id] = (usedCounts[alt.id] || 0) + 1;
-            deck[item.idx] = { ...alt };
-            replaced = true;
-            break;
-          }
+      const sortedIdx = deck.map((c, idx) => ({ idx, p: getCardPower(c), isM: String(c.type || '').includes('Monster'), isHigh: (Number(c.level) || 4) >= 5 }))
+        .filter(x => !auxProtected.has(x.idx))
+        .sort((a, b) => a.p - b.p);
+      let replaced = false;
+      for (const item of sortedIdx) {
+        const oc = deck[item.idx];
+        const pl = item.isM ? (item.isHigh ? upHighMons : (tribCount < prof.midQuota + prof.highQuota ? [...upLowMons, ...upHighMons] : upLowMons)) : upST;
+        const alt = pl.find(c =>
+          c.id !== oc.id &&
+          getCardPower(c) > item.p &&
+          (curDP - item.p + getCardPower(c)) <= ceiling &&
+          (!item.isM || (Number(c.level) || 4) <= 4 || item.isHigh || tribCount < Math.min(8, prof.midQuota + prof.highQuota)) &&
+          (usedCounts[c.id] || 0) < copyLimitOf(c, 2)
+        );
+        if (alt) {
+          usedCounts[oc.id] = Math.max(0, (usedCounts[oc.id] || 1) - 1);
+          usedCounts[alt.id] = (usedCounts[alt.id] || 0) + 1;
+          deck[item.idx] = { ...alt };
+          replaced = true;
+          break;
         }
-        if (!replaced) break;
-      } else {
-        usedCounts[oldCard.id] = Math.max(0, (usedCounts[oldCard.id] || 1) - 1);
-        usedCounts[rep.id] = (usedCounts[rep.id] || 0) + 1;
-        deck[lowIdx] = { ...rep };
       }
+      if (!replaced) break;
     }
   }
 
@@ -1108,6 +1158,9 @@ function startDuel(mode, targetObj = null) {
     : 8000;
   const initStars = getTurnMaxStars(1);
 
+  if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.resetVisuals === 'function') {
+    DuelVFX.resetVisuals();
+  }
   duel = {
     mode,
     boss: bossObj,
@@ -1466,6 +1519,9 @@ function tryStartEquipSelection(card, source, sourceIdx) {
 function canActivateSpell(card, side) {
   if (!duel || !card) return { ok: false, reason: 'Carta inválida.' };
   const isPlr = side === 'plr';
+  if ((isPlr && (duel.plrSpellLockTurns || 0) > 0) || (!isPlr && (duel.oppSpellLockTurns || 0) > 0)) {
+    return { ok: false, reason: '❄️ Onda Fria impede ativar Magias/Armadilhas neste turno!' };
+  }
   const ownMon = isPlr ? duel.plrMon : duel.oppMon;
   const foeMon = isPlr ? duel.oppMon : duel.plrMon;
   const foeSide = isPlr ? 'opp' : 'plr';
@@ -1686,7 +1742,7 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
       const revived = monInGY[0];
       const gyIdx = ownGY.indexOf(revived);
       if (gyIdx !== -1) ownGY.splice(gyIdx, 1);
-      ownMon[emptySlot] = { card: { ...revived }, pos: 'ATK', attacked: duel.turn === 1 && isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ownMon[emptySlot] = { card: { ...revived }, pos: 'ATK', attacked: isFirstTurnAttackLocked(isPlr ? 'plr' : 'opp'), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${card.name}: Pagou 800 LP e reviveu ${revived.name}!`;
     }
     return `${card.name}: Sem monstros no Cemitério ou espaço livre.`;
@@ -1703,7 +1759,7 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
       const best = candidates[0];
       const gyIdx = best.src.indexOf(best.c);
       if (gyIdx !== -1) best.src.splice(gyIdx, 1);
-      ownMon[emptySlot] = { card: { ...best.c }, pos: 'ATK', attacked: duel.turn === 1 && isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ownMon[emptySlot] = { card: { ...best.c }, pos: 'ATK', attacked: isFirstTurnAttackLocked(isPlr ? 'plr' : 'opp'), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${card.name}: Reviveu ${best.c.name}${best.fromFoe ? ' do Cemitério rival' : ''}!`;
     }
     return `${card.name}: Sem monstros no Cemitério ou espaço livre.`;
@@ -1722,7 +1778,7 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     if (bestIdx !== -1 && emptySlot !== -1) {
       const stolen = foeMon[bestIdx];
       foeMon[bestIdx] = null;
-      ownMon[emptySlot] = { ...stolen, pos: 'ATK', attacked: duel.turn === 1 && isPlr, changedPos: false };
+      ownMon[emptySlot] = { ...stolen, pos: 'ATK', attacked: isFirstTurnAttackLocked(isPlr ? 'plr' : 'opp'), changedPos: false };
       if (typeof onMonsterControlSwapped === 'function') onMonsterControlSwapped(ownMon[emptySlot], foeSide, side);
       return `${card.name}: Tomou controle de ${stolen.card.name}!`;
     }
@@ -1827,6 +1883,7 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
 function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = null) {
   if (!duel || isJinzoOnField()) return false;
   const defenderSide = actingSide === 'plr' ? 'opp' : 'plr';
+  if ((defenderSide === 'plr' && (duel.plrSpellLockTurns || 0) > 0) || (defenderSide === 'opp' && (duel.oppSpellLockTurns || 0) > 0)) return false;
   const defST = defenderSide === 'plr' ? duel.plrST : duel.oppST;
   const defGY = defenderSide === 'plr' ? duel.plrGY : duel.oppGY;
   const actMon = actingSide === 'plr' ? duel.plrMon : duel.oppMon;
@@ -1836,6 +1893,9 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
     const mfIdx = defST.findIndex(s => s && hasCardName(s.card, 'Mirror Force'));
     if (mfIdx !== -1) {
       const trapCard = defST[mfIdx].card;
+      const origAtkObj = actMon[targetSlotIdx];
+      const origAtkCard = origAtkObj ? origAtkObj.card : null;
+      const origAtkVal = origAtkObj ? getDynamicAtk(origAtkObj, actingSide) : 0;
       defGY.push(trapCard);
       defST[mfIdx] = null;
       let mfKills = 0;
@@ -1857,11 +1917,9 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
         trackDuelCardPerf(trapCard, { plays: 1, kills: mfKills, bonus: 30, tag: mfKills > 0 ? `Destruiu ${mfKills} atacante(s)` : 'Armadilha decisiva' });
       }
       if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.queueTrapFx === 'function') {
-        const atkObj = actMon[targetSlotIdx];
-        const atkVal = atkObj ? getDynamicAtk(atkObj, actingSide) : 0;
         DuelVFX.queueTrapFx({
           card: trapCard, trapSide: defenderSide, trapSlotIdx: mfIdx,
-          kind: 'mirror', attackerCard: atkObj ? atkObj.card : null, atkVal,
+          kind: 'mirror', attackerCard: origAtkCard, atkVal: origAtkVal,
           dmgText: mfKills > 0 ? `${mfKills} DESTRUÍDO(S)!` : 'REFLEXO!',
           burnAttacker: true, badgeText: '⚠️ ESPELHO!'
         });
@@ -2212,9 +2270,6 @@ function renderDuelBoard() {
   const plrMonRow = document.getElementById('row-plr-mon');
   const swordsOverlayHtml = (turns) => `
     <div class="swords-light-barrier" aria-hidden="true">
-      <div class="swords-beam b1"></div>
-      <div class="swords-beam b2"></div>
-      <div class="swords-beam b3"></div>
       <span class="swords-badge font-cinzel">⚔️✨ ESPADAS DA LUZ • ${turns}T</span>
     </div>
   `;
@@ -2236,10 +2291,11 @@ function renderDuelBoard() {
     const isAux = isMon && isAuxiliarySummonMonster(c);
     const tribNeed = isMon ? getRequiredTributes(c) : 0;
     const canUseAux = isAux && !duel.auxSummonUsed && plrHasMonSlot;
-    const canUseNormal = !duel.normalSummonUsed && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot);
+    const tribLocked = tribNeed > 0 && (duel.plrTributeLockTurns || 0) > 0;
+    const canUseNormal = !duel.normalSummonUsed && !tribLocked && plrMonOnBoard >= tribNeed && (tribNeed > 0 || plrHasMonSlot);
     const playable = isMon
       ? (!isSpecOnly && !duel.attackedThisTurn && (canUseAux || canUseNormal))
-      : !duel.spellTrapUsed;
+      : (!duel.spellTrapUsed && !(duel.plrSpellLockTurns > 0));
     return `
       <div class="hand-card-item ${duel.selectedHandIdx === idx ? 'selected' : ''}" data-hand-idx="${idx}" style="opacity:${playable ? '1' : '0.52'};">
         ${buildAnimeCardHtml(c, { mode: 'hand' })}
@@ -2253,9 +2309,10 @@ function renderDuelBoard() {
   const selIsAux = selIsMon && isAuxiliarySummonMonster(selCard);
   const selTrib = selIsMon ? getRequiredTributes(selCard) : 0;
   const selWillUseAux = selIsAux && !duel.auxSummonUsed && plrHasMonSlot;
+  const selTribLocked = selTrib > 0 && (duel.plrTributeLockTurns || 0) > 0;
   const canSummonSel = selIsMon
-    ? (!selSpecOnly && !duel.attackedThisTurn && (selWillUseAux || (!duel.normalSummonUsed && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot))))
-    : !duel.spellTrapUsed;
+    ? (!selSpecOnly && !duel.attackedThisTurn && (selWillUseAux || (!duel.normalSummonUsed && !selTribLocked && plrMonOnBoard >= selTrib && (selTrib > 0 || plrHasMonSlot))))
+    : (!duel.spellTrapUsed && !(duel.plrSpellLockTurns > 0));
   const canAct = duel.isPlayerTurn && selCard !== null && canSummonSel;
   const btnPrimary = document.getElementById('btn-duel-summon-atk');
   const btnSecondary = document.getElementById('btn-duel-summon-def');
@@ -2328,10 +2385,42 @@ function _classifySpellVisual(card) {
   if (cid === 72302403 || hasCardName(card, 'Swords of Revealing Light')) return 'swords';
   if (hasCardName(card, "Harpie's Feather Duster") || hasCardName(card, 'Heavy Storm') || cid === 42703248) return 'wind';
   if (typeof FIELD_SPELL_RULES !== 'undefined' && FIELD_SPELL_RULES[cid]) return 'field';
-  if (hasCardName(card, 'Cure') || hasCardName(card, 'Dian Keto') || [38199696, 11868825, 66719324, 34370473, 68073522].includes(cid)) return 'heal';
-  if ([19523799, 76103675, 46130346, 73134081, 46918794, 69196160, 20765952, 79323590, 82003859, 24294108].includes(cid)) return 'burn';
+  if (hasCardName(card, 'Cure') || hasCardName(card, 'Dian Keto') || [38199696, 11868825, 66719324, 34370473, 68073522, 47852924, 58074572].includes(cid)) return 'heal';
+  if ([19523799, 76103675, 46130346, 73134081, 73134082, 46918794, 69196160, 20765952, 79323590, 82003859, 24294108].includes(cid)) return 'burn';
   if (hasCardName(card, 'Fissure') || hasCardName(card, 'Mystical Space Typhoon') || [97169186, 19230407, 79759861, 56830749, 95051344, 71044499, 17449108, 51482758, 7165085, 15866454, 8251996, 21323861].includes(cid)) return 'miniexplosion';
   return 'generic';
+}
+
+async function executeSpellWithVisual(card, side, opts = {}) {
+  const foeSide = side === 'plr' ? 'opp' : 'plr';
+  const foeMonArr = foeSide === 'opp' ? duel.oppMon : duel.plrMon;
+  const foeStArr = foeSide === 'opp' ? duel.oppST : duel.plrST;
+  const prevPlrLP = duel.plrLP;
+  const prevOppLP = duel.oppLP;
+  const prevFoeMon = foeMonArr.map(Boolean);
+  const prevFoeST = foeStArr.map(Boolean);
+  const prevFoeMonIdxs = [0, 1, 2].filter(i => prevFoeMon[i]);
+  const prevFoeStIdxs = [0, 1, 2].filter(i => prevFoeST[i]);
+
+  const msg = applyCardEffect(card, side);
+
+  const dPlr = duel.plrLP - prevPlrLP;
+  const dOpp = duel.oppLP - prevOppLP;
+  const healAmt = side === 'plr' ? Math.max(0, dPlr) : Math.max(0, dOpp);
+  const burnAmt = side === 'plr' ? Math.max(0, -dOpp) : Math.max(0, -dPlr);
+  const lpDelta = healAmt > 0 ? healAmt : (burnAmt > 0 ? -burnAmt : 0);
+  const exactMonTargets = [0, 1, 2].filter(i => prevFoeMon[i] && !foeMonArr[i]);
+  const exactStTargets = [0, 1, 2].filter(i => prevFoeST[i] && !foeStArr[i]);
+
+  await playSpellVisual(card, side, {
+    ...opts,
+    lpDelta,
+    exactMonTargets,
+    exactStTargets,
+    prevFoeMonIdxs,
+    prevFoeStIdxs
+  });
+  return msg;
 }
 
 async function playSpellVisual(card, side, opts = {}) {
@@ -2350,13 +2439,21 @@ async function playSpellVisual(card, side, opts = {}) {
   if (kind === 'darkhole') {
     await DuelVFX.playDarkHole(card, startRect);
   } else if (kind === 'raigeki') {
-    const idxs = foeMonArr.map((m, i) => (m ? i : -1)).filter(i => i !== -1);
+    const idxs = (opts.exactMonTargets && opts.exactMonTargets.length)
+      ? opts.exactMonTargets
+      : (opts.prevFoeMonIdxs && opts.prevFoeMonIdxs.length
+        ? opts.prevFoeMonIdxs
+        : foeMonArr.map((m, i) => (m ? i : -1)).filter(i => i !== -1));
     await DuelVFX.playRaigeki(card, foeMonRow, idxs, startRect);
   } else if (kind === 'swords') {
     await DuelVFX.playSwordsActivate(card, foeMonRow, startRect);
   } else if (kind === 'wind') {
     const isFeather = hasCardName(card, "Harpie's Feather Duster") || hasCardName(card, 'Heavy Storm') || Number(card.id) === 42703248;
-    const idxs = foeStArr.map((s, i) => (s ? i : -1)).filter(i => i !== -1);
+    const idxs = (opts.exactStTargets && opts.exactStTargets.length)
+      ? opts.exactStTargets
+      : (opts.prevFoeStIdxs && opts.prevFoeStIdxs.length
+        ? opts.prevFoeStIdxs
+        : foeStArr.map((s, i) => (s ? i : -1)).filter(i => i !== -1));
     await DuelVFX.playWind(card, isFeather ? foeStRow : foeMonRow, idxs, startRect);
   } else if (kind === 'heal') {
     const amt = opts.lpDelta > 0 ? opts.lpDelta : 1000;
@@ -2366,11 +2463,18 @@ async function playSpellVisual(card, side, opts = {}) {
     await DuelVFX.playDirectBurn({ card, targetSide: foeSide, amount: amt, startRect, fromSet, trapZoneEl });
   } else if (kind === 'miniexplosion') {
     const isST = hasCardName(card, 'Mystical Space Typhoon') || [17449108, 51482758, 7165085, 15866454].includes(Number(card.id));
+    const exactArr = isST ? opts.exactStTargets : opts.exactMonTargets;
+    const prevArr = isST ? opts.prevFoeStIdxs : opts.prevFoeMonIdxs;
     const arr = isST ? foeStArr : foeMonArr;
-    const idxs = arr.map((x, i) => (x ? i : -1)).filter(i => i !== -1);
+    const fallbackIdxs = arr.map((x, i) => (x ? i : -1)).filter(i => i !== -1);
+    const idxs = (exactArr && exactArr.length)
+      ? exactArr
+      : ((prevArr && prevArr.length)
+        ? (hasCardName(card, 'Fissure') || isST ? [prevArr[0]] : prevArr)
+        : (fallbackIdxs.length ? (hasCardName(card, 'Fissure') || isST ? [fallbackIdxs[0]] : fallbackIdxs) : [0]));
     await DuelVFX.playMiniExplosion({
       card, trapZoneEl, fromSet, targetRowId: isST ? foeStRow : foeMonRow,
-      targetIndices: idxs.length ? (hasCardName(card, 'Fissure') || isST ? [idxs[0]] : idxs) : [1],
+      targetIndices: idxs,
       startRect, badgeText: fromSet ? '⚠️ ARMADILHA!' : 'MAGIA'
     });
   } else if (kind === 'field') {
@@ -2385,6 +2489,10 @@ async function playSpellVisual(card, side, opts = {}) {
 
 async function activatePlayerSetSpellOrTrap(idx) {
   if (!duel || duel.busy || !duel.isPlayerTurn) return;
+  if ((duel.plrSpellLockTurns || 0) > 0) {
+    setDuelLog('❄️ Onda Fria impede ativar Magias/Armadilhas neste turno!');
+    return;
+  }
   const stObj = duel.plrST[idx];
   if (!stObj) return;
   const c = stObj.card;
@@ -2405,17 +2513,8 @@ async function activatePlayerSetSpellOrTrap(idx) {
     return;
   }
 
-  const prevOppLP = duel.oppLP;
-  const prevPlrLP = duel.plrLP;
-  const kind = _classifySpellVisual(c);
-  if (isTrap) {
-    await playSpellVisual(c, 'plr', { fromSet: true, trapZoneEl, lpDelta: 0 });
-  } else {
-    await playSpellVisual(c, 'plr', { fromSet: true, trapZoneEl, lpDelta: kind === 'heal' ? 1000 : -500 });
-  }
+  const msg = await executeSpellWithVisual(c, 'plr', { fromSet: true, trapZoneEl });
   if (!duel) return;
-  const msg = applyCardEffect(c, 'plr');
-  void prevOppLP; void prevPlrLP;
   setDuelLog(msg);
   duel.busy = false;
   if (duel.mode === 'pvp' && pvp.role === 'host') {
@@ -2432,6 +2531,10 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
     return;
   }
   const needed = getRequiredTributes(card);
+  if (needed > 0 && (duel.plrTributeLockTurns || 0) > 0) {
+    setDuelLog('🎭 Máscara da Restrição impede Invocações por Tributo!');
+    return;
+  }
   const canUseAuxNow = needed === 0 && isAuxiliarySummonMonster(card) && !duel.auxSummonUsed && duel.plrMon.some(s => s === null);
   if (!canUseAuxNow && duel.normalSummonUsed) {
     setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
@@ -2477,7 +2580,7 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   }
   duel.busy = true;
   duel.pendingTribute = null;
-  duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: duel.turn === 1, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
+  duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: isFirstTurnAttackLocked('plr'), changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
   if (duel.metrics) {
     duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
     trackDuelCardPerf(card, { plays: 1, bonus: isSetDef ? 4 : 8 });
@@ -2506,7 +2609,6 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   if (!duel) return;
 
   if (checkReactiveTraps('ON_SUMMON', 'plr', emptyIdx)) {
-    renderDuelBoard();
     if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) await DuelVFX.flushPendingTrapFx();
     if (!duel) return;
     duel.busy = false;
@@ -2565,6 +2667,10 @@ async function playerPlaySelectedCard(actionMode) {
   }
 
   if (!card.type.includes('Monster')) {
+    if ((duel.plrSpellLockTurns || 0) > 0) {
+      setDuelLog('❄️ Onda Fria impede ativar ou baixar Magias/Armadilhas neste turno!');
+      return;
+    }
     if (duel.spellTrapUsed) {
       setDuelLog('Você já jogou 1 Magia/Armadilha neste turno (máx. 1 por turno)!');
       return;
@@ -2626,15 +2732,10 @@ async function playerPlaySelectedCard(actionMode) {
       return;
     }
 
-    const spKind = _classifySpellVisual(card);
     setDuelLog(`Ativando ${card.name}...`);
-    await playSpellVisual(card, 'plr', {
-      startRect,
-      lpDelta: spKind === 'heal' ? 1000 : (spKind === 'burn' ? -500 : 0)
-    });
+    const msg = await executeSpellWithVisual(card, 'plr', { startRect });
     if (!duel) return;
 
-    const msg = applyCardEffect(card, 'plr');
     setDuelLog(msg);
     duel.busy = false;
     if (duel.mode === 'pvp' && pvp.role === 'host') {
@@ -2668,6 +2769,10 @@ async function playerPlaySelectedCard(actionMode) {
   }
   const onBoardCount = duel.plrMon.filter(Boolean).length;
   if (needed > 0) {
+    if ((duel.plrTributeLockTurns || 0) > 0) {
+      setDuelLog('🎭 Máscara da Restrição impede Invocações por Tributo!');
+      return;
+    }
     if (onBoardCount < needed) {
       setDuelLog(`Precisa sacrificar ${needed} monstro(s) no campo para invocar ${card.name}!`);
       return;
@@ -2709,6 +2814,10 @@ function playerDiscardSelectedCard() {
 
 async function executePlayerAttack(attackerIdx, targetIdx) {
   if (!duel || duel.busy) return;
+  if (duel.turn === 1 && duel.firstPlayer === 'plr') {
+    setDuelLog('Não é permitido atacar no Turno 1!');
+    return;
+  }
   if (duel.battleLockedThisTurn) {
     setDuelLog('⚠️ Fase de Batalha bloqueada neste turno (efeito de limpeza de campo)!');
     return;
@@ -3035,7 +3144,7 @@ async function runTacticalAITurn() {
   renderDuelBoard();
 
   // 0. Ativa Armadilhas proativas da IA baixadas em turnos anteriores (Chamado dos Assombrados / Buraco Armadilha Ácido)
-  if (!isJinzoOnField()) {
+  if (!isJinzoOnField() && !(duel.oppSpellLockTurns > 0)) {
     for (let stIdx = 0; stIdx < 3; stIdx++) {
       if (!duel) return;
       const st = duel.oppST[stIdx];
@@ -3046,14 +3155,21 @@ async function runTacticalAITurn() {
         const bestGy = duel.oppGY.filter(c => c && c.type && c.type.includes('Monster') && !isSpecialOnlyMonster(c) && (Number(c.atk) || 0) >= 1650);
         if (hasFree && bestGy.length > 0) {
           const trapCard = st.card;
+          const oppStRow = document.getElementById('row-opp-st');
+          const trapZoneEl = oppStRow && oppStRow.children[stIdx] ? oppStRow.children[stIdx] : null;
           duel.oppST[stIdx] = null;
           duel.oppGY.push(trapCard);
-          duelFxSpellOrTrap(trapCard, true);
           const msg = applyCardEffect(trapCard, 'opp');
+          if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.revealCardFromFieldToCenterAndReturn === 'function') {
+            await DuelVFX.revealCardFromFieldToCenterAndReturn({ card: trapCard, zoneEl: trapZoneEl, fromSet: true, holdMs: 460, badgeText: '⚠️ ARMADILHA!' });
+          } else {
+            duelFxSpellOrTrap(trapCard, true);
+          }
+          if (!duel) return;
           aiLogs.push(`Rival: ${msg}`);
           setDuelLog(`Rival: ${msg}`);
           renderDuelBoard();
-          await wait(950);
+          await wait(380);
           if (!duel || checkDuelEnd()) { if (duel) duel.busy = false; return; }
         }
       } else if (cid === 41356845) {
@@ -3061,24 +3177,37 @@ async function runTacticalAITurn() {
         const fdIdx = duel.plrMon.findIndex(m => m && m.facedown);
         if (fdIdx !== -1) {
           const trapCard = st.card;
+          const oppStRow = document.getElementById('row-opp-st');
+          const trapZoneEl = oppStRow && oppStRow.children[stIdx] ? oppStRow.children[stIdx] : null;
           duel.oppST[stIdx] = null;
           duel.oppGY.push(trapCard);
           const targetMon = duel.plrMon[fdIdx];
           targetMon.facedown = false;
           const defVal = getDynamicDef(targetMon, 'plr');
-          duelFxSpellOrTrap(trapCard, true);
           if (defVal <= 2000) {
             duel.plrGY.push(targetMon.card);
             duel.plrMon[fdIdx] = null;
             triggerBlackPendantBurn(targetMon, 'plr');
             if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(targetMon, 'plr');
+            if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.playMiniExplosion === 'function') {
+              await DuelVFX.playMiniExplosion({ card: trapCard, trapZoneEl, fromSet: true, targetRowId: 'row-plr-mon', targetIndices: [fdIdx], badgeText: '⚠️ ARMADILHA!' });
+            } else {
+              duelFxSpellOrTrap(trapCard, true);
+            }
+            if (!duel) return;
             setDuelLog(`🧪 Rival ativou ${trapCard.name} e destruiu ${targetMon.card.name} (DEF ${defVal})!`);
           } else {
+            if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.playTrapBlock === 'function') {
+              await DuelVFX.playTrapBlock({ card: trapCard, trapZoneEl, fromSet: true, badgeText: '⚠️ ARMADILHA!' });
+            } else {
+              duelFxSpellOrTrap(trapCard, true);
+            }
+            if (!duel) return;
             setDuelLog(`🧪 Rival ativou ${trapCard.name}: ${targetMon.card.name} resistiu (DEF ${defVal})!`);
           }
           aiLogs.push(document.getElementById('duel-log-line').textContent);
           renderDuelBoard();
-          await wait(900);
+          await wait(360);
           if (!duel || checkDuelEnd()) { if (duel) duel.busy = false; return; }
         }
       }
@@ -3164,7 +3293,7 @@ async function runTacticalAITurn() {
   };
 
   const runAiSpells = async (phase) => {
-    if (!duel || duel.oppSpellTrapUsed) return false;
+    if (!duel || duel.oppSpellTrapUsed || (duel.oppSpellLockTurns || 0) > 0) return false;
     let bestIdx = -1;
     let bestScore = -1;
     duel.oppHand.forEach((c, i) => {
@@ -3213,11 +3342,9 @@ async function runTacticalAITurn() {
       renderDuelBoard();
       await wait(280);
     } else {
-      const spKind = _classifySpellVisual(sp);
       setDuelLog(`Rival ativou ${sp.name}!`);
-      await playSpellVisual(sp, 'opp', { lpDelta: spKind === 'heal' ? 1000 : (spKind === 'burn' ? -500 : 0) });
+      const msg = await executeSpellWithVisual(sp, 'opp');
       if (!duel) return true;
-      const msg = applyCardEffect(sp, 'opp');
       aiLogs.push(`Rival: ${msg}`);
       setDuelLog(`Rival: ${msg}`);
       renderDuelBoard();
@@ -3281,7 +3408,7 @@ async function runTacticalAITurn() {
   const curBoardCount = duel.oppMon.filter(Boolean).length;
   const hasBoss2InHand = duel.oppHand.some(c => c.type.includes('Monster') && !isSpecialOnlyMonster(c) && getRequiredTributes(c) === 2);
   const hasMid1InHand = duel.oppHand.some(c => c.type.includes('Monster') && !isSpecialOnlyMonster(c) && getRequiredTributes(c) === 1);
-  if (hasAuxInHand && curBoardCount < 3 && ((curBoardCount === 1 && hasBoss2InHand) || (curBoardCount === 0 && hasMid1InHand))) {
+  if (!(duel.oppTributeLockTurns > 0) && hasAuxInHand && curBoardCount < 3 && ((curBoardCount === 1 && hasBoss2InHand) || (curBoardCount === 0 && hasMid1InHand))) {
     if (await runAiAuxSummon(true)) {
       if (duel) duel.busy = false;
       return;
@@ -3311,17 +3438,19 @@ async function runTacticalAITurn() {
   let aiTributeSlots = [];
 
   // Option A: 2-Tribute Boss (7★+) if AI has >=2 monsters and boss beats both sacrifices' ATK
-  const boss2 = aiMonsInHand.filter(x => x.trib === 2).sort((a, b) => b.atk - a.atk)[0];
-  if (boss2 && aiBoardList.length >= 2 && boss2.atk > Math.max(aiBoardList[0].atk, aiBoardList[1].atk) + 150) {
-    aiSummonPick = boss2;
-    aiTributeSlots = [aiBoardList[0].slotIdx, aiBoardList[1].slotIdx];
-  }
-  // Option B: 1-Tribute Monster (5-6★) if AI has >=1 monster and it improves offensive pressure
-  if (!aiSummonPick) {
-    const mid1 = aiMonsInHand.filter(x => x.trib === 1).sort((a, b) => b.atk - a.atk)[0];
-    if (mid1 && aiBoardList.length >= 1 && mid1.atk > aiBoardList[0].atk + 150) {
-      aiSummonPick = mid1;
-      aiTributeSlots = [aiBoardList[0].slotIdx];
+  if (!(duel.oppTributeLockTurns > 0)) {
+    const boss2 = aiMonsInHand.filter(x => x.trib === 2).sort((a, b) => b.atk - a.atk)[0];
+    if (boss2 && aiBoardList.length >= 2 && boss2.atk > Math.max(aiBoardList[0].atk, aiBoardList[1].atk) + 150) {
+      aiSummonPick = boss2;
+      aiTributeSlots = [aiBoardList[0].slotIdx, aiBoardList[1].slotIdx];
+    }
+    // Option B: 1-Tribute Monster (5-6★) if AI has >=1 monster and it improves offensive pressure
+    if (!aiSummonPick) {
+      const mid1 = aiMonsInHand.filter(x => x.trib === 1).sort((a, b) => b.atk - a.atk)[0];
+      if (mid1 && aiBoardList.length >= 1 && mid1.atk > aiBoardList[0].atk + 150) {
+        aiSummonPick = mid1;
+        aiTributeSlots = [aiBoardList[0].slotIdx];
+      }
     }
   }
   // Option C: 0-Tribute Monster (1-4★, priorizando não-auxiliares fortes para a Invocação Normal)
@@ -3493,7 +3622,7 @@ async function runTacticalAITurn() {
 
   // 4. AI Sets at most 1 Trap Card (respeita limite de 1 Magia/Armadilha por turno!)
   let setAnyTrap = false;
-  if (!duel.oppSpellTrapUsed) {
+  if (!duel.oppSpellTrapUsed && !(duel.oppSpellLockTurns > 0)) {
     for (let i = duel.oppHand.length - 1; i >= 0; i--) {
       const c = duel.oppHand[i];
       if (c.type.includes('Trap')) {
@@ -3525,14 +3654,9 @@ async function runTacticalAITurn() {
   const isFirstTurnOppNoAtk = duel.turn === 1 && duel.firstPlayer === 'opp';
   const oppLocked = isFirstTurnOppNoAtk || duel.battleLockedThisTurn || (duel.oppAttackLockTurns || 0) > 0;
   if (!isFirstTurnOppNoAtk && (duel.oppAttackLockTurns || 0) > 0) {
-    duel.oppAttackLockTurns--;
-    if (duel.oppAttackLockTurns === 0 && typeof DuelVFX !== 'undefined' && typeof DuelVFX.playSwordsDissolve === 'function') {
-      await DuelVFX.playSwordsDissolve('row-opp-mon');
-      if (!duel) return;
-    }
     setDuelLog(`🛡️ Ataques rivais bloqueados! (${duel.oppAttackLockTurns} turno(s) restante(s))`);
     renderDuelBoard();
-    await wait(400);
+    await wait(360);
   }
   const hasAiAttackers = !oppLocked && duel.oppMon.some(m => m && m.pos === 'ATK');
   if (hasAiAttackers) {
@@ -3740,6 +3864,13 @@ async function runTacticalAITurn() {
   if (!duel.infiniteHand) {
     while (duel.oppHand.length > MAX_END_HAND_SIZE) {
       duel.oppGY.push(duel.oppHand.pop());
+    }
+  }
+  if (!isFirstTurnOppNoAtk && (duel.oppAttackLockTurns || 0) > 0) {
+    duel.oppAttackLockTurns--;
+    if (duel.oppAttackLockTurns === 0 && typeof DuelVFX !== 'undefined' && typeof DuelVFX.playSwordsDissolve === 'function') {
+      await DuelVFX.playSwordsDissolve('row-opp-mon');
+      if (!duel) return;
     }
   }
   if ((duel.plrAttackLockTurns || 0) > 0) {
@@ -4135,6 +4266,7 @@ function checkDuelEnd() {
   if (duel.oppLP <= 0) {
     stopDuelTurnTimer();
     closeDuelPickerModal();
+    if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.resetVisuals === 'function') DuelVFX.resetVisuals();
     const isTutorialDuel = duel.mode === 'tutorial';
     let gainedXp = 0;
     let gainedDust = 0;
@@ -4302,9 +4434,12 @@ function checkDuelEnd() {
     }
     stopDuelTurnTimer();
     closeDuelPickerModal();
+    if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.resetVisuals === 'function') DuelVFX.resetVisuals();
     state.stats.duelsLost++;
     if (typeof recordDuelModeStat === 'function') {
-      const mk = duel.mode === 'challenges' ? 'training' : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
+      const mk = (duel.mode === 'challenges' || duel.mode === 'challenge' || duel.mode === 'cafe_boss')
+        ? 'training'
+        : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
       recordDuelModeStat(mk, false);
     }
     let gainedXp = 0;
@@ -4558,10 +4693,17 @@ function tryStartGraveyardReviveSelection(card, source, sourceIdx) {
       if (source === 'hand') {
         duel.plrHand.splice(sourceIdx, 1);
         duel.selectedHandIdx = null;
+        duel.spellTrapUsed = true;
       } else if (source === 'st') {
         duel.plrST[sourceIdx] = null;
       }
       duel.plrGY.push(card);
+      if (duel.metrics) {
+        duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
+        if (isCall) duel.metrics.trapsUsed = (duel.metrics.trapsUsed || 0) + 1;
+        else duel.metrics.spellsUsed = (duel.metrics.spellsUsed || 0) + 1;
+        trackDuelCardPerf(card, { plays: 1, bonus: 14, tag: 'Reviveu monstro' });
+      }
 
       // Check opponent's Spell negation (Magic Jammer)
       if (!isCall && checkReactiveTraps('ON_SPELL', 'plr', 0, card)) {
@@ -4583,7 +4725,7 @@ function tryStartGraveyardReviveSelection(card, source, sourceIdx) {
       duel.plrMon[slot] = {
         card: picked.card,
         pos: 'ATK',
-        attacked: duel.turn === 1,
+        attacked: isFirstTurnAttackLocked('plr'),
         changedPos: false,
         atkMod: 0,
         defMod: 0,
@@ -5003,7 +5145,7 @@ function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem
   duel.plrMon[slot] = {
     card: targetItem.card,
     pos: 'ATK',
-    attacked: duel.turn === 1,
+    attacked: isFirstTurnAttackLocked('plr'),
     changedPos: true,
     atkMod: 0,
     defMod: 0,

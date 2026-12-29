@@ -1,5 +1,9 @@
 'use strict';
 
+function _isFirstTurnAttackLocked(side) {
+  return Boolean(typeof duel !== 'undefined' && duel && duel.turn === 1 && duel.firstPlayer === side);
+}
+
 /* ============================================================================
    CARD-EFFECTS.JS — COBERTURA 100% DAS 188 MAGIAS E ARMADILHAS RESTANTES
    (Complementa EQUIP_SPELL_RULES, FIELD_SPELL_RULES e staples em duel.js)
@@ -159,7 +163,7 @@ function _summonRitualHelper(ctx, card, ritualName, minStars) {
   }
   const slot = ctx.ownMon.findIndex(s => s === null);
   if (slot !== -1) {
-    ctx.ownMon[slot] = { card: ritualMon, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+    ctx.ownMon[slot] = { card: ritualMon, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
     return `${card.name}: Invocação-Ritual de ${ritualMon.name}!`;
   }
   ctx.ownHand.push(ritualMon);
@@ -288,7 +292,7 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
         const picked = defHand.splice(rIdx, 1)[0];
         const emptySlot = defMon.findIndex(s => s === null);
         if (picked.type.includes('Monster') && emptySlot !== -1) {
-          defMon[emptySlot] = { card: picked, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+          defMon[emptySlot] = { card: picked, pos: 'ATK', attacked: _isFirstTurnAttackLocked(defenderSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
           setDuelLog(`🦸 ${trapCard.name}! Invocou Especialmente ${picked.name} da mão!`);
         } else {
           defGY.push(picked);
@@ -871,7 +875,7 @@ const EXTENDED_CARD_EFFECTS = {
       });
       if (bestIdx === -1) break;
       const drg = ctx.ownHand.splice(bestIdx, 1)[0];
-      ctx.ownMon[slot] = { card: drg, pos: 'ATK', attacked: duel.turn === 1 && ctx.isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[slot] = { card: drg, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       summoned.push(drg.name);
     }
     return summoned.length > 0
@@ -884,7 +888,7 @@ const EXTENDED_CARD_EFFECTS = {
       const gi = gy.findIndex(x => x.type.includes('Monster'));
       if (slot !== -1 && gi !== -1) {
         const m = gy.splice(gi, 1)[0];
-        monArr[slot] = { card: m, pos: 'DEF', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        monArr[slot] = { card: m, pos: 'DEF', attacked: _isFirstTurnAttackLocked(monArr === duel.plrMon ? 'plr' : 'opp'), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
         return m.name;
       }
       return null;
@@ -898,7 +902,7 @@ const EXTENDED_CARD_EFFECTS = {
     const gi = ctx.ownGY.findIndex(x => x.type.includes('Monster'));
     if (slot !== -1 && gi !== -1) {
       const m = ctx.ownGY.splice(gi, 1)[0];
-      ctx.ownMon[slot] = { card: m, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[slot] = { card: m, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${c.name}: Invocou Especialmente ${m.name}!`;
     }
     return `${c.name}: nenhum monstro para reviver.`;
@@ -911,7 +915,7 @@ const EXTENDED_CARD_EFFECTS = {
       const gi = gy.findIndex(x => x.type.includes('Monster'));
       if (slot !== -1 && gi !== -1) {
         const m = gy.splice(gi, 1)[0];
-        monArr[slot] = { card: m, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        monArr[slot] = { card: m, pos: 'ATK', attacked: _isFirstTurnAttackLocked(monArr === duel.plrMon ? 'plr' : 'opp'), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
         return m.name;
       }
       return null;
@@ -930,7 +934,7 @@ const EXTENDED_CARD_EFFECTS = {
   21770260: (c, ctx) => { // Máquina de Reprodução de Geleia
     const slot = ctx.ownMon.findIndex(s => s === null);
     if (slot !== -1) {
-      ctx.ownMon[slot] = { card: _makeToken('Ficha de Limo', 500, 500, 'Aqua', 'WATER', 1), pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[slot] = { card: _makeToken('Ficha de Limo', 500, 500, 'Aqua', 'WATER', 1), pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${c.name}: invocou 1 Ficha de Limo (500/500)!`;
     }
     return `${c.name}: campo de monstros cheio.`;
@@ -940,7 +944,7 @@ const EXTENDED_CARD_EFFECTS = {
     if (sac !== -1) { ctx.ownGY.push(ctx.ownMon[sac].card); ctx.ownMon[sac] = null; }
     let n = 0;
     for (let i = 0; i < 3 && n < 2; i++) {
-      if (!ctx.ownMon[i]) { ctx.ownMon[i] = { card: _makeToken('Ficha Formiga', 500, 1200, 'Insect', 'EARTH', 4), pos: 'DEF', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 }; n++; }
+      if (!ctx.ownMon[i]) { ctx.ownMon[i] = { card: _makeToken('Ficha Formiga', 500, 1200, 'Insect', 'EARTH', 4), pos: 'DEF', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 }; n++; }
     }
     return `${c.name}: invocou ${n} Ficha(s) Formiga (500/1200)!`;
   },
@@ -950,7 +954,7 @@ const EXTENDED_CARD_EFFECTS = {
     if (fIdx !== -1 && m1 !== -1) {
       const fus = ctx.ownDeck.splice(fIdx, 1)[0];
       ctx.ownGY.push(ctx.ownMon[m1].card);
-      ctx.ownMon[m1] = { card: fus, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[m1] = { card: fus, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${c.name}: Invocação-Fusão de ${fus.name}!`;
     }
     const best = _strongestIdx(ctx.ownMon, ctx.ownSide, false);
@@ -986,7 +990,7 @@ const EXTENDED_CARD_EFFECTS = {
       if (di !== -1) h = ctx.ownDeck.splice(di, 1)[0];
     }
     if (h) {
-      ctx.ownMon[slot] = { card: h, pos: 'ATK', attacked: duel.turn === 1 && ctx.isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[slot] = { card: h, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${c.name}: Invocou Especialmente ${h.name}!`;
     }
     return `${c.name}: nenhuma Harpia disponível na mão ou Baralho.`;
@@ -1005,7 +1009,7 @@ const EXTENDED_CARD_EFFECTS = {
     if (sac !== -1 && ins !== -1) {
       ctx.ownGY.push(ctx.ownMon[sac].card);
       const m = ctx.ownDeck.splice(ins, 1)[0];
-      ctx.ownMon[sac] = { card: m, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[sac] = { card: m, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${c.name}: sacrificou 1 monstro e invocou ${m.name}!`;
     }
     return `${c.name}: requer 1 monstro no campo e 1 Inseto no Baralho.`;
@@ -1016,7 +1020,7 @@ const EXTENDED_CARD_EFFECTS = {
     if (sac !== -1 && dino !== -1) {
       ctx.ownGY.push(ctx.ownMon[sac].card);
       const m = ctx.ownHand.splice(dino, 1)[0];
-      ctx.ownMon[sac] = { card: m, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[sac] = { card: m, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${c.name}: evoluiu para ${m.name}!`;
     }
     return `${c.name}: requer 1 monstro em campo e 1 Dinossauro na mão.`;
@@ -1033,7 +1037,7 @@ const EXTENDED_CARD_EFFECTS = {
       }
       if (shCard) {
         ctx.ownGY.push(ctx.ownMon[wallIdx].card);
-        ctx.ownMon[wallIdx] = { card: shCard, pos: 'ATK', attacked: duel.turn === 1 && ctx.isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        ctx.ownMon[wallIdx] = { card: shCard, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
         return `🏰 ${c.name}: sacrificou Paredes do Labirinto e invocou ${shCard.name}!`;
       }
     }
@@ -1050,7 +1054,7 @@ const EXTENDED_CARD_EFFECTS = {
     const slot = ctx.ownMon.findIndex(s => s === null);
     if (mi !== -1 && slot !== -1) {
       const m = ctx.ownHand.splice(mi, 1)[0];
-      ctx.ownMon[slot] = { card: m, pos: 'ATK', attacked: false, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[slot] = { card: m, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `${c.name}: Invocou Especialmente ${m.name} da mão!`;
     }
     return `${c.name}: sem monstro na mão ou campo cheio.`;
@@ -1304,7 +1308,7 @@ const EXTENDED_CARD_EFFECTS = {
   74701381: (c, ctx) => { const idx = _strongestIdx(ctx.ownMon, ctx.ownSide, false); if (idx !== -1) ctx.ownMon[idx].atkMod = (ctx.ownMon[idx].atkMod || 0) + 300; return `${c.name}: alterou o DNA em campo (+300 ATK)!`; }, // Cirurgia ao DNA
   56769674: (c, ctx) => { const idx = _strongestIdx(ctx.ownMon, ctx.ownSide, false); if (idx !== -1) ctx.ownMon[idx].atkMod = (ctx.ownMon[idx].atkMod || 0) + 300; return `${c.name}: alterou o Atributo em campo (+300 ATK)!`; }, // Transplante de DNA
   62867251: (c, ctx) => { ctx.foeMon.forEach(m => { if (m) m.pos = 'ATK'; }); return `${c.name}: revelou todos os monstros rivais para ATK!`; }, // Luz da Intervenção
-  29549364: (c, ctx) => { if (ctx.isPlr) duel.oppTributeLockTurns = 2; return `${c.name}: tributos bloqueados por 2 turnos!`; }, // Máscara da Restrição
+  29549364: (c, ctx) => { if (ctx.isPlr) duel.oppTributeLockTurns = 2; else duel.plrTributeLockTurns = 2; return `${c.name}: tributos rivais bloqueados por 2 turnos!`; }, // Máscara da Restrição
   75646520: (c, ctx) => EXTENDED_CARD_EFFECTS[60082869](c, ctx), // Detector de Metal
   8951260:  (c, ctx) => ctx.foeHand.length ? `${c.name}: mão rival contém ${ctx.foeHand.map(x => x.name).slice(0, 3).join(', ')}!` : `${c.name}: mão rival vazia.`, // Jogo de Respeito
   34694160: (c, ctx) => { ctx.addFoeLP(1000); return EXTENDED_CARD_EFFECTS[8951260](c, ctx); }, // Olho Mágico da Verdade
@@ -1375,7 +1379,7 @@ const EXTENDED_CARD_EFFECTS = {
       }
       if (mzCard) {
         ctx.ownGY.push(ctx.ownMon[zoaIdx].card);
-        ctx.ownMon[zoaIdx] = { card: mzCard, pos: 'ATK', attacked: duel.turn === 1 && ctx.isPlr, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+        ctx.ownMon[zoaIdx] = { card: mzCard, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
         return `⚙️ ${c.name}: sacrificou Zoa e invocou ${mzCard.name}!`;
       }
     }
@@ -1443,7 +1447,7 @@ const EXTENDED_CARD_EFFECTS = {
     if (hIdx !== -1 && sac !== -1) {
       ctx.ownGY.push(ctx.ownMon[sac].card);
       const mon = ctx.ownHand.splice(hIdx, 1)[0];
-      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `✨ ${c.name}: sacrificou 1 monstro e invocou ${mon.name}!`;
     }
     const gIdx = ctx.ownMon.findIndex(m => m && [25833572, 25955164, 98434877, 62340868].includes(Number(m.card.id)));
@@ -1456,7 +1460,7 @@ const EXTENDED_CARD_EFFECTS = {
     if (hIdx !== -1 && sac !== -1) {
       ctx.ownGY.push(ctx.ownMon[sac].card);
       const mon = ctx.ownHand.splice(hIdx, 1)[0];
-      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `⚔️ ${c.name}: Invocação-Ritual de ${mon.name}!`;
     }
     return `${c.name}: precisa de um Monstro Ritual Guerreiro na mão e 1 monstro em campo.`;
@@ -1467,7 +1471,7 @@ const EXTENDED_CARD_EFFECTS = {
     if (hIdx !== -1 && sac !== -1) {
       ctx.ownGY.push(ctx.ownMon[sac].card);
       const mon = ctx.ownHand.splice(hIdx, 1)[0];
-      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `🔮 ${c.name}: Invocação-Ritual de ${mon.name}!`;
     }
     return `${c.name}: precisa de um Monstro Ritual Mago na mão e 1 monstro em campo.`;
@@ -1478,7 +1482,7 @@ const EXTENDED_CARD_EFFECTS = {
     if (hIdx !== -1 && sac !== -1) {
       ctx.ownGY.push(ctx.ownMon[sac].card);
       const mon = ctx.ownHand.splice(hIdx, 1)[0];
-      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: duel.turn === 1, changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
       return `🐉 ${c.name}: Invocação-Ritual de ${mon.name}!`;
     }
     const best = _strongestIdx(ctx.ownMon, ctx.ownSide, false);

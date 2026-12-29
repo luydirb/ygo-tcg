@@ -833,6 +833,41 @@ const DuelVFX = (() => {
     }
   }
 
+  function resetVisuals() {
+    pendingTrapFx = null;
+    activeJobs.length = 0;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    const fly = document.getElementById('duel-flying-layer');
+    if (fly) fly.innerHTML = '';
+    const atmo = document.getElementById('duel-atmo-overlay');
+    if (atmo) atmo.className = '';
+    const flash = document.getElementById('duel-flash-layer');
+    if (flash) flash.className = '';
+    const ov = document.getElementById('fm-clash-overlay');
+    if (ov) ov.classList.remove('open', 'is-direct');
+    clearClashCanvases();
+    ['duel-sprite-vfx', 'duel-bg-vfx-canvas'].forEach(id => {
+      const cv = document.getElementById(id);
+      if (cv) {
+        const ctx = cv.getContext && cv.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+      }
+    });
+    if (gl) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    ['row-opp-mon', 'row-plr-mon'].forEach(rowId => {
+      const row = document.getElementById(rowId);
+      if (row) {
+        row.querySelectorAll('.swords-hold-canvas').forEach(el => el.remove());
+      }
+    });
+  }
+
   async function playClash({ attacker, atkVal, defender = null, defVal = 0, defPos = 'ATK', attackerSide = 'plr' }) {
     const ov = document.getElementById('fm-clash-overlay');
     const banner = document.getElementById('clash-sub');
@@ -1819,6 +1854,7 @@ const DuelVFX = (() => {
     playTogglePos,
     queueTrapFx,
     flushPendingTrapFx,
+    resetVisuals,
     hasPendingTrapFx: () => Boolean(pendingTrapFx),
     destroyRowSlots,
     animateStatCount,
