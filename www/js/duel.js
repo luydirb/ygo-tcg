@@ -4048,21 +4048,6 @@ function showDuelResultScreen(opts = {}) {
   } else if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.playTrack === 'function') {
     AudioEngine.playTrack(didWin ? 'resultWin' : 'resultLoss');
   }
-  if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) {
-    window._duelResultTimers.push(setTimeout(() => {
-      if (overlay.classList.contains('open') && typeof DuelVFX.sfx.rankStamp === 'function') {
-        DuelVFX.sfx.rankStamp();
-      }
-    }, 320));
-
-    if (mvp && mvp.card) {
-      window._duelResultTimers.push(setTimeout(() => {
-        if (overlay.classList.contains('open') && typeof DuelVFX.sfx.cardDrop === 'function') {
-          DuelVFX.sfx.cardDrop();
-        }
-      }, 620));
-    }
-  }
 }
 
 function closeDuelResultScreen() {
