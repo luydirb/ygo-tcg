@@ -21,6 +21,23 @@ let sbClient = null;
 let sbUser = null;
 let sbCloudTimer = null;
 let sbLastSyncText = 'Aguardando login';
+let sbAccessToken = null;
+let sbSyncInFlight = false;
+let sbSyncQueued = false;
+let sbRetryTimer = null;
+let sbRetryDelayMs = 3000;
+let sbAuthListenerBound = false;
+const SAVE_BACKUP_KEY = 'ygo_tcg_fm_save_v25_backup_prev';
+
+function updateSyncStatusUI(text) {
+  sbLastSyncText = text;
+  const syncEl = document.getElementById('profile-sync-status');
+  if (syncEl) syncEl.textContent = sbLastSyncText;
+}
+
+function hasPendingCloudSync() {
+  return Boolean(sbUser && state && (Number(state.saveRev) || 0) > (Number(state.cloudSyncedRev) || 0));
+}
 
 function getSupabaseClient() {
   if (sbClient) return sbClient;
@@ -103,52 +120,168 @@ async function syncProfileToCloud(extraFields = null) {
   } catch (e) {}
 }
 
+function flushCloudSaveKeepalive(force = false) {
+  if (!sbUser || !state) return false;
+  const dirty = (Number(state.saveRev) || 0) > (Number(state.cloudSyncedRev) || 0);
+  if (!force && !dirty) return false;
+  if (!sbAccessToken) {
+    syncSaveToCloudNow();
+    return false;
+  }
+  try {
+    const payloadObj = {
+      user_id: sbUser.id,
+      save_data: {
+        ...state,
+        lastUserId: sbUser.id,
+        loggedIn: true
+      },
+      updated_at: new Date().toISOString()
+    };
+    const body = JSON.stringify(payloadObj);
+    if (typeof fetch === 'function' && body.length <= 60000) {
+      fetch(`${SUPABASE_URL}/rest/v1/player_saves?on_conflict=user_id`, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${sbAccessToken}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body
+      }).catch(() => {});
+      return true;
+    }
+  } catch (e) {}
+  syncSaveToCloudNow();
+  return false;
+}
+
 async function syncSaveToCloudNow() {
   const client = getSupabaseClient();
   if (!client || !sbUser) return false;
+  if (sbSyncInFlight) {
+    sbSyncQueued = true;
+    return false;
+  }
+  sbSyncInFlight = true;
+  let succeededThisPass = false;
   try {
-    const { error } = await client.from('player_saves').upsert({
+    if (!sbAccessToken) {
+      try {
+        const { data: sData } = await client.auth.getSession();
+        if (sData && sData.session && sData.session.access_token) {
+          sbAccessToken = sData.session.access_token;
+        }
+      } catch (e) {}
+    }
+
+    const revSnapshot = Number(state.saveRev) || 0;
+    const payloadState = JSON.parse(JSON.stringify(state));
+    payloadState.lastUserId = sbUser.id;
+    payloadState.loggedIn = true;
+
+    let { error } = await client.from('player_saves').upsert({
       user_id: sbUser.id,
-      save_data: state,
+      save_data: payloadState,
       updated_at: new Date().toISOString()
-    });
+    }, { onConflict: 'user_id' });
+
+    if (error && /jwt|expired|token|401/i.test(String(error.message || ''))) {
+      try {
+        const { data: refData } = await client.auth.refreshSession();
+        if (refData && refData.session && refData.session.access_token) {
+          sbAccessToken = refData.session.access_token;
+          const retry = await client.from('player_saves').upsert({
+            user_id: sbUser.id,
+            save_data: payloadState,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          error = retry.error;
+        }
+      } catch (e) {}
+    }
+
     if (error) {
-      sbLastSyncText = `Erro na nuvem: ${error.message}`;
-      renderAuthModal();
+      updateSyncStatusUI('⚠️ Nuvem pendente — tentando novamente...');
+      clearTimeout(sbRetryTimer);
+      const delay = sbRetryDelayMs;
+      sbRetryDelayMs = Math.min(20000, sbRetryDelayMs * 2);
+      sbRetryTimer = setTimeout(() => {
+        if (sbUser && hasPendingCloudSync()) syncSaveToCloudNow();
+      }, delay);
       return false;
     }
+
+    succeededThisPass = true;
+    sbRetryDelayMs = 3000;
+    clearTimeout(sbRetryTimer);
+    state.cloudSyncedRev = Math.max(Number(state.cloudSyncedRev) || 0, revSnapshot);
+    state.lastUserId = sbUser.id;
+    saveState(true);
     await syncProfileToCloud();
     const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    sbLastSyncText = `☁️ Sincronizado às ${nowStr}`;
-    const syncEl = document.getElementById('profile-sync-status');
-    if (syncEl) syncEl.textContent = sbLastSyncText;
+    updateSyncStatusUI(`☁️ Sincronizado às ${nowStr}`);
     return true;
   } catch (e) {
-    sbLastSyncText = 'Sem conexão com a nuvem';
+    updateSyncStatusUI('⚠️ Nuvem pendente — tentando novamente...');
+    clearTimeout(sbRetryTimer);
+    const delay = sbRetryDelayMs;
+    sbRetryDelayMs = Math.min(20000, sbRetryDelayMs * 2);
+    sbRetryTimer = setTimeout(() => {
+      if (sbUser && hasPendingCloudSync()) syncSaveToCloudNow();
+    }, delay);
     return false;
+  } finally {
+    sbSyncInFlight = false;
+    if (succeededThisPass && (sbSyncQueued || hasPendingCloudSync()) && sbUser) {
+      sbSyncQueued = false;
+      syncSaveToCloudNow();
+    } else if (!succeededThisPass) {
+      sbSyncQueued = false;
+    }
   }
 }
 
 function scheduleCloudSave() {
   if (!sbUser) return;
+  if (hasPendingCloudSync()) {
+    updateSyncStatusUI('☁️ Salvando na nuvem...');
+  }
   clearTimeout(sbCloudTimer);
   sbCloudTimer = setTimeout(() => {
     syncSaveToCloudNow();
-  }, 1500);
+  }, 600);
 }
 
-// Auto-flush para a nuvem ao minimizar ou fechar a aba/app
+// Auto-flush para a nuvem ao minimizar, atualizar ou fechar a aba/app
 if (typeof window !== 'undefined' && !window._ygoAutoSyncBound) {
   window._ygoAutoSyncBound = true;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && sbUser) {
       clearTimeout(sbCloudTimer);
+      flushCloudSaveKeepalive();
+    } else if (document.visibilityState === 'visible' && sbUser && hasPendingCloudSync()) {
       syncSaveToCloudNow();
     }
   });
   window.addEventListener('pagehide', () => {
     if (sbUser) {
       clearTimeout(sbCloudTimer);
+      flushCloudSaveKeepalive();
+    }
+  });
+  window.addEventListener('beforeunload', () => {
+    if (sbUser) {
+      clearTimeout(sbCloudTimer);
+      flushCloudSaveKeepalive();
+    }
+  });
+  window.addEventListener('online', () => {
+    if (sbUser && hasPendingCloudSync()) {
+      sbRetryDelayMs = 3000;
+      clearTimeout(sbRetryTimer);
       syncSaveToCloudNow();
     }
   });
@@ -157,20 +290,72 @@ if (typeof window !== 'undefined' && !window._ygoAutoSyncBound) {
 async function hydrateUserFromCloud(user, fallbackUsername = '') {
   const client = getSupabaseClient();
   if (!client || !user) return;
+  const revAtStart = Number(state.saveRev) || 0;
   sbUser = user;
   state.loggedIn = true;
 
   try {
+    if (!sbAccessToken) {
+      try {
+        const { data: sData } = await client.auth.getSession();
+        if (sData && sData.session && sData.session.access_token) {
+          sbAccessToken = sData.session.access_token;
+        }
+      } catch (e) {}
+    }
+
     const [{ data: prof }, { data: saveRow }] = await Promise.all([
       client.from('profiles').select('*').eq('id', user.id).maybeSingle(),
       client.from('player_saves').select('save_data, updated_at').eq('user_id', user.id).maybeSingle()
     ]);
 
+    let needsCloudPush = false;
     if (saveRow && saveRow.save_data) {
-      state = normalizeStateObject(saveRow.save_data);
-      state.loggedIn = true;
-      state.lastUserId = user.id;
-      sbLastSyncText = '☁️ Save carregado da nuvem';
+      const cloudState = normalizeStateObject(saveRow.save_data);
+      const cloudRowMs = Date.parse(saveRow.updated_at || '') || 0;
+      const cloudUpdatedMs = Math.max(Number(cloudState.localUpdatedAt) || 0, cloudRowMs);
+      const curLocal = state;
+      const localRev = Number(curLocal.saveRev) || 0;
+      const localSyncedRev = Number(curLocal.cloudSyncedRev) || 0;
+      const cloudRev = Number(cloudState.saveRev) || 0;
+      const localUpdatedMs = Number(curLocal.localUpdatedAt) || 0;
+      const localScore = typeof computeSaveProgressScore === 'function' ? computeSaveProgressScore(curLocal) : 0;
+      const cloudScore = typeof computeSaveProgressScore === 'function' ? computeSaveProgressScore(cloudState) : 0;
+      const isSameAccount = (curLocal.lastUserId === user.id) || (!curLocal.lastUserId && curLocal.loggedIn && localScore > 0);
+
+      let keepLocal = false;
+      if (isSameAccount && (Number(curLocal.resetAt) || 0) > (Number(cloudState.resetAt) || 0)) {
+        keepLocal = true;
+      } else if (isSameAccount && localRev > revAtStart) {
+        keepLocal = true;
+      } else if (isSameAccount && localRev > localSyncedRev && (localRev > cloudRev || localUpdatedMs >= cloudUpdatedMs || (cloudRev === 0 && localScore >= cloudScore))) {
+        keepLocal = true;
+      } else if (isSameAccount && localRev > cloudRev && localUpdatedMs >= cloudUpdatedMs - 5000) {
+        keepLocal = true;
+      } else if (isSameAccount && cloudRev === 0 && localRev === 0 && localScore > cloudScore && localUpdatedMs >= cloudUpdatedMs) {
+        keepLocal = true;
+      }
+
+      if (keepLocal) {
+        state.loggedIn = true;
+        state.lastUserId = user.id;
+        state.saveRev = Math.max(localRev, cloudRev) + 1;
+        state.localUpdatedAt = Math.max(localUpdatedMs, Date.now());
+        needsCloudPush = true;
+        updateSyncStatusUI('☁️ Progresso local preservado — enviando à nuvem...');
+      } else {
+        if (isSameAccount && localScore > 0) {
+          try { localStorage.setItem(SAVE_BACKUP_KEY, JSON.stringify(curLocal)); } catch (e) {}
+        }
+        state = cloudState;
+        state.loggedIn = true;
+        state.lastUserId = user.id;
+        const syncedRev = Math.max(Number(state.saveRev) || 0, Number(state.cloudSyncedRev) || 0);
+        state.saveRev = syncedRev;
+        state.cloudSyncedRev = syncedRev;
+        if (!state.localUpdatedAt && cloudUpdatedMs) state.localUpdatedAt = cloudUpdatedMs;
+        updateSyncStatusUI('☁️ Save carregado da nuvem');
+      }
     } else {
       // Never inherit another authenticated account's local progress
       if (state.lastUserId && state.lastUserId !== user.id) {
@@ -178,8 +363,11 @@ async function hydrateUserFromCloud(user, fallbackUsername = '') {
       }
       state.loggedIn = true;
       state.lastUserId = user.id;
+      if (!state.saveRev) state.saveRev = 1;
+      if (!state.localUpdatedAt) state.localUpdatedAt = Date.now();
       if (fallbackUsername) state.username = fallbackUsername;
-      sbLastSyncText = '☁️ Save local enviado para a nuvem';
+      needsCloudPush = true;
+      updateSyncStatusUI('☁️ Save local enviado para a nuvem');
     }
 
     if (prof) {
@@ -191,13 +379,15 @@ async function hydrateUserFromCloud(user, fallbackUsername = '') {
       state.username = (user.email || 'Duelista').split('@')[0].slice(0, 18);
     }
 
-    saveState(true); // save locally without loop, then push cloud once
-    await syncSaveToCloudNow();
+    saveState(true);
+    if (needsCloudPush) {
+      await syncSaveToCloudNow();
+    }
     renderAllViews();
     if (typeof syncDebugMenuVisibility === 'function') syncDebugMenuVisibility();
     renderAuthModal();
   } catch (e) {
-    sbLastSyncText = 'Aviso: rode o supabase_schema.sql no Supabase';
+    updateSyncStatusUI('Aviso: rode o supabase_schema.sql no Supabase');
     renderAuthModal();
   }
 }
@@ -239,6 +429,7 @@ async function supabaseSignIn(loginOrEmail, password) {
     return;
   }
   if (data && data.user) {
+    if (data.session && data.session.access_token) sbAccessToken = data.session.access_token;
     await hydrateUserFromCloud(data.user);
     setAuthFeedback('', false);
     const authModal = document.getElementById('modal-auth');
@@ -282,6 +473,7 @@ async function supabaseSignUp(name, login, email, birthDate, password) {
     return;
   }
   if (data && data.user && data.session) {
+    sbAccessToken = data.session.access_token || null;
     await hydrateUserFromCloud(data.user, cleanName);
     await syncProfileToCloud({ login: cleanLogin, email: cleanEmail, birth_date: cleanBirth });
     setAuthFeedback('', false);
@@ -303,12 +495,15 @@ async function supabaseSignOut() {
     try { await client.auth.signOut(); } catch (e) {}
   }
   sbUser = null;
+  sbAccessToken = null;
+  clearTimeout(sbRetryTimer);
   // Reset local game state cleanly to fresh Visitante (keep telemetry logs intact)
   state = createDefaultState();
   state.loggedIn = false;
   state.username = 'Visitante';
-  sbLastSyncText = 'Desconectado';
+  updateSyncStatusUI('Desconectado');
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  try { localStorage.removeItem(SAVE_BACKUP_KEY); } catch (e) {}
   saveState(true);
   if (typeof renderAllViews === 'function') renderAllViews();
   else updateHUD();
@@ -321,9 +516,19 @@ async function supabaseSignOut() {
 async function initSupabaseAuth() {
   const client = getSupabaseClient();
   if (!client) return;
+  if (!sbAuthListenerBound && client.auth && typeof client.auth.onAuthStateChange === 'function') {
+    sbAuthListenerBound = true;
+    client.auth.onAuthStateChange((event, session) => {
+      sbAccessToken = (session && session.access_token) ? session.access_token : null;
+      if (event === 'TOKEN_REFRESHED' && session && session.user && hasPendingCloudSync()) {
+        syncSaveToCloudNow();
+      }
+    });
+  }
   try {
     const { data } = await client.auth.getSession();
     if (data && data.session && data.session.user) {
+      sbAccessToken = data.session.access_token || null;
       await hydrateUserFromCloud(data.session.user);
     }
   } catch (e) {}

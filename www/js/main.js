@@ -1283,11 +1283,23 @@ document.getElementById('btn-reset-save').addEventListener('click', () => {
     onConfirm: () => {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       if (typeof logUserEvent === 'function') logUserEvent('progress_reset', { preservedLogs: true });
+      const wasLoggedIn = Boolean(state.loggedIn || (typeof sbUser !== 'undefined' && sbUser));
+      const prevUserId = (typeof sbUser !== 'undefined' && sbUser && sbUser.id) ? sbUser.id : (state.lastUserId || null);
+      const prevName = state.username || 'Duelista';
+      const prevAv = state.avatar || '';
       state = createDefaultState();
+      if (wasLoggedIn && prevUserId) {
+        state.loggedIn = true;
+        state.lastUserId = prevUserId;
+        if (prevName) state.username = prevName;
+        if (prevAv) state.avatar = prevAv;
+      }
+      state.resetAt = Date.now();
       duel = null;
       fusionSelection = {};
       lastFusionResult = null;
       saveState();
+      if (typeof syncSaveToCloudNow === 'function' && wasLoggedIn) syncSaveToCloudNow();
       renderAllViews();
       document.getElementById('modal-save').classList.remove('open');
       showFmDialog('PROGRESSO REINICIADO', 'Todo o progresso foi apagado com sucesso.');
@@ -1414,10 +1426,12 @@ document.getElementById('btn-debug-reset-progress').addEventListener('click', ()
       if (prevLastUserId) state.lastUserId = prevLastUserId;
       if (prevLoggedIn && prevUsername) state.username = prevUsername;
       if (prevLoggedIn && prevAvatar) state.avatar = prevAvatar;
+      state.resetAt = Date.now();
       duel = null;
       fusionSelection = {};
       lastFusionResult = null;
       saveState();
+      if (typeof syncSaveToCloudNow === 'function' && prevLoggedIn) syncSaveToCloudNow();
       renderAllViews();
       if (typeof syncDebugMenuVisibility === 'function') syncDebugMenuVisibility();
       if (document.getElementById('view-arena').classList.contains('active')) {

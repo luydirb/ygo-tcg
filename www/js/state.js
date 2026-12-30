@@ -93,6 +93,11 @@ function createDefaultState() {
     username: 'Visitante',
     avatar: 'assets/bosses/boss_4.png',
     loggedIn: false,
+    lastUserId: null,
+    saveRev: 0,
+    localUpdatedAt: 0,
+    cloudSyncedRev: 0,
+    resetAt: 0,
     missions: {
       dailyDate: getTodayStr(),
       daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0 },
@@ -227,6 +232,11 @@ function normalizeStateObject(parsed) {
     championInvited: Boolean(parsed.championInvited),
     tutorialDuelCleared: Boolean(parsed.tutorialDuelCleared),
     tournamentSeasonCleared: (parsed.tournamentSeasonCleared && typeof parsed.tournamentSeasonCleared === 'object') ? parsed.tournamentSeasonCleared : {},
+    lastUserId: parsed.lastUserId ? String(parsed.lastUserId) : null,
+    saveRev: Number.isFinite(Number(parsed.saveRev)) ? Math.max(0, Math.floor(Number(parsed.saveRev))) : 0,
+    localUpdatedAt: Number.isFinite(Number(parsed.localUpdatedAt)) ? Math.max(0, Math.floor(Number(parsed.localUpdatedAt))) : 0,
+    cloudSyncedRev: Number.isFinite(Number(parsed.cloudSyncedRev)) ? Math.max(0, Math.floor(Number(parsed.cloudSyncedRev))) : 0,
+    resetAt: Number.isFinite(Number(parsed.resetAt)) ? Math.max(0, Math.floor(Number(parsed.resetAt))) : 0,
     settings: {
       masterVol: (parsed.settings && Number.isFinite(Number(parsed.settings.masterVol))) ? Math.max(0, Math.min(100, Number(parsed.settings.masterVol))) : 100,
       musicVol: (parsed.settings && Number.isFinite(Number(parsed.settings.musicVol))) ? Math.max(0, Math.min(100, Number(parsed.settings.musicVol))) : 65,
@@ -263,6 +273,26 @@ function normalizeStateObject(parsed) {
       }
     }
   };
+}
+
+function computeSaveProgressScore(s) {
+  if (!s || typeof s !== 'object') return 0;
+  let ownedCount = 0;
+  if (s.owned && typeof s.owned === 'object') {
+    for (const k of Object.keys(s.owned)) {
+      ownedCount += Math.max(0, Number(s.owned[k]) || 0);
+    }
+  }
+  const st = (s.stats && typeof s.stats === 'object') ? s.stats : {};
+  const packsOpened = Math.max(0, Number(st.packsOpened) || 0);
+  const duelsPlayed = Math.max(0, Number(st.duelsWon) || 0) + Math.max(0, Number(st.duelsLost) || 0);
+  const quizCorrect = Math.max(0, Number(st.quizCorrect) || 0);
+  const xpScore = Math.floor(Math.max(0, Number(s.duelistXp) || 0) / 10);
+  const campaign = Math.max(0, Number(s.campaignUnlocked) || 0);
+  const ranked = Math.max(0, Number(s.rankedTierIdx) || 0);
+  const promos = Array.isArray(s.redeemedPromoCodes) ? s.redeemedPromoCodes.length : 0;
+  const trophies = (s.claimedTrophies && typeof s.claimedTrophies === 'object') ? Object.keys(s.claimedTrophies).length : 0;
+  return ownedCount + packsOpened * 5 + duelsPlayed * 10 + quizCorrect * 2 + xpScore + campaign * 25 + ranked * 30 + promos * 20 + trophies * 15;
 }
 
 function getDuelistLevelInfo(totalXp) {
@@ -367,6 +397,14 @@ function loadState() {
 }
 
 function saveState(skipCloud = false) {
+  if (!skipCloud && state && typeof state === 'object') {
+    state.saveRev = (Number(state.saveRev) || 0) + 1;
+    state.localUpdatedAt = Date.now();
+    if (typeof sbUser !== 'undefined' && sbUser && sbUser.id) {
+      state.lastUserId = sbUser.id;
+      state.loggedIn = true;
+    }
+  }
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   } catch (e) {}
