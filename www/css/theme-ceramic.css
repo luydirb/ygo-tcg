@@ -1,0 +1,792 @@
+/* =========================================================================
+   POCKET CERAMIC · FM LÁPIS & OURO (ESCURO CLÁSSICO) + 100% YGO MATRIX
+   Non-destructive menu theme layer — preserves city SVG map, pack tear,
+   title splash overlay, and duel board / anime card typography.
+   ========================================================================= */
+
+@font-face {
+  font-family: 'YGO Matrix SmallCaps';
+  src: url('../assets/fonts/YGO-Matrix-SmallCaps.ttf') format('truetype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 122%;
+}
+
+@font-face {
+  font-family: 'YGO Matrix Book';
+  src: url('../assets/fonts/YGO-Matrix-Book.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 112%;
+}
+
+:root {
+  --font-head: 'YGO Matrix SmallCaps', Georgia, serif;
+  --font-body: 'YGO Matrix Book', Georgia, serif;
+
+  /* Exact FM Lápis & Ouro (Escuro Clássico) tokens */
+  --pc-bg: #161e2e;
+  --pc-dot: rgba(246, 238, 220, 0.042);
+  --pc-surface: #212c42;
+  --pc-surface-alt: #1b2437;
+  --pc-surface-muted: #121826;
+  --pc-ink: #f6eedc;
+  --pc-ink-soft: #cbbda2;
+  --pc-ink-faint: #97a5bf;
+  --pc-border: #364768;
+  --pc-lip: #0c121e;
+  --pc-shadow-card: 0 3px 0 #0c121e, 0 8px 20px rgba(0, 0, 0, 0.36);
+
+  --pc-primary-bg: #e5b339;
+  --pc-primary-ink: #1c1203;
+  --pc-primary-base: #996b12;
+
+  --pc-lapis-bg: #2f5aa0;
+  --pc-lapis-ink: #ffffff;
+  --pc-lapis-base: #1c3869;
+
+  --pc-sec-bg: #2e3c57;
+  --pc-sec-ink: #f6eedc;
+  --pc-sec-border: #435578;
+  --pc-sec-base: #172033;
+
+  --pc-danger-bg: #c53030;
+  --pc-danger-ink: #ffffff;
+  --pc-danger-base: #7f1d1d;
+
+  --pc-nav-bg: #1c2538;
+  --pc-nav-active-bg: #2c3b57;
+  --pc-nav-active-ink: #f0ca63;
+  --pc-accent: #e5b339;
+  --pc-badge-bg: #2d2616;
+  --pc-badge-ink: #f5d276;
+  --pc-badge-border: #685327;
+
+  /* Harmonize legacy variables */
+  --gold-bright: #f0ca63;
+  --gold-mid: #e5b339;
+  --gold-antique: #996b12;
+  --gold-dark: #685327;
+  --text-parchment: #f6eedc;
+  --text-muted: #97a5bf;
+}
+
+.md-screen {
+  --md-panel-bg: var(--pc-surface);
+  --md-panel-strong: var(--pc-surface);
+  --md-border: var(--pc-border);
+  --md-border-hi: var(--pc-accent);
+  --md-accent: #f0ca63;
+  --md-cyan: #97a5bf;
+  --md-text: #f6eedc;
+  --md-muted: #97a5bf;
+}
+
+/* ==================== 100% YGO MATRIX TYPOGRAPHY ==================== */
+html,
+body {
+  background-color: #0d1016;
+  color: var(--pc-ink);
+  font-family: var(--font-body);
+}
+
+/* Body font for menu prose, descriptions, inputs & sub-labels */
+.fmr-sub,
+.md-sec-sub,
+.yugi-tut-text,
+.preduel-quote,
+#dialog-body,
+#inspect-card-desc,
+.screen-view input,
+.screen-view select,
+.screen-view textarea,
+.fm-modal-backdrop input,
+.fm-modal-backdrop select,
+.fm-modal-backdrop textarea,
+.md-auth-field input,
+.deck-input,
+.deck-select {
+  font-family: var(--font-body) !important;
+}
+
+/* SmallCaps heading font for titles, buttons, tabs, HUD & badges */
+.font-cinzel,
+.font-ygo-brand,
+.fmr-txt,
+.fm-btn,
+.fm-btn-gold,
+.fm-btn-crimson,
+.room-subtab,
+.hud-login-btn,
+.hud-pill,
+.dropdown-item,
+.screen-help-btn,
+.md-sec-title,
+.md-prof-name,
+.md-auth-tab,
+.md-diff-btn,
+.md-fchip,
+.md-btn-mini,
+.md-t-claim,
+.md-t-pin,
+.md-round-hdr,
+.md-lvl-badge,
+.md-pvp-pill,
+.md-t-pill,
+.md-dtag,
+.deck-drawer-btn,
+.missions-edge-tab,
+.missions-sec-title,
+.yugi-tut-name,
+.yugi-tut-btn,
+.yugi-tut-tag,
+.duel-result-title,
+.duel-result-rank-code,
+.duel-result-mode,
+.preduel-name,
+.preduel-chip {
+  font-family: var(--font-head) !important;
+}
+
+/* ==================== SHELL & SCREEN BACKGROUNDS ==================== */
+#app-shell,
+body:not(.on-city-hub) #app-shell,
+body.in-museum-md #app-shell {
+  background-color: var(--pc-bg) !important;
+  background-image: radial-gradient(var(--pc-dot) 1.1px, transparent 1.1px) !important;
+  background-size: 18px 18px !important;
+  border-left: 1.5px solid var(--pc-border);
+  border-right: 1.5px solid var(--pc-border);
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.78);
+}
+
+.md-screen,
+#view-shop.shop-counter-screen,
+.arena-screen-bg {
+  background: var(--pc-bg) !important;
+  background-image: radial-gradient(var(--pc-dot) 1.1px, transparent 1.1px) !important;
+  background-size: 18px 18px !important;
+  color: var(--pc-ink);
+}
+
+/* Keep Boosters chamber clean and subtle so 3D pack stands out */
+#view-temple.shop-counter-screen {
+  background: var(--pc-bg) !important;
+  background-image: radial-gradient(var(--pc-dot) 1.1px, transparent 1.1px) !important;
+  background-size: 18px 18px !important;
+}
+#view-temple.shop-counter-screen .temple-dynamic-bg {
+  opacity: 0.24;
+}
+.temple-action-dock {
+  background: var(--pc-nav-bg) !important;
+  border-top: 1.5px solid var(--pc-border) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ==================== TOP HUD, SEGMENTED SUBNAV & DROPDOWN ==================== */
+#top-hud,
+body.in-museum-md #top-hud {
+  background: var(--pc-bg) !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  padding: 8px 10px 6px !important;
+}
+body.on-city-hub #top-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: transparent !important;
+}
+
+.hud-pill,
+.hud-icon-btn,
+.palace-back-pill,
+.palace-user-pill.is-logged-in,
+body.in-museum-md .palace-back-pill,
+body.in-museum-md .hud-pill {
+  background: var(--pc-surface) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 0 var(--pc-lip) !important;
+  clip-path: none !important;
+  color: var(--pc-ink) !important;
+  transition: none !important;
+}
+
+.hud-pill {
+  height: 28px;
+  padding: 0 8px 0 6px;
+}
+.hud-icon-btn {
+  width: 28px;
+  height: 28px;
+  color: var(--pc-nav-active-ink) !important;
+}
+.hud-icon-btn.active {
+  background: var(--pc-nav-active-bg) !important;
+  border-color: var(--pc-accent) !important;
+  box-shadow: 0 2px 0 var(--pc-lip) !important;
+}
+
+.palace-user-pill .ygo-logo-icon {
+  border-radius: 7px !important;
+  border: 1.5px solid var(--pc-border) !important;
+  filter: none !important;
+}
+.palace-back-pill .fmr-txt,
+body.in-museum-md .palace-back-pill .fmr-txt {
+  color: var(--pc-ink) !important;
+  text-shadow: none !important;
+}
+
+.hud-login-btn {
+  height: 28px;
+  padding: 0 12px;
+  background: var(--pc-primary-bg) !important;
+  color: var(--pc-primary-ink) !important;
+  border: 1.5px solid var(--pc-primary-base) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 0 var(--pc-primary-base) !important;
+  clip-path: none !important;
+  text-shadow: none !important;
+  transition: none !important;
+}
+.hud-login-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--pc-primary-base) !important;
+}
+#hud-login-btn-view > span:first-child {
+  display: none;
+}
+
+.hud-lvl-tag {
+  background: var(--pc-badge-bg) !important;
+  color: var(--pc-badge-ink) !important;
+  border: 1px solid var(--pc-badge-border) !important;
+  border-radius: 6px !important;
+  clip-path: none !important;
+}
+
+.hud-xp-track,
+.md-prog-track,
+.col-acc-progress,
+.mission-prog-bar {
+  background: var(--pc-surface-muted) !important;
+  border: 1px solid var(--pc-border) !important;
+  border-radius: 99px !important;
+  overflow: hidden;
+}
+.hud-xp-fill,
+.md-prog-fill,
+.col-acc-progress-fill,
+.col-acc-progress-fill.is-complete,
+.mission-prog-fill {
+  background: var(--pc-accent) !important;
+  box-shadow: none !important;
+  border-radius: 99px !important;
+}
+.hud-xp-pct {
+  color: var(--pc-ink-faint) !important;
+}
+
+/* Segmented Room Sub-Navigation */
+#room-subnav,
+body.in-museum-md .room-subnav {
+  background: var(--pc-surface-muted) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 13px !important;
+  padding: 3px !important;
+  gap: 3px !important;
+  margin: 2px 10px 6px !important;
+}
+.room-subtab,
+body.in-museum-md .room-subtab {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  color: var(--pc-ink-faint) !important;
+  padding: 7px 4px !important;
+  text-shadow: none !important;
+  transition: none !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.04em !important;
+}
+.room-subtab.active,
+body.in-museum-md .room-subtab.active {
+  background: var(--pc-nav-active-bg) !important;
+  color: var(--pc-nav-active-ink) !important;
+  box-shadow: 0 2px 0 var(--pc-lip) !important;
+  border: none !important;
+}
+
+/* Dropdown Menu */
+#top-dropdown-menu {
+  background: var(--pc-surface) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--pc-shadow-card) !important;
+  clip-path: none !important;
+  padding: 8px;
+  gap: 6px;
+}
+.dropdown-item {
+  background: var(--pc-surface-alt) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 11px !important;
+  clip-path: none !important;
+  color: var(--pc-ink) !important;
+  padding: 9px 11px;
+  font-size: 12px;
+}
+.dropdown-item:hover,
+.dropdown-item:active {
+  background: var(--pc-nav-active-bg) !important;
+  border-color: var(--pc-accent) !important;
+  color: var(--pc-nav-active-ink) !important;
+}
+
+/* ==================== SOLID CERAMIC CARDS, PANELS & MODALS ==================== */
+.fm-window,
+.fm-window-lapis,
+.md-screen .fm-window,
+.md-screen .fm-window-lapis,
+.md-panel,
+.md-jumb,
+.missions-drawer,
+.missions-drawer.compact-missions,
+.city-drawer,
+.city-idle-bar,
+#modal-preduel .preduel-box,
+.duel-result-card,
+.yugi-tut-dialog,
+.duel-picker-box,
+.duel-menu-popover {
+  background: var(--pc-surface) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--pc-shadow-card) !important;
+  clip-path: none !important;
+}
+
+.fm-window-lapis,
+.md-screen .fm-window-lapis,
+.md-panel.gold-frame {
+  border-color: var(--pc-badge-border) !important;
+}
+
+.md-panel::before {
+  display: none !important;
+  content: none !important;
+}
+
+.duel-result-card.is-loss {
+  border-color: var(--pc-danger-bg) !important;
+}
+
+/* Nested Surface Items */
+.md-stat-box,
+.md-mode-card,
+.md-fav-slot,
+.md-pin-card,
+.md-relic-slot,
+.md-trophy-row,
+.md-duelist-card,
+.md-cost-chip,
+.md-setting-row,
+.md-fav-pick-item,
+.mission-item,
+.relic-chip,
+.duel-result-opp,
+.duel-result-rank-box,
+.duel-result-stats,
+.duel-result-notes,
+.duel-result-mvp-section,
+.deck-pool-card,
+.col-acc-body {
+  background: var(--pc-surface-alt) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+
+.duel-result-stat-row,
+.duel-result-stat-row.is-loss-stat {
+  background: var(--pc-surface) !important;
+  border: 1px solid var(--pc-border) !important;
+  border-left: 1px solid var(--pc-border) !important;
+  border-radius: 8px !important;
+}
+
+.duel-result-banner,
+.duel-result-card.is-loss .duel-result-banner {
+  background: var(--pc-surface-alt) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 12px !important;
+}
+
+.md-duelist-card.next,
+.md-trophy-row.ready,
+.mission-item.ready {
+  border-color: var(--pc-accent) !important;
+  background: #262e42 !important;
+}
+
+.md-trophy-row.pinned {
+  border-color: var(--pc-lapis-bg) !important;
+  box-shadow: none !important;
+}
+
+/* Collection Accordion */
+.col-acc-header,
+body.in-museum-md .col-set-header,
+body.in-museum-md .col-set-card {
+  background: var(--pc-surface) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 0 var(--pc-lip) !important;
+  clip-path: none !important;
+}
+.col-acc-header.is-complete {
+  border-color: var(--pc-accent) !important;
+}
+.col-acc-thumb {
+  border-radius: 6px !important;
+  border: 1.5px solid var(--pc-border) !important;
+  box-shadow: none !important;
+}
+.col-acc-pill {
+  border-radius: 7px !important;
+  background: var(--pc-surface-muted) !important;
+  border: 1px solid var(--pc-border) !important;
+  color: var(--pc-ink-soft) !important;
+}
+.col-acc-body {
+  margin-top: -4px;
+  border-top: none !important;
+  border-radius: 0 0 12px 12px !important;
+}
+
+/* Badges & Pills */
+.md-pvp-pill,
+.md-dtag,
+.md-t-pill,
+.duel-result-opp-badge,
+.duel-result-reward-pill,
+.preduel-chip,
+.md-lvl-badge,
+.yugi-tut-tag {
+  border-radius: 8px !important;
+  clip-path: none !important;
+  box-shadow: none !important;
+}
+.md-pvp-pill,
+.md-dtag.relic,
+.duel-result-opp-badge,
+.duel-result-reward-pill,
+.preduel-chip,
+.md-lvl-badge {
+  background: var(--pc-badge-bg) !important;
+  color: var(--pc-badge-ink) !important;
+  border: 1px solid var(--pc-badge-border) !important;
+}
+
+/* Avatars & Portraits */
+.md-avatar-ring {
+  background: var(--pc-accent) !important;
+  box-shadow: 0 2px 0 var(--pc-primary-base) !important;
+}
+.md-d-av,
+.duel-result-opp-img,
+.md-fav-art,
+.md-fav-pick-item img {
+  border-radius: 9px !important;
+  border: 1.5px solid var(--pc-border) !important;
+}
+.md-rank-emblem {
+  clip-path: none !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+
+.md-round-hdr {
+  color: var(--pc-nav-active-ink) !important;
+}
+.md-round-hdr::after {
+  background: var(--pc-border) !important;
+}
+
+/* Fusion Slots */
+.md-f-slot {
+  border-radius: 9px !important;
+  background: var(--pc-surface-alt) !important;
+  border: 1.5px dashed var(--pc-sec-border) !important;
+}
+.md-f-slot.filled {
+  border-style: solid !important;
+  border-color: var(--pc-accent) !important;
+  box-shadow: none !important;
+}
+.md-f-result {
+  border-radius: 10px !important;
+  background: var(--pc-badge-bg) !important;
+  border: 1.5px solid var(--pc-accent) !important;
+  box-shadow: none !important;
+  color: var(--pc-badge-ink) !important;
+}
+
+/* Edge Missions Tab */
+.missions-edge-tab {
+  background: var(--pc-surface) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-right: none !important;
+  border-radius: 12px 0 0 12px !important;
+  color: var(--pc-nav-active-ink) !important;
+  box-shadow: -2px 2px 0 var(--pc-lip) !important;
+  transition: none !important;
+}
+
+/* Pre-Duel Modal */
+.preduel-stage {
+  border-bottom: 1.5px solid var(--pc-border) !important;
+}
+.preduel-dialog-panel {
+  background: var(--pc-surface) !important;
+}
+.preduel-name {
+  color: var(--pc-nav-active-ink) !important;
+  text-shadow: none !important;
+}
+.preduel-title {
+  color: var(--pc-ink-soft) !important;
+}
+.preduel-quote {
+  color: var(--pc-ink) !important;
+  text-shadow: none !important;
+}
+
+/* ==================== TACTILE 3D CERAMIC BUTTONS ==================== */
+/* Primary Gold */
+.fm-btn-gold,
+.md-screen .fm-btn-gold,
+.md-t-claim,
+.yugi-tut-btn.primary {
+  background: var(--pc-primary-bg) !important;
+  color: var(--pc-primary-ink) !important;
+  border: 1.5px solid var(--pc-primary-base) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 3px 0 var(--pc-primary-base) !important;
+  clip-path: none !important;
+  text-shadow: none !important;
+  transition: none !important;
+}
+.fm-btn-gold:active:not(:disabled),
+.md-screen .fm-btn-gold:active:not(:disabled),
+.md-t-claim:active:not(:disabled),
+.yugi-tut-btn.primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--pc-primary-base) !important;
+}
+
+/* Secondary Slate */
+.fm-btn,
+.md-screen .fm-btn,
+.fmr-btn,
+.yugi-tut-btn,
+.deck-drawer-btn,
+.temple-nav-arrow,
+.deck-strip-toggle-btn {
+  background: var(--pc-sec-bg) !important;
+  color: var(--pc-sec-ink) !important;
+  border: 1.5px solid var(--pc-sec-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 3px 0 var(--pc-sec-base) !important;
+  clip-path: none !important;
+  text-shadow: none !important;
+  transition: none !important;
+}
+.fm-btn:active:not(:disabled),
+.md-screen .fm-btn:active:not(:disabled),
+.fmr-btn:active,
+.yugi-tut-btn:active:not(:disabled),
+.deck-drawer-btn:active,
+.temple-nav-arrow:active,
+.deck-strip-toggle-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--pc-sec-base) !important;
+}
+.fmr-btn .fmr-txt {
+  color: var(--pc-sec-ink) !important;
+  text-shadow: none !important;
+}
+
+/* Lapis Active State */
+.fmr-btn.active,
+.deck-drawer-btn.is-active,
+.deck-drawer-btn.has-active {
+  background: var(--pc-lapis-bg) !important;
+  color: var(--pc-lapis-ink) !important;
+  border-color: var(--pc-lapis-base) !important;
+  box-shadow: 0 3px 0 var(--pc-lapis-base) !important;
+}
+.fmr-btn.active .fmr-txt {
+  color: var(--pc-lapis-ink) !important;
+}
+
+/* Danger Crimson */
+.fm-btn-crimson,
+.city-d-close,
+.deck-reset-btn {
+  background: var(--pc-danger-bg) !important;
+  color: var(--pc-danger-ink) !important;
+  border: 1.5px solid var(--pc-danger-base) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 3px 0 var(--pc-danger-base) !important;
+  clip-path: none !important;
+  text-shadow: none !important;
+  transition: none !important;
+}
+.fm-btn-crimson:active:not(:disabled),
+.city-d-close:active,
+.deck-reset-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--pc-danger-base) !important;
+}
+
+/* Circular Help Button */
+.screen-help-btn,
+body.in-museum-md .screen-help-btn {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 50% !important;
+  background: var(--pc-sec-bg) !important;
+  border: 1.5px solid var(--pc-sec-border) !important;
+  color: var(--pc-sec-ink) !important;
+  box-shadow: 0 2px 0 var(--pc-sec-base) !important;
+  clip-path: none !important;
+  transition: none !important;
+}
+.screen-help-btn:active,
+body.in-museum-md .screen-help-btn:active {
+  transform: translateY(2px);
+  box-shadow: none !important;
+}
+
+/* Auth Segmented Tabs */
+.md-auth-tabs {
+  background: var(--pc-surface-muted) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 13px !important;
+  padding: 3px !important;
+  gap: 3px !important;
+}
+.md-auth-tab {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 9px !important;
+  color: var(--pc-ink-faint) !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  transition: none !important;
+}
+.md-auth-tab.active {
+  background: var(--pc-nav-active-bg) !important;
+  color: var(--pc-nav-active-ink) !important;
+  box-shadow: 0 2px 0 var(--pc-lip) !important;
+  border: none !important;
+}
+
+/* Filter / Difficulty / Mini Chips */
+.md-fchip,
+.md-diff-btn,
+.md-t-pin,
+.md-btn-mini {
+  border-radius: 10px !important;
+  clip-path: none !important;
+  background: var(--pc-surface-alt) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  color: var(--pc-ink-soft) !important;
+  box-shadow: 0 2px 0 var(--pc-lip) !important;
+  transition: none !important;
+}
+.md-fchip.active,
+.md-diff-btn.active,
+.md-t-pin.active {
+  background: var(--pc-nav-active-bg) !important;
+  border-color: var(--pc-accent) !important;
+  color: var(--pc-nav-active-ink) !important;
+}
+
+/* ==================== INPUTS, SELECTS, TEXTAREAS & MODALS ==================== */
+.screen-view input[type="text"],
+.screen-view input[type="password"],
+.screen-view input[type="email"],
+.screen-view input[type="date"],
+.screen-view select,
+.screen-view textarea,
+.fm-modal-backdrop input[type="text"],
+.fm-modal-backdrop input[type="password"],
+.fm-modal-backdrop input[type="email"],
+.fm-modal-backdrop input[type="date"],
+.fm-modal-backdrop select,
+.fm-modal-backdrop textarea,
+.md-auth-field input,
+.deck-input,
+.deck-select {
+  background: var(--pc-surface-alt) !important;
+  color: var(--pc-ink) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: 10px !important;
+  clip-path: none !important;
+  outline: none !important;
+}
+
+.screen-view input:focus,
+.screen-view select:focus,
+.screen-view textarea:focus,
+.fm-modal-backdrop input:focus,
+.fm-modal-backdrop select:focus,
+.fm-modal-backdrop textarea:focus,
+.md-auth-field input:focus,
+.deck-input:focus,
+.deck-select:focus {
+  border-color: var(--pc-accent) !important;
+}
+
+input[type="range"] {
+  accent-color: var(--pc-accent);
+}
+
+.fm-modal-backdrop {
+  background: rgba(9, 13, 22, 0.84) !important;
+}
+
+/* ==================== CITY MAP & INTERIOR SVG SIGN TAGS ==================== */
+.modern-tag-bg {
+  fill: var(--pc-surface) !important;
+  stroke: var(--pc-sec-border) !important;
+  stroke-width: 2.2px !important;
+  rx: 10px;
+  ry: 10px;
+  filter: drop-shadow(0 3px 0 var(--pc-lip));
+}
+.modern-tag-bg.active {
+  fill: var(--pc-nav-active-bg) !important;
+  stroke: var(--pc-accent) !important;
+  stroke-width: 2.6px !important;
+}
+.modern-tag-txt {
+  font-family: var(--font-head) !important;
+  fill: var(--pc-ink) !important;
+  letter-spacing: 0.9px;
+}
+.modern-tag-txt.active {
+  fill: var(--pc-nav-active-ink) !important;
+}
