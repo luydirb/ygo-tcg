@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=118" />
-  <link rel="stylesheet" href="css/theme-ceramic.css?v=2" />
+  <link rel="stylesheet" href="css/theme-ceramic.css?v=4" />
 </head>
 <body class="on-city-hub">
   <div id="app-shell">
@@ -1218,6 +1218,47 @@
       </div>
     </div>
 
+    <!-- SEQUÊNCIA DE INTRO (ESTÚDIO -> AVISO LEGAL & CRÉDITOS -> TELA INICIAL) -->
+    <div id="intro-sequence-overlay" aria-label="Introdução">
+      <!-- ETAPA 1: LOGO RB GAMING STUDIO -->
+      <div id="intro-stage-studio" class="intro-stage intro-stage-studio active">
+        <div class="intro-studio-wrap">
+          <img src="assets/icons/logo-rb-gaming.png?v=1" alt="RB Gaming — Game Development Studio" class="intro-studio-logo" draggable="false" />
+        </div>
+      </div>
+
+      <!-- ETAPA 2: AVISO LEGAL & CRÉDITOS -->
+      <div id="intro-stage-credits" class="intro-stage intro-stage-credits">
+        <div class="intro-credits-card">
+          <div class="intro-credits-badge">PROJETO DE FÃS · SEM FINS LUCRATIVOS</div>
+          <h2 class="intro-credits-title">AVISO LEGAL &amp; CRÉDITOS</h2>
+          <p class="intro-credits-desc">
+            Este jogo é um projeto independente, <strong>sem fins lucrativos</strong>, feito <strong>de fãs para fãs</strong>, sem qualquer afiliação oficial ou comercial com os detentores das marcas originais.
+          </p>
+
+          <div class="intro-credits-list">
+            <div class="intro-credit-item">
+              <span class="intro-credit-lbl">ARTES DAS CARTAS &amp; UNIVERSO YU-GI-OH!</span>
+              <span class="intro-credit-val">KONAMI</span>
+              <span class="intro-credit-sub">Kazuki Takahashi · Studio Dice · Konami Digital Entertainment</span>
+            </div>
+            <div class="intro-credit-item">
+              <span class="intro-credit-lbl">EFEITOS SONOROS (SFX)</span>
+              <span class="intro-credit-val">Helton Yan</span>
+              <span class="intro-credit-sub">Pixel Combat SFX</span>
+            </div>
+            <div class="intro-credit-item">
+              <span class="intro-credit-lbl">EFEITOS VISUAIS (VFX)</span>
+              <span class="intro-credit-val">nerijs</span>
+              <span class="intro-credit-sub">VFX Sprite Sheets</span>
+            </div>
+          </div>
+
+          <div class="intro-credits-foot">Todos os direitos pertencem aos seus respectivos criadores.</div>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== BOTTOM NAVIGATION (OFFICIAL YGO HD ICONS) ==================== -->
     <nav id="bottom-nav">
       <button type="button" class="nav-tab active" data-nav="temple">
@@ -1786,6 +1827,6 @@
   <script src="js/pvp.js?v=153"></script>
   <script src="js/trade.js?v=148"></script>
   <script src="js/tutorial.js?v=148"></script>
-  <script src="js/main.js?v=159"></script>
+  <script src="js/main.js?v=161"></script>
 </body>
 </html>

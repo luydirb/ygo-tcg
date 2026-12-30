@@ -1627,6 +1627,49 @@ function replayYugiTutorialFromCity() {
   }, 420);
 }
 
+// Sequência de Intro (1. Estúdio RB Gaming -> 2. Aviso Legal & Créditos -> 3. Tela Inicial)
+(function initIntroSequence() {
+  const introEl = document.getElementById('intro-sequence-overlay');
+  const stageStudio = document.getElementById('intro-stage-studio');
+  const stageCredits = document.getElementById('intro-stage-credits');
+  if (!introEl || !stageStudio || !stageCredits) return;
+
+  let stage = 0; // 0 = studio, 1 = credits, 2 = done
+  let timerId = null;
+
+  const scheduleNext = (ms, fn) => {
+    if (timerId) clearTimeout(timerId);
+    timerId = setTimeout(fn, ms);
+  };
+
+  const finishIntro = () => {
+    if (stage >= 2) return;
+    stage = 2;
+    if (timerId) clearTimeout(timerId);
+    timerId = null;
+    introEl.classList.add('leaving');
+    setTimeout(() => {
+      introEl.classList.add('gone');
+    }, 600);
+  };
+
+  const goToCredits = () => {
+    if (stage >= 1) return;
+    stage = 1;
+    stageStudio.classList.remove('active');
+    stageCredits.classList.add('active');
+    scheduleNext(3000, finishIntro);
+  };
+
+  // Automatic 3s transition for each intro screen (no tap-to-skip)
+  scheduleNext(3000, goToCredits);
+
+  introEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('title');
+  });
+})();
+
 // Tela Inicial (Toque para Iniciar -> Login/Cadastro se deslogado, ou Cidade se já logado)
 const titleSplashEl = document.getElementById('title-splash-overlay');
 if (titleSplashEl) {
