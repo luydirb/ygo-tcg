@@ -91,7 +91,11 @@ function createDefaultState() {
     rankedWinStreak: 0,
     rankedLossStreak: 0,
     username: 'Visitante',
-    avatar: 'assets/bosses/boss_4.png',
+    login: '',
+    friendCode: '',
+    avatar: 'assets/avatars/default.jpg',
+    unlockedAvatars: [],
+    profileCompleted: false,
     loggedIn: false,
     lastUserId: null,
     saveRev: 0,
@@ -233,6 +237,19 @@ function normalizeStateObject(parsed) {
     tutorialDuelCleared: Boolean(parsed.tutorialDuelCleared),
     tournamentSeasonCleared: (parsed.tournamentSeasonCleared && typeof parsed.tournamentSeasonCleared === 'object') ? parsed.tournamentSeasonCleared : {},
     lastUserId: parsed.lastUserId ? String(parsed.lastUserId) : null,
+    login: typeof parsed.login === 'string' ? parsed.login : '',
+    friendCode: typeof parsed.friendCode === 'string' ? parsed.friendCode.replace(/[^0-9]/g, '').slice(0, 8) : '',
+    avatar: (typeof parsed.avatar === 'string' && parsed.avatar.trim()) ? parsed.avatar.trim() : def.avatar,
+    unlockedAvatars: (() => {
+      const set = new Set(Array.isArray(parsed.unlockedAvatars) ? parsed.unlockedAvatars.map(String).filter(Boolean) : []);
+      if (typeof CAMPAIGN_BOSSES !== 'undefined' && Array.isArray(CAMPAIGN_BOSSES)) {
+        CAMPAIGN_BOSSES.forEach(b => {
+          if (b && b.portrait && inferredFirstClear[b.id]) set.add(b.portrait);
+        });
+      }
+      return Array.from(set);
+    })(),
+    profileCompleted: Boolean(parsed.profileCompleted),
     saveRev: Number.isFinite(Number(parsed.saveRev)) ? Math.max(0, Math.floor(Number(parsed.saveRev))) : 0,
     localUpdatedAt: Number.isFinite(Number(parsed.localUpdatedAt)) ? Math.max(0, Math.floor(Number(parsed.localUpdatedAt))) : 0,
     cloudSyncedRev: Number.isFinite(Number(parsed.cloudSyncedRev)) ? Math.max(0, Math.floor(Number(parsed.cloudSyncedRev))) : 0,
@@ -293,6 +310,40 @@ function computeSaveProgressScore(s) {
   const promos = Array.isArray(s.redeemedPromoCodes) ? s.redeemedPromoCodes.length : 0;
   const trophies = (s.claimedTrophies && typeof s.claimedTrophies === 'object') ? Object.keys(s.claimedTrophies).length : 0;
   return ownedCount + packsOpened * 5 + duelsPlayed * 10 + quizCorrect * 2 + xpScore + campaign * 25 + ranked * 30 + promos * 20 + trophies * 15;
+}
+
+function formatFriendCode(rawCode) {
+  const digits = String(rawCode || '').replace(/[^0-9]/g, '').slice(0, 8);
+  if (digits.length === 8) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return digits || '--------';
+}
+
+function isAvatarUnlocked(avatarPath) {
+  if (!avatarPath) return false;
+  const starters = (typeof STARTER_AVATARS !== 'undefined' && Array.isArray(STARTER_AVATARS))
+    ? STARTER_AVATARS.map(a => typeof a === 'string' ? a : a.path)
+    : [
+        'assets/avatars/default.jpg',
+        'assets/avatars/toon_mermaid.png',
+        'assets/avatars/toon_skull.png',
+        'assets/avatars/toon_dmg.png',
+        'assets/avatars/toon_dragon.jpg'
+      ];
+  if (starters.includes(avatarPath)) return true;
+  if (state && Array.isArray(state.unlockedAvatars) && state.unlockedAvatars.includes(avatarPath)) return true;
+  if (typeof CAMPAIGN_BOSSES !== 'undefined' && Array.isArray(CAMPAIGN_BOSSES) && state && state.campaignFirstClear) {
+    const matchBoss = CAMPAIGN_BOSSES.find(b => b && b.portrait === avatarPath);
+    if (matchBoss && state.campaignFirstClear[matchBoss.id]) return true;
+  }
+  return false;
+}
+
+function unlockDuelistAvatar(portraitPath) {
+  if (!portraitPath || !state) return false;
+  if (!Array.isArray(state.unlockedAvatars)) state.unlockedAvatars = [];
+  if (state.unlockedAvatars.includes(portraitPath)) return false;
+  state.unlockedAvatars.push(portraitPath);
+  return true;
 }
 
 function getDuelistLevelInfo(totalXp) {

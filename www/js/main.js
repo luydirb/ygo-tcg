@@ -548,11 +548,19 @@ document.addEventListener('click', (e) => {
 
   const avatarPick = e.target.closest('.profile-avatar-pick');
   if (avatarPick) {
-    state.avatar = avatarPick.dataset.avatarUrl;
+    const url = avatarPick.dataset.avatarUrl;
+    const isUnlocked = avatarPick.dataset.avatarUnlocked !== '0' && (typeof isAvatarUnlocked !== 'function' || isAvatarUnlocked(url));
+    if (!isUnlocked) {
+      const bossName = avatarPick.dataset.avatarName || 'este duelista';
+      showFmDialog('AVATAR BLOQUEADO', `Duele contra ${bossName} no Torneio para desbloquear este avatar.`);
+      return;
+    }
+    state.avatar = url;
     saveState();
     updateHUD();
     if (typeof syncProfileToCloud === 'function') syncProfileToCloud();
     if (typeof renderAuthModal === 'function') renderAuthModal();
+    if (typeof renderProfileScreen === 'function') renderProfileScreen();
     return;
   }
 
@@ -832,6 +840,15 @@ if (profileViewEl) {
     }
     if (e.target.closest('#btn-prof-lvl-bonuses')) {
       if (typeof showDuelistLevelBonusesModal === 'function') showDuelistLevelBonusesModal();
+      return;
+    }
+    if (e.target.closest('#btn-prof-copy-code')) {
+      const raw = String(state.friendCode || '');
+      const formatted = typeof formatFriendCode === 'function' ? formatFriendCode(raw) : raw;
+      if (raw && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(raw).catch(() => {});
+      }
+      showFmDialog('CÓDIGO COPIADO', raw ? `Seu código de amizade:\n${formatted}` : 'Código disponível após concluir o cadastro na nuvem.');
       return;
     }
     if (e.target.closest('#btn-prof-open-friends')) {
@@ -1443,53 +1460,25 @@ document.getElementById('btn-debug-reset-progress').addEventListener('click', ()
   });
 });
 
-// Abas Entrar / Criar Conta no modal de Auth
-const authTabLogin = document.getElementById('auth-tab-login');
-const authTabReg = document.getElementById('auth-tab-register');
-const authPaneLogin = document.getElementById('auth-pane-login');
-const authPaneReg = document.getElementById('auth-pane-register');
-if (authTabLogin && authTabReg && authPaneLogin && authPaneReg) {
-  authTabLogin.addEventListener('click', () => {
-    authTabLogin.classList.add('active');
-    authTabReg.classList.remove('active');
-    authPaneLogin.style.display = 'flex';
-    authPaneReg.style.display = 'none';
-    setAuthFeedback('', false);
-  });
-  authTabReg.addEventListener('click', () => {
-    authTabReg.classList.add('active');
-    authTabLogin.classList.remove('active');
-    authPaneReg.style.display = 'flex';
-    authPaneLogin.style.display = 'none';
-    setAuthFeedback('', false);
+// Painel de conta logada (#modal-auth) & termos
+const btnOpenAuthGate = document.getElementById('btn-open-auth-gate');
+if (btnOpenAuthGate) {
+  btnOpenAuthGate.addEventListener('click', () => {
+    const authModal = document.getElementById('modal-auth');
+    if (authModal) authModal.classList.remove('open');
+    if (typeof openAuthGate === 'function') openAuthGate('login');
   });
 }
 
-document.querySelectorAll('[data-toggle-pass]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const target = document.getElementById(btn.dataset.togglePass);
-    if (target) target.type = target.type === 'password' ? 'text' : 'password';
-  });
-});
-
-const btnAuthLogin = document.getElementById('btn-auth-login');
-if (btnAuthLogin) {
-  btnAuthLogin.addEventListener('click', () => {
-    const loginVal = (document.getElementById('auth-login-user').value || '').trim();
-    const passVal = document.getElementById('auth-login-pass').value || '';
-    supabaseSignIn(loginVal, passVal);
-  });
-}
-
-const btnAuthSignup = document.getElementById('btn-auth-signup');
-if (btnAuthSignup) {
-  btnAuthSignup.addEventListener('click', () => {
-    const nameVal = (document.getElementById('auth-reg-name').value || '').trim();
-    const loginVal = (document.getElementById('auth-reg-login').value || '').trim();
-    const birthVal = (document.getElementById('auth-reg-birth').value || '').trim();
-    const emailVal = (document.getElementById('auth-reg-email').value || '').trim();
-    const passVal = document.getElementById('auth-reg-pass').value || '';
-    supabaseSignUp(nameVal, loginVal, emailVal, birthVal, passVal);
+const btnModalCopyCode = document.getElementById('btn-modal-copy-code');
+if (btnModalCopyCode) {
+  btnModalCopyCode.addEventListener('click', () => {
+    const raw = String(state.friendCode || '');
+    const formatted = typeof formatFriendCode === 'function' ? formatFriendCode(raw) : raw;
+    if (raw && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(raw).catch(() => {});
+    }
+    setAuthFeedback(raw ? `Código copiado: ${formatted}` : 'Código indisponível.', !raw);
   });
 }
 
@@ -1498,11 +1487,19 @@ if (btnProfileSave) {
   btnProfileSave.addEventListener('click', async () => {
     const uname = (document.getElementById('profile-username-input').value || '').trim().slice(0, 18);
     if (!uname) return;
-    state.username = uname;
-    saveState();
-    updateHUD();
-    await syncProfileToCloud();
-    setAuthFeedback('Perfil atualizado automaticamente!', false);
+    btnProfileSave.disabled = true;
+    if (typeof updateDuelistNick === 'function') {
+      const res = await updateDuelistNick(uname);
+      btnProfileSave.disabled = false;
+      setAuthFeedback(res.ok ? 'Nick atualizado!' : (res.error || 'Erro ao salvar.'), !res.ok);
+    } else {
+      state.username = uname;
+      saveState();
+      updateHUD();
+      await syncProfileToCloud();
+      btnProfileSave.disabled = false;
+      setAuthFeedback('Perfil atualizado!', false);
+    }
   });
 }
 
@@ -1664,19 +1661,414 @@ function replayYugiTutorialFromCity() {
   // Automatic 3s transition for each intro screen (no tap-to-skip)
   scheduleNext(3000, goToCredits);
 
+  window.skipIntroSequenceOnce = () => {
+    if (timerId) clearTimeout(timerId);
+    timerId = null;
+    stage = 2;
+    introEl.classList.add('gone');
+  };
+
   introEl.addEventListener('click', (e) => {
     e.stopPropagation();
     if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('title');
   });
 })();
 
-// Tela Inicial (Toque para Iniciar -> Login/Cadastro se deslogado, ou Cidade se já logado)
+// Auth Gate suspenso sobre a Tela Título + helpers globais
+let _agCurrentScreen = 'login';
+let _agRegAvatar = 'assets/avatars/default.jpg';
+let _agGAvatar = 'assets/avatars/default.jpg';
+let _agResendSec = 0;
+let _agResendTimer = null;
+let _splashDismissed = false;
+let _splashFxRaf = null;
+
+function setAuthGateFeedback(msg, isOk = false) {
+  const el = document.getElementById('ag-feedback');
+  if (!el) return;
+  if (!msg) {
+    el.style.display = 'none';
+    el.textContent = '';
+    el.classList.remove('is-ok');
+    return;
+  }
+  el.style.display = 'block';
+  el.textContent = msg;
+  el.classList.toggle('is-ok', Boolean(isOk));
+}
+
+function setAuthGateScreen(screenKey) {
+  _agCurrentScreen = screenKey || 'login';
+  document.querySelectorAll('#auth-gate-overlay .ag-screen').forEach(s => {
+    s.classList.toggle('active', s.dataset.agScreen === _agCurrentScreen);
+  });
+  const wrap = document.getElementById('ag-card-wrap');
+  if (wrap) wrap.scrollTop = 0;
+  setAuthGateFeedback('');
+
+  if (_agCurrentScreen === 'google-onboard' && sbUser) {
+    const mailEl = document.getElementById('ag-google-email');
+    if (mailEl) mailEl.textContent = sbUser.email || 'conta@gmail.com';
+  }
+  if ((_agCurrentScreen === 'login' || _agCurrentScreen === 'register') && typeof initGoogleIdentityButtons === 'function') {
+    setTimeout(() => initGoogleIdentityButtons(false), 0);
+  }
+}
+
+function openAuthGate(screenKey = 'login') {
+  const splash = document.getElementById('title-splash-overlay');
+  const gate = document.getElementById('auth-gate-overlay');
+  const intro = document.getElementById('intro-sequence-overlay');
+  if (intro && !intro.classList.contains('gone')) {
+    intro.classList.add('gone');
+  }
+  _splashDismissed = false;
+  if (splash) {
+    splash.classList.remove('gone', 'leaving');
+    splash.classList.add('auth-suspended');
+  }
+  if (gate) {
+    gate.classList.add('open');
+    setAuthGateScreen(screenKey);
+  }
+  if (typeof initGoogleIdentityButtons === 'function') {
+    initGoogleIdentityButtons(false);
+  }
+  if (typeof window._startTitleSplashFx === 'function') {
+    window._startTitleSplashFx();
+  }
+}
+
+function enterCityAfterAuth() {
+  const splash = document.getElementById('title-splash-overlay');
+  const gate = document.getElementById('auth-gate-overlay');
+  const intro = document.getElementById('intro-sequence-overlay');
+  if (intro) intro.classList.add('gone');
+  if (gate) gate.classList.remove('open');
+  _splashDismissed = true;
+  if (_splashFxRaf) cancelAnimationFrame(_splashFxRaf);
+  if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('city');
+  if (splash) {
+    splash.classList.remove('auth-suspended');
+    splash.classList.add('leaving');
+    setTimeout(() => {
+      splash.classList.add('gone');
+      if (typeof renderAllViews === 'function') renderAllViews();
+      if (typeof maybeStartYugiTutorial === 'function') {
+        maybeStartYugiTutorial('city', 420);
+      }
+    }, 260);
+  }
+}
+
+(function initAuthGateAndTerms() {
+  const gate = document.getElementById('auth-gate-overlay');
+  const termsModal = document.getElementById('modal-terms');
+
+  const setTermsTab = (tabKey) => {
+    document.querySelectorAll('[data-terms-tab]').forEach(b => b.classList.toggle('active', b.dataset.termsTab === tabKey));
+    document.querySelectorAll('[data-terms-pane]').forEach(p => p.classList.toggle('active', p.dataset.termsPane === tabKey));
+    const sc = document.getElementById('terms-scroll');
+    if (sc) sc.scrollTop = 0;
+  };
+
+  document.addEventListener('click', (e) => {
+    const openT = e.target.closest('[data-open-terms]');
+    if (openT && termsModal) {
+      e.preventDefault();
+      setTermsTab(openT.dataset.openTerms || 'terms');
+      termsModal.classList.add('open');
+      return;
+    }
+    const tabT = e.target.closest('[data-terms-tab]');
+    if (tabT) {
+      setTermsTab(tabT.dataset.termsTab);
+    }
+  });
+
+  if (!gate) return;
+
+  gate.querySelectorAll('[data-ag-goto]').forEach(btn => {
+    btn.addEventListener('click', () => setAuthGateScreen(btn.dataset.agGoto));
+  });
+
+  gate.querySelectorAll('[data-ag-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById(btn.dataset.agToggle);
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+  });
+
+  gate.querySelectorAll('[data-ag-av-group]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const grp = tile.dataset.agAvGroup;
+      gate.querySelectorAll(`.ag-av-tile[data-ag-av-group="${grp}"]`).forEach(t => t.classList.remove('selected'));
+      tile.classList.add('selected');
+      if (grp === 'reg') _agRegAvatar = tile.dataset.agAv;
+      else _agGAvatar = tile.dataset.agAv;
+    });
+  });
+
+  const bindAvailCheck = (inputEl, badgeEl, isLogin, onValidChange) => {
+    let deb = null;
+    if (!inputEl || !badgeEl) return;
+    inputEl.addEventListener('input', () => {
+      let val = inputEl.value;
+      if (isLogin) {
+        val = val.toLowerCase().replace(/[^a-z0-9._]/g, '');
+        if (inputEl.value !== val) inputEl.value = val;
+      }
+      const key = val.trim();
+      if (key.length < 3) {
+        badgeEl.style.display = 'none';
+        inputEl.classList.remove('is-ok', 'is-bad');
+        if (onValidChange) onValidChange(false);
+        return;
+      }
+      clearTimeout(deb);
+      deb = setTimeout(async () => {
+        if (typeof checkIdentityAvailability !== 'function') return;
+        const res = await checkIdentityAvailability(isLogin ? null : key, isLogin ? key : null);
+        if (inputEl.value.trim() !== key) return;
+        const ok = isLogin ? res.login_available : res.nick_available;
+        badgeEl.style.display = 'inline-block';
+        badgeEl.textContent = ok ? 'DISPONÍVEL' : 'EM USO';
+        badgeEl.className = 'ag-avail ' + (ok ? 'ok' : 'bad');
+        inputEl.classList.toggle('is-bad', !ok);
+        inputEl.classList.toggle('is-ok', ok);
+        if (onValidChange) onValidChange(ok);
+      }, 320);
+    });
+  };
+
+  // Register form state
+  let regNickOk = false;
+  let regLoginOk = false;
+  const regNickEl = document.getElementById('ag-reg-nick');
+  const regLoginEl = document.getElementById('ag-reg-login');
+  const regEmailEl = document.getElementById('ag-reg-email');
+  const regBirthEl = document.getElementById('ag-reg-birth');
+  const regPassEl = document.getElementById('ag-reg-pass');
+  const regTermsEl = document.getElementById('ag-reg-terms');
+  const regBtnEl = document.getElementById('ag-btn-submit-reg');
+
+  const syncRegBtn = () => {
+    if (!regBtnEl) return;
+    const ok = Boolean(regTermsEl && regTermsEl.checked && (!regNickEl.value || regNickOk) && (!regLoginEl.value || regLoginOk));
+    regBtnEl.disabled = !ok;
+  };
+  bindAvailCheck(regNickEl, document.getElementById('ag-reg-nick-avail'), false, (ok) => { regNickOk = ok; syncRegBtn(); });
+  bindAvailCheck(regLoginEl, document.getElementById('ag-reg-login-avail'), true, (ok) => { regLoginOk = ok; syncRegBtn(); });
+  if (regTermsEl) regTermsEl.addEventListener('change', syncRegBtn);
+
+  if (regPassEl) {
+    regPassEl.addEventListener('input', () => {
+      const v = regPassEl.value;
+      let score = 0;
+      if (v.length >= 6) score = 1;
+      if (v.length >= 8 && /[0-9A-Z]/.test(v)) score = 2;
+      if (v.length >= 10 && /[0-9]/.test(v) && /[A-Z]/.test(v)) score = 3;
+      ['ag-str-1', 'ag-str-2', 'ag-str-3'].forEach((id, idx) => {
+        const seg = document.getElementById(id);
+        if (seg) seg.className = 'ag-strength-seg' + (idx < score ? ' lvl-' + score : '');
+      });
+    });
+  }
+
+  // Google Onboarding form state
+  let gNickOk = false;
+  let gLoginOk = false;
+  const gNickEl = document.getElementById('ag-g-nick');
+  const gLoginEl = document.getElementById('ag-g-login');
+  const gBirthEl = document.getElementById('ag-g-birth');
+  const gTermsEl = document.getElementById('ag-g-terms');
+  const gBtnEl = document.getElementById('ag-btn-submit-google');
+
+  const syncGBtn = () => {
+    if (!gBtnEl) return;
+    const ok = Boolean(gTermsEl && gTermsEl.checked && (!gNickEl.value || gNickOk) && (!gLoginEl.value || gLoginOk));
+    gBtnEl.disabled = !ok;
+  };
+  bindAvailCheck(gNickEl, document.getElementById('ag-g-nick-avail'), false, (ok) => { gNickOk = ok; syncGBtn(); });
+  bindAvailCheck(gLoginEl, document.getElementById('ag-g-login-avail'), true, (ok) => { gLoginOk = ok; syncGBtn(); });
+  if (gTermsEl) gTermsEl.addEventListener('change', syncGBtn);
+
+  // Accept Terms modal button
+  const btnAcceptTerms = document.getElementById('btn-accept-terms');
+  if (btnAcceptTerms && termsModal) {
+    btnAcceptTerms.addEventListener('click', () => {
+      if (_agCurrentScreen === 'google-onboard' && gTermsEl) {
+        gTermsEl.checked = true;
+        syncGBtn();
+      } else if (regTermsEl) {
+        regTermsEl.checked = true;
+        syncRegBtn();
+      }
+      termsModal.classList.remove('open');
+    });
+  }
+
+  // Google OAuth triggers
+  const triggerGoogle = async () => {
+    setAuthGateFeedback('Conectando ao Google...', true);
+    const res = await supabaseSignInWithGoogle();
+    if (!res.ok) setAuthGateFeedback(res.error || 'Falha no login Google.');
+  };
+  const gLoginBtn = document.getElementById('ag-btn-google-login');
+  const gSignupBtn = document.getElementById('ag-btn-google-signup');
+  if (gLoginBtn) gLoginBtn.addEventListener('click', triggerGoogle);
+  if (gSignupBtn) gSignupBtn.addEventListener('click', triggerGoogle);
+
+  // Login submit
+  const loginSubmitBtn = document.getElementById('ag-btn-submit-login');
+  if (loginSubmitBtn) {
+    loginSubmitBtn.addEventListener('click', async () => {
+      const userVal = (document.getElementById('ag-login-user').value || '').trim();
+      const passVal = document.getElementById('ag-login-pass').value || '';
+      loginSubmitBtn.disabled = true;
+      setAuthGateFeedback('Entrando...', true);
+      const res = await supabaseSignIn(userVal, passVal);
+      loginSubmitBtn.disabled = false;
+      if (!res.ok) {
+        if (res.needsEmailVerify && res.email) {
+          window._pendingVerifyCreds = { email: res.email, password: passVal };
+          const mailEl = document.getElementById('ag-verify-email-text');
+          if (mailEl) mailEl.textContent = res.email;
+          setAuthGateScreen('verify-email');
+        }
+        setAuthGateFeedback(res.error || 'Não foi possível entrar.');
+        return;
+      }
+      if (res.needsProfileCompletion) {
+        setAuthGateScreen('google-onboard');
+        return;
+      }
+      enterCityAfterAuth();
+    });
+  }
+
+  // Forgot password
+  const forgotBtn = document.getElementById('ag-btn-forgot');
+  if (forgotBtn) {
+    forgotBtn.addEventListener('click', async () => {
+      const val = (document.getElementById('ag-login-user').value || '').trim();
+      const res = await supabaseResetPassword(val);
+      setAuthGateFeedback(res.ok ? `Link enviado para ${res.email}.` : (res.error || 'Erro ao recuperar senha.'), res.ok);
+    });
+  }
+
+  // Register submit
+  if (regBtnEl) {
+    regBtnEl.addEventListener('click', async () => {
+      regBtnEl.disabled = true;
+      setAuthGateFeedback('Criando conta...', true);
+      const res = await supabaseSignUp({
+        nick: regNickEl ? regNickEl.value : '',
+        login: regLoginEl ? regLoginEl.value : '',
+        email: regEmailEl ? regEmailEl.value : '',
+        birthDate: regBirthEl ? regBirthEl.value : '',
+        password: regPassEl ? regPassEl.value : '',
+        avatar: _agRegAvatar,
+        termsAccepted: Boolean(regTermsEl && regTermsEl.checked)
+      });
+      syncRegBtn();
+      if (!res.ok) {
+        setAuthGateFeedback(res.error || 'Erro ao criar conta.');
+        return;
+      }
+      if (res.needsEmailVerify) {
+        const mailEl = document.getElementById('ag-verify-email-text');
+        if (mailEl) mailEl.textContent = res.email;
+        setAuthGateScreen('verify-email');
+        return;
+      }
+      enterCityAfterAuth();
+    });
+  }
+
+  // Google Onboarding submit
+  if (gBtnEl) {
+    gBtnEl.addEventListener('click', async () => {
+      gBtnEl.disabled = true;
+      setAuthGateFeedback('Salvando perfil...', true);
+      const res = await completeGoogleOnboarding({
+        nick: gNickEl ? gNickEl.value : '',
+        login: gLoginEl ? gLoginEl.value : '',
+        birthDate: gBirthEl ? gBirthEl.value : '',
+        avatar: _agGAvatar,
+        termsAccepted: Boolean(gTermsEl && gTermsEl.checked)
+      });
+      syncGBtn();
+      if (!res.ok) {
+        setAuthGateFeedback(res.error || 'Erro ao salvar perfil.');
+        return;
+      }
+      enterCityAfterAuth();
+    });
+  }
+
+  const gSignoutBtn = document.getElementById('ag-btn-google-signout');
+  if (gSignoutBtn) {
+    gSignoutBtn.addEventListener('click', () => supabaseSignOut(true));
+  }
+
+  // Email verification confirm / resend
+  const verifiedBtn = document.getElementById('ag-btn-verified-go');
+  if (verifiedBtn) {
+    verifiedBtn.addEventListener('click', async () => {
+      const creds = window._pendingVerifyCreds;
+      if (!creds || !creds.email || !creds.password) {
+        setAuthGateScreen('login');
+        setAuthGateFeedback('Faça login com seu e-mail confirmado.', true);
+        return;
+      }
+      verifiedBtn.disabled = true;
+      const res = await supabaseSignIn(creds.email, creds.password);
+      verifiedBtn.disabled = false;
+      if (!res.ok) {
+        setAuthGateFeedback(res.needsEmailVerify ? 'E-mail ainda não confirmado. Confira sua caixa de entrada.' : (res.error || 'Erro ao entrar.'));
+        return;
+      }
+      if (res.needsProfileCompletion) {
+        setAuthGateScreen('google-onboard');
+        return;
+      }
+      window._pendingVerifyCreds = null;
+      enterCityAfterAuth();
+    });
+  }
+
+  const resendBtn = document.getElementById('ag-btn-resend');
+  if (resendBtn) {
+    resendBtn.addEventListener('click', async () => {
+      if (_agResendSec > 0) return;
+      const email = (window._pendingVerifyCreds && window._pendingVerifyCreds.email)
+        || (document.getElementById('ag-verify-email-text').textContent || '').trim();
+      const res = await supabaseResendConfirmation(email);
+      setAuthGateFeedback(res.ok ? 'Confirmação reenviada!' : (res.error || 'Falha ao reenviar.'), res.ok);
+      if (res.ok) {
+        _agResendSec = 60;
+        resendBtn.disabled = true;
+        resendBtn.textContent = 'REENVIAR EM 60S';
+        clearInterval(_agResendTimer);
+        _agResendTimer = setInterval(() => {
+          _agResendSec -= 1;
+          if (_agResendSec <= 0) {
+            clearInterval(_agResendTimer);
+            resendBtn.disabled = false;
+            resendBtn.textContent = 'REENVIAR E-MAIL';
+          } else {
+            resendBtn.textContent = `REENVIAR EM ${_agResendSec}S`;
+          }
+        }, 1000);
+      }
+    });
+  }
+})();
+
+// Tela Inicial (Toque para Iniciar -> Cidade se sessão ativa, ou Auth Gate suspenso se deslogado)
 const titleSplashEl = document.getElementById('title-splash-overlay');
 if (titleSplashEl) {
-  let splashDismissed = false;
-  let splashFxRaf = null;
-
-  // Partículas douradas e faíscas do Milênio subindo suavemente enquanto a tela inicial está aberta
   const fxCanvas = document.getElementById('title-splash-fx');
   if (fxCanvas && fxCanvas.getContext) {
     const ctx = fxCanvas.getContext('2d');
@@ -1703,7 +2095,7 @@ if (titleSplashEl) {
     }));
 
     const tickFx = (t) => {
-      if (splashDismissed) return;
+      if (_splashDismissed) return;
       ctx.clearRect(0, 0, cw, ch);
 
       for (let i = 0; i < motes.length; i++) {
@@ -1717,7 +2109,6 @@ if (titleSplashEl) {
         const a = 0.12 + 0.42 * (0.5 + 0.5 * Math.sin(t * 0.0026 + m.phase));
         ctx.fillStyle = `rgba(250, 224, 128, ${a})`;
         if (m.sparkle) {
-          // Pequeno losango nítido (sem borrão)
           const s = m.size * 1.6;
           ctx.beginPath();
           ctx.moveTo(m.x, m.y - s);
@@ -1732,27 +2123,34 @@ if (titleSplashEl) {
           ctx.fill();
         }
       }
-      splashFxRaf = requestAnimationFrame(tickFx);
+      _splashFxRaf = requestAnimationFrame(tickFx);
     };
-    splashFxRaf = requestAnimationFrame(tickFx);
+
+    window._startTitleSplashFx = () => {
+      if (_splashFxRaf) cancelAnimationFrame(_splashFxRaf);
+      resizeFx();
+      _splashFxRaf = requestAnimationFrame(tickFx);
+    };
+    _splashFxRaf = requestAnimationFrame(tickFx);
   }
 
-  titleSplashEl.addEventListener('click', () => {
-    if (splashDismissed) return;
-    splashDismissed = true;
-    if (splashFxRaf) cancelAnimationFrame(splashFxRaf);
-    if (typeof AudioEngine !== 'undefined') AudioEngine.playTrack('city');
-    titleSplashEl.classList.add('leaving');
-    setTimeout(() => {
-      titleSplashEl.classList.add('gone');
-      if (!state.loggedIn) {
-        if (typeof renderAuthModal === 'function') renderAuthModal();
-        const authModal = document.getElementById('modal-auth');
-        if (authModal) authModal.classList.add('open');
-      } else if (typeof maybeStartYugiTutorial === 'function') {
-        maybeStartYugiTutorial('city', 420);
+  titleSplashEl.addEventListener('click', async () => {
+    if (_splashDismissed || titleSplashEl.classList.contains('auth-suspended')) return;
+    if (window._authInitReady) {
+      await Promise.race([
+        window._authInitReady,
+        new Promise(res => setTimeout(res, 1500))
+      ]);
+    }
+    if (typeof sbUser !== 'undefined' && sbUser && state.loggedIn) {
+      if (state.profileCompleted === false) {
+        openAuthGate('google-onboard');
+      } else {
+        enterCityAfterAuth();
       }
-    }, 260);
+    } else {
+      openAuthGate('login');
+    }
   });
 }
 
@@ -2248,15 +2646,18 @@ function initFriendsModalListeners() {
         return;
       }
       resultsEl.style.display = 'flex';
-      resultsEl.innerHTML = res.results.map(u => `
+      resultsEl.innerHTML = res.results.map(u => {
+        const fc = (u.friend_code && typeof formatFriendCode === 'function') ? ` · ${formatFriendCode(u.friend_code)}` : '';
+        return `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 6px; background:rgba(12,22,48,0.85); border:1px solid rgba(59,130,246,0.3);">
           <div style="min-width:0;">
             <div style="font-size:11.5px; font-weight:800; color:#f1f5f9;">${escapeHtml(u.display_name || 'Duelista')}</div>
-            <div style="font-size:9.5px; color:#7dd3fc;">@${escapeHtml(u.login || '')}</div>
+            <div style="font-size:9.5px; color:#7dd3fc;">@${escapeHtml(u.login || '')}${escapeHtml(fc)}</div>
           </div>
           <button type="button" class="fm-btn-gold btn-friend-add" data-uid="${u.user_id}" style="padding:4px 9px; font-size:9.5px; flex-shrink:0;">+ ADICIONAR</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     };
     searchBtn.addEventListener('click', doSearch);
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });

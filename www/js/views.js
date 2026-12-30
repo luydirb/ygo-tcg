@@ -3306,12 +3306,35 @@ function renderProfileScreen() {
       </div>`;
   }).join('');
 
+  const curAvatar = state.avatar || 'assets/avatars/default.jpg';
+  const avatarGalleryList = (typeof getAllAvatarOptions === 'function')
+    ? getAllAvatarOptions()
+    : [
+        { path: 'assets/avatars/default.jpg',      name: 'Padrão',  starter: true },
+        { path: 'assets/avatars/toon_mermaid.png', name: 'Sereia',  starter: true },
+        { path: 'assets/avatars/toon_skull.png',   name: 'Caveira', starter: true },
+        { path: 'assets/avatars/toon_dmg.png',     name: 'Maga',    starter: true },
+        { path: 'assets/avatars/toon_dragon.jpg',  name: 'Dragão',  starter: true }
+      ];
+  const unlockedAvCount = avatarGalleryList.filter(a => (typeof isAvatarUnlocked === 'function' ? isAvatarUnlocked(a.path) : a.starter)).length;
+  const avatarGalleryHtml = avatarGalleryList.map(item => {
+    const unlocked = typeof isAvatarUnlocked === 'function' ? isAvatarUnlocked(item.path) : item.starter;
+    const active = item.path === curAvatar;
+    const lockHtml = unlocked ? '' : '<span class="prof-av-lock">🔒</span>';
+    return `
+      <button type="button" class="prof-av-tile profile-avatar-pick ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-avatar-url="${item.path}" data-avatar-name="${escapeHtml(item.name)}" data-avatar-unlocked="${unlocked ? '1' : '0'}" title="${unlocked ? escapeHtml(item.name) : `Duele contra ${escapeHtml(item.name)} no Torneio`}">
+        <img src="${item.path}" alt="${escapeHtml(item.name)}" draggable="false" />
+        ${lockHtml}
+      </button>`;
+  }).join('');
+  const friendCodeFormatted = (typeof formatFriendCode === 'function') ? formatFriendCode(state.friendCode) : (state.friendCode || '--------');
+
   body.innerHTML = `
     <div class="md-panel gold-frame">
       <div class="md-profile-top">
         <div class="md-avatar-wrap">
           <div class="md-avatar-ring">
-            <img src="${state.avatar || 'assets/bosses/boss_4.png'}" alt="Avatar" />
+            <img src="${curAvatar}" alt="Avatar" />
           </div>
           <div class="md-lvl-badge">NV. ${lvl.level}</div>
         </div>
@@ -3321,8 +3344,8 @@ function renderProfileScreen() {
             <div class="md-pvp-pill">◆ ${escapeHtml(tierName)}</div>
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:3px;">
-            <span style="font-size:10.5px; color:var(--md-muted);">${state.loggedIn ? 'Sincronização automática ativa' : 'Modo Local'}</span>
-            <button type="button" class="md-btn-mini" id="btn-prof-lvl-bonuses" style="padding:1px 7px; font-size:9.5px;">✦ Bônus Nv. ${lvl.level}</button>
+            <span style="font-size:10.5px; color:var(--md-muted);">${state.login ? '@' + escapeHtml(state.login) : (state.loggedIn ? 'Conta ativa' : 'Modo Local')}</span>
+            <button type="button" class="md-btn-mini" id="btn-prof-lvl-bonuses" style="padding:1px 7px; font-size:9.5px;">Bônus Nv. ${lvl.level}</button>
           </div>
           <div class="md-xp-wrap">
             <div class="md-xp-labels">
@@ -3332,6 +3355,14 @@ function renderProfileScreen() {
             <div class="md-prog-track"><div class="md-prog-fill" style="width:${lvl.pct}%;"></div></div>
           </div>
         </div>
+      </div>
+
+      <div class="prof-code-row tabular">
+        <div>
+          <div style="font-size:9px; color:var(--md-muted); font-family:var(--font-head); letter-spacing:0.06em;">CÓDIGO DE AMIZADE</div>
+          <div class="prof-code-val">${escapeHtml(friendCodeFormatted)}</div>
+        </div>
+        <button type="button" class="md-btn-mini" id="btn-prof-copy-code" data-friend-code="${escapeHtml(state.friendCode || '')}" style="padding:5px 10px; font-size:10px;">COPIAR</button>
       </div>
 
       <div class="md-stats-grid tabular">
@@ -3388,6 +3419,14 @@ function renderProfileScreen() {
         <span class="md-sec-sub tabular">${relicsEarned} / ${relicsList.length || 7} conquistadas</span>
       </div>
       <div class="md-relics-grid">${relicsHtml}</div>
+    </div>
+
+    <div class="md-panel">
+      <div class="md-sec-title">
+        <span>Avatares</span>
+        <span class="md-sec-sub tabular">${unlockedAvCount} / ${avatarGalleryList.length} liberados</span>
+      </div>
+      <div class="prof-av-grid">${avatarGalleryHtml}</div>
     </div>
 
     <div class="md-panel">

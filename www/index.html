@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=118" />
-  <link rel="stylesheet" href="css/theme-ceramic.css?v=4" />
+  <link rel="stylesheet" href="css/theme-ceramic.css?v=6" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="on-city-hub">
   <div id="app-shell">
@@ -24,7 +25,7 @@
       <div id="hud-profile-trigger" data-menu-modal="modal-auth" title="Abrir Conta e Perfil" class="palace-user-pill is-logged-out">
         <span id="hud-login-btn-view" class="hud-login-btn"><span>✦</span><span>LOGIN</span></span>
         <div id="hud-logged-view" style="display:none; align-items:center; gap:6px; min-width:0;">
-          <img id="hud-profile-avatar" src="assets/bosses/boss_4.png" alt="Perfil" class="ygo-logo-icon" style="width:26px !important; height:26px !important;" draggable="false" />
+          <img id="hud-profile-avatar" src="assets/avatars/default.jpg" alt="Perfil" class="ygo-logo-icon" style="width:26px !important; height:26px !important;" draggable="false" />
           <div class="hud-user-meta">
             <div class="hud-name-lvl-row">
               <div id="hud-user-tag" class="font-ygo-brand" style="min-width:0; font-size:11px; font-weight:900; color:#f4f7ff; letter-spacing:0.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -1218,6 +1219,189 @@
       </div>
     </div>
 
+    <!-- AUTH GATE (SUSPENSO SOBRE A TELA TÍTULO — OBRIGATÓRIO PARA JOGAR) -->
+    <div id="auth-gate-overlay" aria-modal="true" role="dialog">
+      <div class="ag-card-wrap" id="ag-card-wrap">
+        <div id="ag-feedback" class="ag-feedback" style="display:none;"></div>
+
+        <!-- TELA 1: ENTRAR -->
+        <section class="ag-screen active" data-ag-screen="login">
+          <div class="ag-seg-tabs">
+            <button type="button" class="ag-seg-tab active" data-ag-goto="login">ENTRAR</button>
+            <button type="button" class="ag-seg-tab" data-ag-goto="register">CRIAR CONTA</button>
+          </div>
+          <div class="ag-card">
+            <div class="ag-google-slot" id="ag-gis-login-slot"></div>
+            <button type="button" class="ag-btn ag-btn-google" id="ag-btn-google-login">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              <span>CONTINUAR COM O GOOGLE</span>
+            </button>
+            <div class="ag-divider">OU</div>
+            <div class="ag-field">
+              <label for="ag-login-user">LOGIN OU E-MAIL</label>
+              <input id="ag-login-user" type="text" placeholder="Seu login ou e-mail" autocomplete="username" />
+            </div>
+            <div class="ag-field">
+              <div class="ag-field-head">
+                <label for="ag-login-pass">SENHA</label>
+                <button type="button" class="ag-link" id="ag-btn-forgot" style="font-size:11.5px;">Esqueci a senha</button>
+              </div>
+              <div class="ag-input-wrap">
+                <input id="ag-login-pass" type="password" placeholder="••••••••" autocomplete="current-password" />
+                <button type="button" class="ag-eye" data-ag-toggle="ag-login-pass" aria-label="Mostrar senha">👁</button>
+              </div>
+            </div>
+            <button type="button" class="ag-btn ag-btn-gold" id="ag-btn-submit-login">ENTRAR</button>
+          </div>
+        </section>
+
+        <!-- TELA 2: CRIAR CONTA -->
+        <section class="ag-screen" data-ag-screen="register">
+          <div class="ag-seg-tabs">
+            <button type="button" class="ag-seg-tab" data-ag-goto="login">ENTRAR</button>
+            <button type="button" class="ag-seg-tab active" data-ag-goto="register">CRIAR CONTA</button>
+          </div>
+          <div class="ag-card">
+            <div class="ag-google-slot" id="ag-gis-signup-slot"></div>
+            <button type="button" class="ag-btn ag-btn-google" id="ag-btn-google-signup">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              <span>CADASTRAR COM O GOOGLE</span>
+            </button>
+            <div class="ag-divider">OU</div>
+            <div class="ag-field">
+              <label>AVATAR</label>
+              <div class="ag-av-grid" id="ag-reg-avatars">
+                <button type="button" class="ag-av-tile selected" data-ag-av-group="reg" data-ag-av="assets/avatars/default.jpg" aria-label="Avatar Padrão"><img src="assets/avatars/default.jpg" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+                <button type="button" class="ag-av-tile" data-ag-av-group="reg" data-ag-av="assets/avatars/toon_mermaid.png" aria-label="Sereia Toon"><img src="assets/avatars/toon_mermaid.png" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+                <button type="button" class="ag-av-tile" data-ag-av-group="reg" data-ag-av="assets/avatars/toon_skull.png" aria-label="Caveira Toon"><img src="assets/avatars/toon_skull.png" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+                <button type="button" class="ag-av-tile" data-ag-av-group="reg" data-ag-av="assets/avatars/toon_dmg.png" aria-label="Maga Toon"><img src="assets/avatars/toon_dmg.png" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+                <button type="button" class="ag-av-tile" data-ag-av-group="reg" data-ag-av="assets/avatars/toon_dragon.jpg" aria-label="Dragão Toon"><img src="assets/avatars/toon_dragon.jpg" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+              </div>
+            </div>
+            <div class="ag-field">
+              <div class="ag-field-head">
+                <label for="ag-reg-nick">NICK</label>
+                <span class="ag-avail" id="ag-reg-nick-avail" style="display:none;"></span>
+              </div>
+              <input id="ag-reg-nick" type="text" maxlength="18" placeholder="Ex: MagoBranco" />
+            </div>
+            <div class="ag-field">
+              <div class="ag-field-head">
+                <label for="ag-reg-login">LOGIN</label>
+                <span class="ag-avail" id="ag-reg-login-avail" style="display:none;"></span>
+              </div>
+              <input id="ag-reg-login" type="text" maxlength="20" placeholder="ex: mago.branco" autocomplete="username" />
+            </div>
+            <div class="ag-two-col">
+              <div class="ag-field">
+                <label for="ag-reg-email">E-MAIL</label>
+                <input id="ag-reg-email" type="email" placeholder="voce@email.com" autocomplete="email" />
+              </div>
+              <div class="ag-field">
+                <label for="ag-reg-birth">NASCIMENTO</label>
+                <input id="ag-reg-birth" type="date" />
+              </div>
+            </div>
+            <div class="ag-field">
+              <label for="ag-reg-pass">SENHA</label>
+              <div class="ag-input-wrap">
+                <input id="ag-reg-pass" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+                <button type="button" class="ag-eye" data-ag-toggle="ag-reg-pass" aria-label="Mostrar senha">👁</button>
+              </div>
+              <div class="ag-strength-row">
+                <div class="ag-strength-seg" id="ag-str-1"></div>
+                <div class="ag-strength-seg" id="ag-str-2"></div>
+                <div class="ag-strength-seg" id="ag-str-3"></div>
+              </div>
+            </div>
+            <label class="ag-terms-row">
+              <input type="checkbox" id="ag-reg-terms" />
+              <span class="ag-terms-text">
+                Li e aceito os <button type="button" class="ag-link" data-open-terms="terms">Termos de Uso</button> e a <button type="button" class="ag-link" data-open-terms="privacy">Política de Privacidade</button>.
+              </span>
+            </label>
+            <button type="button" class="ag-btn ag-btn-gold" id="ag-btn-submit-reg" disabled>CRIAR CONTA</button>
+          </div>
+        </section>
+
+        <!-- TELA 3: 1º ACESSO GOOGLE -->
+        <section class="ag-screen" data-ag-screen="google-onboard">
+          <div class="ag-card">
+            <h2 class="ag-card-title">COMPLETE SEU PERFIL</h2>
+            <div class="ag-google-chip">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              <span id="ag-google-email" class="ag-google-chip-mail">conta@gmail.com</span>
+            </div>
+            <div class="ag-field">
+              <label>AVATAR</label>
+              <div class="ag-av-grid" id="ag-g-avatars">
+                <button type="button" class="ag-av-tile selected" data-ag-av-group="g" data-ag-av="assets/avatars/default.jpg" aria-label="Avatar Padrão"><img src="assets/avatars/default.jpg" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+                <button type="button" class="ag-av-tile" data-ag-av-group="g" data-ag-av="assets/avatars/toon_mermaid.png" aria-label="Sereia Toon"><img src="assets/avatars/toon_mermaid.png" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+                <button type="button" class="ag-av-tile" data-ag-av-group="g" data-ag-av="assets/avatars/toon_skull.png" aria-label="Caveira Toon"><img src="assets/avatars/toon_skull.png" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+                <button type="button" class="ag-av-tile" data-ag-av-group="g" data-ag-av="assets/avatars/toon_dmg.png" aria-label="Maga Toon"><img src="assets/avatars/toon_dmg.png" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+                <button type="button" class="ag-av-tile" data-ag-av-group="g" data-ag-av="assets/avatars/toon_dragon.jpg" aria-label="Dragão Toon"><img src="assets/avatars/toon_dragon.jpg" alt="" draggable="false" /><span class="ag-av-ok">OK</span></button>
+              </div>
+            </div>
+            <div class="ag-field">
+              <div class="ag-field-head">
+                <label for="ag-g-nick">NICK</label>
+                <span class="ag-avail" id="ag-g-nick-avail" style="display:none;"></span>
+              </div>
+              <input id="ag-g-nick" type="text" maxlength="18" placeholder="Ex: MagoBranco" />
+            </div>
+            <div class="ag-field">
+              <div class="ag-field-head">
+                <label for="ag-g-login">LOGIN</label>
+                <span class="ag-avail" id="ag-g-login-avail" style="display:none;"></span>
+              </div>
+              <input id="ag-g-login" type="text" maxlength="20" placeholder="ex: mago.branco" />
+            </div>
+            <div class="ag-field">
+              <label for="ag-g-birth">NASCIMENTO</label>
+              <input id="ag-g-birth" type="date" />
+            </div>
+            <label class="ag-terms-row">
+              <input type="checkbox" id="ag-g-terms" />
+              <span class="ag-terms-text">
+                Li e aceito os <button type="button" class="ag-link" data-open-terms="terms">Termos de Uso</button> e a <button type="button" class="ag-link" data-open-terms="privacy">Política de Privacidade</button>.
+              </span>
+            </label>
+            <button type="button" class="ag-btn ag-btn-gold" id="ag-btn-submit-google" disabled>CONCLUIR CADASTRO</button>
+            <button type="button" class="ag-btn ag-btn-sec" id="ag-btn-google-signout">VOLTAR</button>
+          </div>
+        </section>
+
+        <!-- TELA 4: CONFIRMAR E-MAIL -->
+        <section class="ag-screen" data-ag-screen="verify-email">
+          <div class="ag-card" style="text-align:center;">
+            <div class="ag-mail-emblem">✉</div>
+            <h2 class="ag-card-title">CONFIRME SEU E-MAIL</h2>
+            <p class="ag-card-sub">Enviamos um link de confirmação para:</p>
+            <div class="ag-email-pill" id="ag-verify-email-text">voce@email.com</div>
+            <p class="ag-card-sub" style="font-size:11.5px; color:var(--pc-ink-faint);">Confira também a pasta de Spam.</p>
+            <button type="button" class="ag-btn ag-btn-gold" id="ag-btn-verified-go">JÁ CONFIRMEI</button>
+            <button type="button" class="ag-btn ag-btn-sec" id="ag-btn-resend">REENVIAR E-MAIL</button>
+            <button type="button" class="ag-link muted" data-ag-goto="register" style="margin-top:2px;">Alterar e-mail</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
     <!-- SEQUÊNCIA DE INTRO (ESTÚDIO -> AVISO LEGAL & CRÉDITOS -> TELA INICIAL) -->
     <div id="intro-sequence-overlay" aria-label="Introdução">
       <!-- ETAPA 1: LOGO RB GAMING STUDIO -->
@@ -1467,7 +1651,7 @@
 
       <!-- Busca por Login -->
       <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
-        <input type="text" id="friends-search-input" maxlength="32" placeholder="Buscar por login..." autocomplete="off"
+        <input type="text" id="friends-search-input" maxlength="32" placeholder="Buscar por login, nick ou código..." autocomplete="off"
           style="width:100%; background:#070d1e; color:#f1f5f9; border:1px solid rgba(243,200,92,0.5); padding:7px 9px; font-size:12px; font-weight:700;" />
         <button type="button" id="btn-friends-search" class="fm-btn-gold" style="padding:7px 12px; font-size:10.5px;">BUSCAR</button>
       </div>
@@ -1608,80 +1792,113 @@
   <div id="modal-auth" class="fm-modal-backdrop">
     <div class="fm-window-lapis" style="width:100%; max-width:376px; max-height:90dvh; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; font-size:12px;">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <div class="font-cinzel" id="auth-modal-title" style="font-size:14.5px; font-weight:900; color:#f3c85c; letter-spacing:1px;">ACESSO DO DUELISTA</div>
+        <div class="font-cinzel" id="auth-modal-title" style="font-size:14.5px; font-weight:900; color:#f3c85c; letter-spacing:1px;">CONTA DO DUELISTA</div>
         <button type="button" class="fm-btn close-modal-btn" style="width:26px; height:26px; padding:0; font-size:12px;">✕</button>
       </div>
       <div id="auth-feedback" style="font-size:11px; font-weight:800; min-height:0;"></div>
 
-      <!-- Logged OUT: Abas Entrar / Criar Conta -->
-      <div id="auth-logged-out-box" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="md-auth-tabs">
-          <button type="button" id="auth-tab-login" class="md-auth-tab active">Entrar</button>
-          <button type="button" id="auth-tab-register" class="md-auth-tab">Criar Conta</button>
-        </div>
-
-        <!-- Aba Entrar: somente Login e Senha -->
-        <div id="auth-pane-login" style="display:flex; flex-direction:column; gap:9px;">
-          <div class="md-auth-field">
-            <label for="auth-login-user">Login</label>
-            <input type="text" id="auth-login-user" autocomplete="username" placeholder="Seu login ou e-mail" />
-          </div>
-          <div class="md-auth-field">
-            <label for="auth-login-pass">Senha</label>
-            <div class="md-pass-wrap">
-              <input type="password" id="auth-login-pass" autocomplete="current-password" placeholder="••••••••" />
-              <button type="button" class="md-pass-eye" data-toggle-pass="auth-login-pass" title="Mostrar/ocultar senha">👁</button>
-            </div>
-          </div>
-          <button type="button" id="btn-auth-login" class="fm-btn-gold" style="padding:9px; font-size:11.5px; margin-top:2px;">ENTRAR</button>
-        </div>
-
-        <!-- Aba Criar Conta: Nome, Login, Data de Nascimento, E-mail e Senha -->
-        <div id="auth-pane-register" style="display:none; flex-direction:column; gap:8px;">
-          <div class="md-auth-field">
-            <label for="auth-reg-name">Nome do Duelista</label>
-            <input type="text" id="auth-reg-name" maxlength="18" placeholder="Como aparecerá no seu perfil" />
-          </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
-            <div class="md-auth-field">
-              <label for="auth-reg-login">Login</label>
-              <input type="text" id="auth-reg-login" maxlength="24" autocomplete="username" placeholder="usuario123" />
-            </div>
-            <div class="md-auth-field">
-              <label for="auth-reg-birth">Nascimento</label>
-              <input type="date" id="auth-reg-birth" />
-            </div>
-          </div>
-          <div class="md-auth-field">
-            <label for="auth-reg-email">E-mail</label>
-            <input type="email" id="auth-reg-email" autocomplete="email" placeholder="voce@exemplo.com" />
-          </div>
-          <div class="md-auth-field">
-            <label for="auth-reg-pass">Senha</label>
-            <div class="md-pass-wrap">
-              <input type="password" id="auth-reg-pass" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
-              <button type="button" class="md-pass-eye" data-toggle-pass="auth-reg-pass" title="Mostrar/ocultar senha">👁</button>
-            </div>
-          </div>
-          <button type="button" id="btn-auth-signup" class="fm-btn-gold" style="padding:9px; font-size:11.5px; margin-top:2px;">CRIAR CONTA E ENTRAR</button>
-        </div>
-
-        <button type="button" class="fm-btn close-modal-btn" style="padding:7px; font-size:10.5px; opacity:0.82;">Continuar sem conta (Visitante)</button>
+      <!-- Mantido oculto por compatibilidade; o acesso obrigatório ocorre em #auth-gate-overlay -->
+      <div id="auth-logged-out-box" style="display:none; flex-direction:column; gap:8px;">
+        <button type="button" class="fm-btn-gold" id="btn-open-auth-gate" style="padding:9px; font-size:11.5px;">ENTRAR / CRIAR CONTA</button>
       </div>
 
-      <!-- Logged IN Profile (Auto-Sync ativo, sem botão manual de sincronizar) -->
+      <!-- Logged IN Account Panel -->
       <div id="auth-logged-in-box" style="display:none; flex-direction:column; gap:9px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:#8ea8d4;">
+        <div style="display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:var(--pc-ink-faint);">
           <span id="profile-sync-status" style="color:#86efac; font-weight:700;">☁️ Sincronização automática ativa</span>
-          <strong id="profile-pvp-wins" style="color:#f3c85c;">0 vitórias PvP</strong>
+          <strong id="profile-pvp-wins" style="color:var(--pc-nav-active-ink);">0 vitórias PvP</strong>
         </div>
+        <div class="prof-code-row">
+          <div>
+            <div style="font-size:9px; color:var(--pc-ink-faint); font-family:var(--font-head); letter-spacing:0.06em;">CÓDIGO DE AMIZADE</div>
+            <div id="profile-friend-code-val" class="prof-code-val tabular">--------</div>
+          </div>
+          <button type="button" id="btn-modal-copy-code" class="fm-btn" style="padding:5px 10px; font-size:10px;">COPIAR</button>
+        </div>
+        <div style="font-size:10.5px; color:var(--pc-ink-faint);">Login: <strong id="profile-login-display" style="color:var(--pc-ink);">—</strong></div>
         <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
-          <input type="text" id="profile-username-input" maxlength="18" placeholder="Nome de Duelista" style="width:100%; background:#081024; color:#f3c85c; border:1px solid rgba(104,162,255,0.45); padding:7px 9px; font-size:12px; font-weight:800;" />
+          <input type="text" id="profile-username-input" maxlength="18" placeholder="Nick do Duelista" style="width:100%; padding:7px 9px; font-size:12px; font-weight:800;" />
           <button type="button" id="btn-profile-save" class="fm-btn-gold" style="padding:7px 11px; font-size:10.5px;">SALVAR</button>
         </div>
-        <div style="font-size:10.5px; color:#8ea8d4; font-weight:700;">Escolha seu Avatar:</div>
-        <div id="profile-avatar-grid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:5px;"></div>
+        <div style="font-size:10.5px; color:var(--pc-ink-faint); font-weight:700;">Avatares (iniciais + desbloqueados no Torneio):</div>
+        <div id="profile-avatar-grid" class="prof-av-grid"></div>
+        <button type="button" class="ag-link muted" data-open-terms="terms" style="text-align:center; font-size:11.5px;">Termos de Uso &amp; Privacidade (LGPD)</button>
         <button type="button" id="btn-auth-logoff" class="fm-btn-crimson" style="padding:8px; font-size:10.5px; margin-top:2px;">SAIR DA CONTA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DOCUMENTOS LEGAIS (TERMOS & LGPD) ==================== -->
+  <div id="modal-terms" class="fm-modal-backdrop" style="z-index:990;">
+    <div class="ag-modal-box">
+      <div class="ag-modal-head">
+        <span class="font-cinzel" style="font-size:14.5px; font-weight:900; color:var(--pc-ink); letter-spacing:0.04em;">DOCUMENTOS LEGAIS</span>
+        <button type="button" class="fm-btn close-modal-btn" style="width:28px; height:28px; padding:0; border-radius:50% !important; font-size:12px;">✕</button>
+      </div>
+      <div class="ag-seg-tabs">
+        <button type="button" class="ag-seg-tab active" data-terms-tab="terms">TERMOS DE USO</button>
+        <button type="button" class="ag-seg-tab" data-terms-tab="privacy">PRIVACIDADE (LGPD)</button>
+      </div>
+      <div class="ag-terms-scroll no-scrollbar" id="terms-scroll">
+        <div class="ag-terms-pane active" data-terms-pane="terms">
+          <div class="ag-terms-sec">
+            <h4>1. PROJETO DE FÃS SEM FINS LUCRATIVOS</h4>
+            <p>Este jogo é um projeto independente, gratuito e sem fins lucrativos, desenvolvido pela RB Gaming de fãs para fãs. Não há venda de moeda real, assinatura ou afiliação comercial com os detentores das marcas originais.</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>2. PROPRIEDADE INTELECTUAL &amp; CRÉDITOS</h4>
+            <p>As artes das cartas, nomes e o universo Yu-Gi-Oh! pertencem à KONAMI, Kazuki Takahashi e Studio Dice. Os efeitos sonoros (SFX) pertencem a Helton Yan (Pixel Combat SFX) e os efeitos visuais (VFX) a nerijs (VFX Sprite Sheets).</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>3. CONTA, VERIFICAÇÃO E MENORES DE IDADE</h4>
+            <p>O acesso requer conta autenticada com e-mail confirmado (ou login Google). Menores de 18 anos devem utilizar o jogo com ciência e supervisão de um responsável legal, nos termos da legislação aplicável.</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>4. NICK, LOGIN E CÓDIGO DE AMIZADE</h4>
+            <p>Seu nick e login são únicos. Na criação da conta é gerado um código de amizade único e inalterável de 8 dígitos, exibido na tela de Perfil junto aos avatares especiais desbloqueáveis em duelo.</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>5. CONDUTA, FAIR PLAY E ITENS VIRTUAIS</h4>
+            <p>São proibidos nicks ofensivos, trapaças, automações, exploração de falhas ou criação de múltiplas contas para fraude. Cartas, ouro, fragmentos e demais itens são exclusivamente virtuais e não possuem valor monetário.</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>6. ATUALIZAÇÕES E DISPONIBILIDADE</h4>
+            <p>Por se tratar de um projeto em evolução contínua, regras, balanceamento, cartas e recursos online podem ser alterados, suspensos ou atualizados a qualquer momento para manutenção e melhoria da experiência.</p>
+          </div>
+          <div class="ag-terms-meta">Versão 1.0 · Atualizado em 30/12/2026</div>
+        </div>
+
+        <div class="ag-terms-pane" data-terms-pane="privacy">
+          <div class="ag-terms-sec">
+            <h4>1. CONTROLADOR E BASES LEGAIS (LGPD)</h4>
+            <p>Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), o tratamento de dados é realizado pela RB Gaming exclusivamente para execução do serviço de conta e salvamento do jogo (art. 7º, V) e mediante seu consentimento ao aceitar estes documentos (art. 7º, I).</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>2. DADOS COLETADOS E MINIMIZAÇÃO (ART. 6º, III)</h4>
+            <p>Coletamos apenas o mínimo necessário: e-mail, login, nick, data de nascimento, avatar escolhido, código de amizade de 8 dígitos e progresso do jogo (coleção, decks, ranque, trocas e missões). Não coletamos CPF, endereço, telefone nem dados financeiros.</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>3. ARMAZENAMENTO, SEGURANÇA E NÃO COMPARTILHAMENTO</h4>
+            <p>Os dados são armazenados com criptografia em trânsito (HTTPS) e controle de acesso por autenticação na infraestrutura Supabase. Não vendemos, alugamos nem compartilhamos seus dados pessoais com terceiros para fins publicitários.</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>4. CRIANÇAS E ADOLESCENTES (ART. 14)</h4>
+            <p>A data de nascimento é solicitada apenas para controle etário. Não exibimos publicidade direcionada nem coletamos dados sensíveis. Contas de menores de 12 anos exigem consentimento específico de um dos pais ou responsável legal.</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>5. SEUS DIREITOS COMO TITULAR (ART. 18)</h4>
+            <p>Você pode solicitar, a qualquer momento: confirmação do tratamento, acesso aos seus dados, correção de informações, portabilidade/exportação do save, revogação do consentimento e exclusão definitiva da conta e de todos os dados associados.</p>
+          </div>
+          <div class="ag-terms-sec">
+            <h4>6. RETENÇÃO E CONTATO</h4>
+            <p>Seus dados permanecem ativos apenas enquanto sua conta existir. Após solicitação de exclusão, o perfil e o progresso são removidos de forma permanente. Contato do controlador (RB Gaming): canal oficial da comunidade do projeto.</p>
+          </div>
+          <div class="ag-terms-meta">Lei nº 13.709/2018 (LGPD) · Versão 1.0</div>
+        </div>
+      </div>
+      <div class="ag-two-col">
+        <button type="button" class="ag-btn ag-btn-sec close-modal-btn" style="padding:10px;">FECHAR</button>
+        <button type="button" class="ag-btn ag-btn-gold" id="btn-accept-terms" style="padding:10px;">LI E CONCORDO</button>
       </div>
     </div>
   </div>
@@ -1812,21 +2029,21 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/data.js?v=152"></script>
-  <script src="js/state.js?v=153"></script>
+  <script src="js/state.js?v=154"></script>
   <script src="js/audio.js?v=145"></script>
   <script src="js/telemetry.js?v=111"></script>
-  <script src="js/supabase-client.js?v=149"></script>
+  <script src="js/supabase-client.js?v=152"></script>
   <script src="js/api.js?v=149"></script>
   <script src="js/cards-ui.js?v=152"></script>
   <script src="js/pack-opening.js?v=148"></script>
-  <script src="js/views.js?v=155"></script>
+  <script src="js/views.js?v=156"></script>
   <script src="js/duel-vfx.js?v=115"></script>
   <script src="js/card-effects.js?v=151"></script>
   <script src="js/monster-effects.js?v=149"></script>
-  <script src="js/duel.js?v=158"></script>
+  <script src="js/duel.js?v=159"></script>
   <script src="js/pvp.js?v=153"></script>
   <script src="js/trade.js?v=148"></script>
   <script src="js/tutorial.js?v=148"></script>
-  <script src="js/main.js?v=161"></script>
+  <script src="js/main.js?v=163"></script>
 </body>
 </html>

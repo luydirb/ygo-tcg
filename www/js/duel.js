@@ -4298,6 +4298,9 @@ function checkDuelEnd() {
         notes.push('🎓 Treino do Tutorial concluído! (Sem recompensa repetida)');
       }
     } else if (duel.mode === 'campaign' && duel.boss) {
+      if (duel.boss.portrait && typeof unlockDuelistAvatar === 'function' && unlockDuelistAvatar(duel.boss.portrait)) {
+        notes.push(`Avatar desbloqueado: ${duel.boss.name}`);
+      }
       if (!state.campaignFirstClear) state.campaignFirstClear = {};
       const isFirstClear = !state.campaignFirstClear[duel.boss.id];
       if (isFirstClear && typeof MILLENNIUM_RELICS !== 'undefined') {
@@ -4445,6 +4448,11 @@ function checkDuelEnd() {
     let gainedXp = 0;
     if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(10)) || 10;
     const notes = [];
+    if (duel.mode === 'campaign' && duel.boss && duel.boss.portrait && typeof unlockDuelistAvatar === 'function') {
+      if (unlockDuelistAvatar(duel.boss.portrait)) {
+        notes.push(`Avatar desbloqueado: ${duel.boss.name}`);
+      }
+    }
     if (duel.mode === 'ranked') {
       state.rankedLossStreak++;
       state.rankedWinStreak = 0;

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yu-Gi-Oh! TCG Pocket — RB Gaming</title>
+  <meta name="description" content="Jogo de cartas colecionáveis gratuito e sem fins lucrativos feito de fãs para fãs pela RB Gaming. Abra boosters diários, monte seu deck de 30 cartas, duele no Torneio e na Ranqueada online." />
+  <style>
+    @font-face {
+      font-family: 'YGO Matrix SmallCaps';
+      src: url('assets/fonts/YGO-Matrix-SmallCaps.ttf') format('truetype');
+      font-weight: 400 900;
+      font-display: swap;
+      size-adjust: 120%;
+    }
+    @font-face {
+      font-family: 'YGO Matrix Book';
+      src: url('assets/fonts/YGO-Matrix-Book.ttf') format('truetype');
+      font-weight: 400 700;
+      font-display: swap;
+      size-adjust: 112%;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      padding: 28px 14px 44px;
+      background-color: #161e2e;
+      background-image: radial-gradient(rgba(246, 238, 220, 0.042) 1.1px, transparent 1.1px);
+      background-size: 18px 18px;
+      color: #f6eedc;
+      font-family: 'YGO Matrix Book', Georgia, serif;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hero-card,
+    .card {
+      background: #212c42;
+      border: 1.5px solid #364768;
+      border-radius: 16px;
+      box-shadow: 0 3px 0 #0c121e, 0 10px 24px rgba(0, 0, 0, 0.4);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero-card {
+      align-items: center;
+      text-align: center;
+      padding: 28px 20px;
+    }
+    .hero-logo {
+      width: min(82%, 310px);
+      height: auto;
+      display: block;
+    }
+    .badge {
+      display: inline-flex;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: #2d2616;
+      border: 1px solid #685327;
+      color: #f5d276;
+      font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    h1 {
+      margin: 0;
+      font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+      font-size: 22px;
+      color: #f6eedc;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
+    }
+    h2 {
+      margin: 0;
+      font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+      font-size: 16px;
+      color: #f0ca63;
+      letter-spacing: 0.04em;
+    }
+    p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #cbbda2;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .feat {
+      padding: 12px 13px;
+      background: #1b2437;
+      border: 1.5px solid #364768;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .feat strong {
+      font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+      font-size: 12.5px;
+      color: #f6eedc;
+      letter-spacing: 0.04em;
+    }
+    .feat span {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #cbbda2;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      border-radius: 13px;
+      text-decoration: none;
+      font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+    a.btn-gold {
+      background: #e5b339;
+      color: #1c1203;
+      border: 1.5px solid #996b12;
+      box-shadow: 0 3px 0 #996b12;
+    }
+    a.btn-sec {
+      background: #2e3c57;
+      color: #f6eedc;
+      border: 1.5px solid #435578;
+      box-shadow: 0 3px 0 #172033;
+      padding: 10px 18px;
+      font-size: 12px;
+    }
+    .footer {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 6px 0;
+      font-size: 12.5px;
+      color: #97a5bf;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+    }
+    .footer-links a {
+      color: #f0ca63;
+      font-family: 'YGO Matrix SmallCaps', Georgia, serif;
+      font-size: 11.5px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero-card">
+      <img src="assets/icons/title-logo-pocket.png?v=2" alt="Yu-Gi-Oh! TCG Pocket" class="hero-logo" draggable="false" />
+      <span class="badge">PROJETO DE FÃS · 100% GRATUITO · SEM FINS LUCRATIVOS</span>
+      <h1>Colecione cartas, monte seu deck e duele online no navegador</h1>
+      <p style="max-width:560px;">
+        O <strong>Yu-Gi-Oh! TCG Pocket</strong> (desenvolvido pela <strong>RB Gaming</strong> em <strong>ygo-tcg.com</strong>) é um jogo de cartas colecionáveis gratuito inspirado no clássico <em>Forbidden Memories</em>, feito de fãs para fãs.
+      </p>
+      <div class="actions">
+        <a class="btn btn-gold" href="./">Jogar Agora</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>O que o jogo oferece</h2>
+      <div class="features-grid">
+        <div class="feat">
+          <strong>Boosters Diários Grátis</strong>
+          <span>Abra pacotes diários nas coleções FM1 e FM2 e complete sua coleção com raridades especiais (Holo, Foil e Gold).</span>
+        </div>
+        <div class="feat">
+          <strong>Decks de 30 Cartas</strong>
+          <span>Monte até 3 baralhos personalizados ou use o construtor automático para duelar em diferentes elos de poder.</span>
+        </div>
+        <div class="feat">
+          <strong>Torneio &amp; Ranqueada</strong>
+          <span>Enfrente 11 duelistas clássicos em 3 dificuldades, desbloqueie avatares e suba de Bronze até Mestre dos Duelistas.</span>
+        </div>
+        <div class="feat">
+          <strong>PvP, Amigos &amp; Troca</strong>
+          <span>Adicione amigos pelo código único de 8 dígitos, faça duelos privados e troque cartas em tempo real.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Como usamos sua conta e o Login Google</h2>
+      <p>
+        Solicitamos autenticação apenas para <strong>salvar seu progresso na nuvem</strong>, identificar seu perfil em duelos/trocas online e gerenciar sua lista de amigos. Ao entrar com o Google, acessamos exclusivamente seu <strong>nome básico, foto de perfil e e-mail verificado</strong> — nunca vendemos dados nem exibimos publicidade.
+      </p>
+      <p>
+        Você pode consultar como seus dados são protegidos (LGPD · Lei nº 13.709/2018) e as regras do projeto a qualquer momento nos links abaixo:
+      </p>
+      <div class="actions">
+        <a class="btn btn-sec" href="privacy.html">Política de Privacidade</a>
+        <a class="btn btn-sec" href="terms.html">Termos de Uso</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>Créditos: Artes e universo Yu-Gi-Oh! pertencem à KONAMI, Kazuki Takahashi e Studio Dice · SFX: Helton Yan · VFX: nerijs.</div>
+      <div class="footer-links">
+        <a href="./">Jogar</a>
+        <a href="privacy.html">Política de Privacidade</a>
+        <a href="terms.html">Termos de Uso</a>
+      </div>
+      <div>© 2026 RB Gaming · ygo-tcg.com</div>
+    </footer>
+  </main>
+</body>
+</html>
