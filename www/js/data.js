@@ -1264,16 +1264,18 @@ const TROPHY_DEFINITIONS = [
 ];
 
 const TOURNAMENT_DIFFICULTIES = {
-  normal: { key: 'normal', title: 'Normal',   sub: 'Deck Campeão · 1x', lp: 8000, rewardMult: 1,   dpMul: 1.0,  topPoolRatio: 0.24, minFrontAtk: 1500, aceCopies: 2, highCount: 5, spellCount: 9, stapleQuota: 3, allowPowerSpells: true },
-  hard:   { key: 'hard',   title: 'Avançado', sub: 'Deck Elite · 1.5x', lp: 8000, rewardMult: 1.5, dpMul: 1.25, topPoolRatio: 0.14, minFrontAtk: 1650, aceCopies: 2, highCount: 6, spellCount: 9, stapleQuota: 5, allowPowerSpells: true },
-  legend: { key: 'legend', title: 'Difícil',  sub: 'Deck Supremo · 2x', lp: 8000, rewardMult: 2,   dpMul: 1.5,  topPoolRatio: 0.08, minFrontAtk: 1750, aceCopies: 3, highCount: 7, spellCount: 9, stapleQuota: 7, allowPowerSpells: true }
+  normal: { key: 'normal', title: 'Normal',   sub: 'Deck Campeão · 1x',   requiredRankIdx: 5, lp: 8000, rewardMult: 1.0, dpMul: 1.0,  topPoolRatio: 0.24, minFrontAtk: 1550, aceCopies: 2, highCount: 5, spellCount: 9, stapleQuota: 4, allowPowerSpells: true, replayGoldCap: 320, replayDustCap: 35, championBonus: { packs: 1, dust: 200, xp: 150 }, dailyClearBonus: { packs: 1, xp: 80 } },
+  hard:   { key: 'hard',   title: 'Avançado', sub: 'Deck Elite · 1.4x',   requiredRankIdx: 6, lp: 8000, rewardMult: 1.4, dpMul: 1.25, topPoolRatio: 0.16, minFrontAtk: 1680, aceCopies: 2, highCount: 6, spellCount: 9, stapleQuota: 6, allowPowerSpells: true, replayGoldCap: 440, replayDustCap: 45, championBonus: { packs: 2, dust: 350, xp: 250 }, dailyClearBonus: { packs: 1, xp: 110 } },
+  legend: { key: 'legend', title: 'Difícil',  sub: 'Deck Supremo · 1.8x', requiredRankIdx: 7, lp: 8000, rewardMult: 1.8, dpMul: 1.5,  topPoolRatio: 0.10, minFrontAtk: 1780, aceCopies: 2, highCount: 6, spellCount: 9, stapleQuota: 8, allowPowerSpells: true, replayGoldCap: 560, replayDustCap: 55, championBonus: { packs: 3, dust: 500, xp: 400 }, dailyClearBonus: { packs: 1, xp: 150 } }
 };
+const TOURNAMENT_REPLAY_REWARD_MULT = 0.35;
+const TOURNAMENT_REPLAY_DROP_CHANCE = 0.25;
 
 const CAMPAIGN_BOSSES = [
   {
     id: 0, round: 'Fase 1 · Eliminatórias', name: 'Joey Wheeler', title: 'Duelista da Cidade',
     themeLabel: '⚔️ Guerreiros & Dragão Negro', races: ['Warrior', 'Beast-Warrior', 'Dragon'],
-    reward: 500, dustReward: 50, lp: 8000, maxDeckPower: 5500, portrait: 'assets/bosses/tour_joey.png',
+    reward: 250, dustReward: 25, lp: 8000, maxDeckPower: 5500, portrait: 'assets/bosses/tour_joey.png',
     aceIds: [74677422, 6368038, 30113682],
     lines: [
       'E aí! Nada melhor do que abrir o Torneio Mundial enfrentando um amigo de verdade.',
@@ -1283,7 +1285,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 1, round: 'Fase 1 · Eliminatórias', name: 'Rex Raptor', title: 'Rei dos Dinossauros',
     themeLabel: '🦕 Dinossauros & Dragões Selvagens', races: ['Dinosaur', 'Reptile', 'Dragon'],
-    reward: 650, dustReward: 60, lp: 8000, maxDeckPower: 5650, portrait: 'assets/bosses/tour_rex.png',
+    reward: 325, dustReward: 30, lp: 8000, maxDeckPower: 5650, portrait: 'assets/bosses/tour_rex.png',
     aceIds: [66516792, 75390004, 13069066],
     lines: [
       'Hahaha! Achou mesmo que ia passar das eliminatórias sem enfrentar meus Dinossauros?',
@@ -1293,7 +1295,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 2, round: 'Fase 1 · Eliminatórias', name: 'Weevil Underwood', title: 'Campeão dos Insetos',
     themeLabel: '🐛 Insetos', races: ['Insect'],
-    reward: 800, dustReward: 70, lp: 8000, maxDeckPower: 5800, portrait: 'assets/bosses/tour_weevil.png',
+    reward: 400, dustReward: 35, lp: 8000, maxDeckPower: 5800, portrait: 'assets/bosses/tour_weevil.png',
     aceIds: [14141448, 94773007, 54652250],
     lines: [
       'Hehehe... Meu enxame de Insetos já cercou o campo inteiro antes mesmo de você comprar a primeira carta.',
@@ -1302,8 +1304,8 @@ const CAMPAIGN_BOSSES = [
   },
   {
     id: 3, round: 'Fase 1 · Eliminatórias', name: 'Mai Valentine', title: 'Dama das Harpias',
-    themeLabel: '🪶 Bestas Aladas & Harpias', races: ['Winged Beast'],
-    reward: 1000, dustReward: 80, lp: 8000, maxDeckPower: 5950, portrait: 'assets/bosses/tour_mai.png',
+    themeLabel: '🪶 Harpias & Fadas', races: ['Winged Beast', 'Fairy'],
+    reward: 500, dustReward: 40, lp: 8000, maxDeckPower: 5950, portrait: 'assets/bosses/tour_mai.png',
     aceIds: [52040216, 12206212, 27054370],
     lines: [
       'Espero que você saiba jogar de verdade — minhas Harpias não têm paciência com amadores.',
@@ -1313,7 +1315,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 4, round: 'Fase 2 · Quartas de Final', name: 'Bandit Keith', title: 'Campeão Intercontinental',
     themeLabel: '⚙️ Máquinas', races: ['Machine'],
-    reward: 1250, dustReward: 100, lp: 8000, maxDeckPower: 6200, portrait: 'assets/bosses/tour_keith.png',
+    reward: 625, dustReward: 50, lp: 8000, maxDeckPower: 6200, portrait: 'assets/bosses/tour_keith.png',
     aceIds: [50705071, 87322377, 7359741],
     lines: [
       'Acha que sorte vence aço puro? Minhas Máquinas foram feitas pra destruir qualquer estratégia.',
@@ -1323,7 +1325,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 5, round: 'Fase 2 · Quartas de Final', name: 'Shadi', title: 'Guardião das Relíquias',
     themeLabel: '🔮 Magos & Guardiões', races: ['Spellcaster', 'Rock'],
-    reward: 1500, dustReward: 115, lp: 8000, maxDeckPower: 6400, portrait: 'assets/bosses/tour_shadi.png',
+    reward: 750, dustReward: 60, lp: 8000, maxDeckPower: 6400, portrait: 'assets/bosses/tour_shadi.png',
     aceIds: [62340868, 47986555, 69140098],
     lines: [
       'As Relíquias do Milênio testam apenas aqueles de coração firme e mente serena.',
@@ -1333,7 +1335,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 6, round: 'Fase 2 · Quartas de Final', name: 'Yami Bakura', title: 'Portador do Anel',
     themeLabel: '😈 Demônios & Zumbis', races: ['Fiend', 'Zombie'],
-    reward: 1800, dustReward: 130, lp: 8000, maxDeckPower: 6600, portrait: 'assets/bosses/tour_bakura.png',
+    reward: 900, dustReward: 65, lp: 8000, maxDeckPower: 6600, portrait: 'assets/bosses/tour_bakura.png',
     aceIds: [70781052, 48649353, 29155212],
     lines: [
       'Que fascinante... Sinto o poder das Relíquias pulsando perto de você.',
@@ -1343,7 +1345,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 7, round: 'Fase 3 · Semifinal & Final', name: 'Isis', title: 'Guardiã do Destino',
     themeLabel: '🌊 Água & Fadas', races: ['Aqua', 'Fairy', 'Fish'],
-    reward: 2200, dustReward: 150, lp: 8000, maxDeckPower: 6850, portrait: 'assets/bosses/tour_isis.png',
+    reward: 1100, dustReward: 75, lp: 8000, maxDeckPower: 6850, portrait: 'assets/bosses/tour_isis.png',
     aceIds: [98434877, 31122090, 23771716],
     lines: [
       'O Colar do Milênio já me revelou o fluxo desta partida... Mas um verdadeiro duelista pode desafiar o destino.',
@@ -1353,7 +1355,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 8, round: 'Fase 3 · Semifinal & Final', name: 'Maximillion Pegasus', title: 'Criador do Duelo de Monstros',
     themeLabel: '✨ Ilusões, Fadas & Magos', races: ['Spellcaster', 'Fairy', 'Fiend'],
-    reward: 2600, dustReward: 180, lp: 8000, maxDeckPower: 7100, portrait: 'assets/bosses/tour_pegasus.png',
+    reward: 1300, dustReward: 90, lp: 8000, maxDeckPower: 7100, portrait: 'assets/bosses/tour_pegasus.png',
     aceIds: [38999506, 46986414, 33508719],
     lines: [
       'Ah, meu caro duelista... O Olho do Milênio já enxergou cada segredo escondido na sua mão.',
@@ -1363,7 +1365,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 9, round: 'Fase 3 · Semifinal & Final', name: 'Seto Kaiba', title: 'Presidente da KaibaCorp',
     themeLabel: '🐉 Dragões (Olhos Azuis) & Arsenal Kaiba', races: ['Dragon', 'Fiend', 'Machine'],
-    reward: 3200, dustReward: 220, lp: 8000, maxDeckPower: 7400, portrait: 'assets/bosses/tour_kaiba.png',
+    reward: 1600, dustReward: 110, lp: 8000, maxDeckPower: 7400, portrait: 'assets/bosses/tour_kaiba.png',
     aceIds: [89631139, 39111158, 6740720],
     lines: [
       'Chegou até aqui? Impressionante... mas contra a fúria dos meus Dragões, coragem não basta.',
@@ -1373,7 +1375,7 @@ const CAMPAIGN_BOSSES = [
   {
     id: 10, round: 'Fase 3 · Semifinal & Final', name: 'Yami Yugi', title: 'Rei dos Jogos',
     themeLabel: '👑 Magos & Guerreiros do Faraó', races: ['Spellcaster', 'Warrior', 'Fiend'],
-    reward: 5000, dustReward: 300, lp: 8000, maxDeckPower: 7800, portrait: 'assets/bosses/tour_yugi.png',
+    reward: 2500, dustReward: 150, lp: 8000, maxDeckPower: 7800, portrait: 'assets/bosses/tour_yugi.png',
     aceIds: [46986414, 70781052, 76232340],
     lines: [
       'A grande final do Torneio Mundial! Sinto a confiança que você deposita no coração das cartas.',
@@ -2033,6 +2035,36 @@ const RANKED_TIERS = [
 ];
 const TOURNAMENT_REQUIRED_RANK_IDX = 5; // CAMPEÃO
 const RANKED_DP_CAPS = [2400, 3000, 3700, 4500, 5300, 6100, 7000, null]; // null = sem limite no Mestre dos Duelistas
+
+function getTournamentDifficultyReqRank(diffKey) {
+  const cfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[diffKey])
+    ? TOURNAMENT_DIFFICULTIES[diffKey]
+    : null;
+  return cfg && Number.isFinite(Number(cfg.requiredRankIdx)) ? Number(cfg.requiredRankIdx) : TOURNAMENT_REQUIRED_RANK_IDX;
+}
+function getTournamentBossReward(boss, diffKey, isFirstClearForDiff) {
+  const cfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[diffKey])
+    ? TOURNAMENT_DIFFICULTIES[diffKey]
+    : { rewardMult: 1, replayGoldCap: 320, replayDustCap: 35 };
+  if (isFirstClearForDiff) {
+    const mult = cfg.rewardMult || 1;
+    const gold = Math.max(50, Math.round((Number(boss && boss.reward) || 250) * mult));
+    const dust = Math.max(8, Math.round((Number(boss && boss.dustReward) || 25) * mult));
+    return { gold, dust };
+  }
+  const stageFrac = Math.max(0, Math.min(1, (Number(boss && boss.id) || 0) / 10));
+  const maxG = Number(cfg.replayGoldCap) || 320;
+  const minG = Math.round(maxG * 0.28);
+  const maxD = Number(cfg.replayDustCap) || 35;
+  const minD = Math.round(maxD * 0.28);
+  const gold = Math.round(minG + stageFrac * (maxG - minG));
+  const dust = Math.round(minD + stageFrac * (maxD - minD));
+  return { gold, dust };
+}
+function canRestartTournamentToday() {
+  if (typeof state === 'undefined' || !state) return false;
+  return state.tournamentReplayDate !== getTodayStr();
+}
 
 function getCurrentSeasonKey() {
   if (typeof window !== 'undefined' && window._serverSeasonKey) {

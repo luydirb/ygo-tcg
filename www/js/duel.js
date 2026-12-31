@@ -572,7 +572,7 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
   const fullCatalog = (typeof window !== 'undefined' && Array.isArray(window.allFmCardPool) && window.allFmCardPool.length >= 480)
     ? window.allFmCardPool
     : cardPool;
-  const useFullFm = Boolean(bossObj && !challengeObj);
+  const useFullFm = false;
   const rawPool = useFullFm ? fullCatalog : cardPool;
 
   // Deduplica por ID para não furar limite de cópias entre sets
@@ -642,24 +642,44 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
 
   // ==================== CASO 1: TORNEIO MUNDIAL & REVANCHES DO CAFÉ (TEMÁTICO CALIBRADO PARA CAMPEÃO+) ====================
   if (bossObj && !challengeObj && Array.isArray(bossObj.races) && bossObj.races.length) {
-    const diffKey = (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
-      ? activeTournamentDifficulty
-      : 'normal';
+    const diffKey = (duelMode === 'cafe_boss')
+      ? 'normal'
+      : ((typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
+        ? activeTournamentDifficulty
+        : 'normal');
     const diff = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[diffKey])
       ? TOURNAMENT_DIFFICULTIES[diffKey]
-      : { topPoolRatio: 0.42, aceCopies: 2, highCount: 6, spellCount: 8, stapleQuota: 2, allowPowerSpells: true };
+      : { topPoolRatio: 0.24, aceCopies: 2, highCount: 5, spellCount: 9, stapleQuota: 4, allowPowerSpells: true };
 
-    const stageRatio = Math.max(0.14, (diff.topPoolRatio || 0.42) - (Number(bossObj.id) || 0) * 0.015);
+    const stageRatio = Math.max(0.14, (diff.topPoolRatio || 0.24) - (Number(bossObj.id) || 0) * 0.01);
     const raceSet = new Set(bossObj.races.map(r => String(r).toLowerCase()));
     const themeMons = allMons.filter(c => raceSet.has(String(c.race || '').toLowerCase()));
     const poolMons = themeMons.length >= 10 ? themeMons : allMons;
+    const maxHigh = Math.min(6, Math.max(4, Number(diff.highCount) || 5));
 
-    // 1. Garante os Ases icônicos do personagem primeiro!
-    const aceCopies = Math.max(1, Number(diff.aceCopies) || 2);
-    (bossObj.aceIds || []).forEach(aid => {
-      const found = basePool.find(c => Number(c.id) === Number(aid));
-      if (found && String(found.type || '').includes('Monster')) {
-        for (let k = 0; k < aceCopies; k++) tryPush(found, aceCopies);
+    // 1. Garante os Ases icônicos do personagem sem estourar o teto de tributos (maxHigh ★5+)!
+    const aceCopies = Math.min(2, Math.max(1, Number(diff.aceCopies) || 2));
+    let curHighCount = 0;
+    const aceCards = (bossObj.aceIds || [])
+      .map(aid => basePool.find(c => Number(c.id) === Number(aid)))
+      .filter(found => found && String(found.type || '').includes('Monster'));
+    aceCards.forEach(found => {
+      const isHighAce = (Number(found.level) || 4) >= 5;
+      if (isHighAce) {
+        if (curHighCount >= maxHigh) return;
+        if (tryPush(found, aceCopies)) curHighCount++;
+      } else {
+        tryPush(found, aceCopies);
+      }
+    });
+    aceCards.forEach((found, i) => {
+      if (i > 1 && diffKey === 'normal') return;
+      const isHighAce = (Number(found.level) || 4) >= 5;
+      if (isHighAce) {
+        if (curHighCount >= maxHigh) return;
+        if (tryPush(found, aceCopies)) curHighCount++;
+      } else {
+        tryPush(found, aceCopies);
       }
     });
 
@@ -669,26 +689,25 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
     const auxSlice = (themeAux.length >= 3 ? themeAux : fallbackAux).slice(0, 6);
     fillRandomFrom(auxSlice, 3, 2);
 
-    // 3. Monstros de Tributo (★5+) — apenas o topo real da raça!
+    // 3. Monstros de Tributo (★5+) — preenche até maxHigh sem brickar a mão!
     const sortedHigh = [...poolMons.filter(c => (Number(c.level) || 4) >= 5)].sort((a, b) => monCombatRank(b) - monCombatRank(a));
     const topHigh = sortedHigh.slice(0, Math.max(5, Math.ceil(sortedHigh.length * Math.min(0.5, stageRatio + 0.08))));
     const curHigh = deck.filter(c => (Number(c.level) || 4) >= 5).length;
-    const wantHigh = Math.max(curHigh, Number(diff.highCount) || 6);
-    if (wantHigh > curHigh) {
-      fillRandomFrom(topHigh, wantHigh - curHigh, diffKey === 'normal' ? 2 : 3);
+    if (maxHigh > curHigh) {
+      fillRandomFrom(topHigh, maxHigh - curHigh, 2);
     }
 
-    // 4. Linha de frente ★1–4 (corta todo o lixo fraco e exige piso digno de Campeão+!)
-    const minFront = diffKey === 'legend' ? 1800 : (diffKey === 'hard' ? 1700 : 1600);
+    // 4. Linha de frente ★1–4 e curva estritamente crescente por chefe e dificuldade!
+    const stageFrac = Math.max(0, Math.min(1, (Number(bossObj.id) || 0) / 10));
+    const minFront = diffKey === 'legend' ? 1750 : (diffKey === 'hard' ? 1650 : 1550);
     const tourTargetDP = diffKey === 'legend'
-      ? Math.round(Math.max(6650, Math.min(7550, (bossObj.maxDeckPower || 6600) * 1.02 + 850)))
+      ? Math.round(6750 + stageFrac * 600)
       : (diffKey === 'hard'
-        ? Math.round(Math.max(6150, Math.min(6950, (bossObj.maxDeckPower || 6200) * 0.96 + 650)))
-        : Math.round(Math.max(5600, Math.min(6400, (bossObj.maxDeckPower || 5800) * 0.90 + 400))));
+        ? Math.round(6150 + stageFrac * 600)
+        : Math.round(5600 + stageFrac * 550));
     const sortedLow = [...poolMons.filter(c => (Number(c.level) || 4) <= 4 && !isAuxiliarySummonMonster(c))].sort((a, b) => monCombatRank(b) - monCombatRank(a));
     const strongThemeLow = sortedLow.filter(c => (Number(c.atk) || 0) >= minFront || (Number(c.def) || 0) >= 1800);
     let topLow = (strongThemeLow.length >= 5 ? strongThemeLow : sortedLow).slice(0, Math.max(6, Math.ceil(sortedLow.length * stageRatio)));
-    // Se a raça pura tiver poucos ★4 de minFront+ ATK, suplementa com vanguarda forte
     if (topLow.filter(c => (Number(c.atk) || 0) >= minFront).length < 5) {
       const tacticalSupport = [...allMons.filter(c => (Number(c.level) || 4) <= 4 && !isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= minFront)]
         .sort((a, b) => monCombatRank(b) - monCombatRank(a))
@@ -698,7 +717,7 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
     const targetMons = DECK_SIZE - (Number(diff.spellCount) || 9);
     fillRandomFrom(topLow, Math.max(0, targetMons - deck.length), 3);
 
-    // 5. Magias & Armadilhas 100% compatíveis com os monstros do chefe (prioriza Super/Ultra & Equips +500/+1000!)
+    // 5. Magias & Armadilhas 100% compatíveis com os monstros do chefe
     const chosenMons = deck.filter(c => String(c.type || '').includes('Monster'));
     const compatST = allST
       .map(c => ({ card: c, score: typeof scoreSpellTrapForDeck === 'function' ? scoreSpellTrapForDeck(c, chosenMons) : 1500 }))
@@ -707,35 +726,43 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
 
     const staples = compatST.filter(x => isPowerStaple(x.card)).map(x => x.card);
     const synergyST = compatST.filter(x => !isPowerStaple(x.card)).map(x => x.card);
-    const stapleQuota = Math.min(Number(diff.stapleQuota) || 3, Math.max(2, Math.floor(((Number(bossObj.id) || 0) + 3) / 2)) + (diffKey === 'legend' ? 3 : diffKey === 'hard' ? 2 : 0));
+    const stapleQuota = Math.min(Number(diff.stapleQuota) || 4, Math.max(2, Math.floor(((Number(bossObj.id) || 0) + 3) / 2)) + (diffKey === 'legend' ? 4 : diffKey === 'hard' ? 2 : 0));
 
-    // Garante 1 Terreno sinérgico da raça do chefe!
     const bestField = compatST.find(x => typeof FIELD_SPELL_RULES !== 'undefined' && FIELD_SPELL_RULES[x.card.id] && x.score >= 1850);
     if (bestField) tryPush(bestField.card, 1);
 
-    fillRandomFrom(staples.slice(0, diffKey === 'legend' ? 14 : 10), stapleQuota, 1);
+    fillRandomFrom(staples.slice(0, diffKey === 'legend' ? 16 : 12), stapleQuota, 1);
     fillRandomFrom(synergyST.slice(0, 8), DECK_SIZE - deck.length, 2);
     fillRandomFrom(topLow, DECK_SIZE - deck.length, 3);
     fillRandomFrom(allMons.filter(c => (Number(c.level) || 4) <= 4 && (Number(c.atk) || 0) >= minFront), DECK_SIZE - deck.length, 3);
 
-    // 6. Upgrade de DP para que o Torneio supere Campeão e escale suavemente (Normal < Hard < Legend)
-    if (typeof getDeckPower === 'function' && getDeckPower(deck) < tourTargetDP - 150) {
+    // 6. Calibração de DP para garantir Normal < Avançado < Difícil e Joey < ... < Yami Yugi
+    if (typeof getDeckPower === 'function') {
       const aceIdSet = new Set((bossObj.aceIds || []).map(Number));
-      const upLowMons = [...allMons.filter(c => (Number(c.level) || 4) <= 4 && !isAuxiliarySummonMonster(c) && (Number(c.atk) || 0) >= minFront)]
+      const protectedIdx = new Set();
+      const keptAceIds = new Set();
+      let auxKept = 0;
+      for (let i = 0; i < deck.length; i++) {
+        const cid = Number(deck[i].id);
+        if (aceIdSet.has(cid) && !keptAceIds.has(cid)) {
+          protectedIdx.add(i);
+          keptAceIds.add(cid);
+        } else if (isAuxiliarySummonMonster(deck[i]) && auxKept < (diffKey === 'legend' ? 1 : 2)) {
+          protectedIdx.add(i);
+          auxKept++;
+        }
+      }
+
+      const upLowMons = [...allMons.filter(c => (Number(c.level) || 4) <= 4 && !isAuxiliarySummonMonster(c))]
         .sort((a, b) => getCardPower(b) - getCardPower(a));
       const upHighMons = [...allMons.filter(c => (Number(c.level) || 4) >= 5)]
         .sort((a, b) => getCardPower(b) - getCardPower(a));
       const upST = compatST.map(x => x.card).sort((a, b) => getCardPower(b) - getCardPower(a));
+
       let tGuard = 0;
-      while (getDeckPower(deck) < tourTargetDP - 120 && tGuard < 45) {
+      while (getDeckPower(deck) < tourTargetDP - 90 && tGuard < 70) {
         tGuard++;
         const curDP = getDeckPower(deck);
-        let auxKept = 0;
-        const protectedIdx = new Set();
-        for (let i = 0; i < deck.length; i++) {
-          if (aceIdSet.has(Number(deck[i].id))) protectedIdx.add(i);
-          else if (isAuxiliarySummonMonster(deck[i]) && auxKept < 3) { protectedIdx.add(i); auxKept++; }
-        }
         const sortedIdx = deck.map((c, idx) => ({ idx, p: getCardPower(c), c }))
           .filter(x => !protectedIdx.has(x.idx))
           .sort((a, b) => a.p - b.p);
@@ -748,8 +775,8 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
           const alt = pool.find(c =>
             c.id !== oc.id &&
             getCardPower(c) > item.p &&
-            (curDP - item.p + getCardPower(c)) <= tourTargetDP + 180 &&
-            (usedCounts[c.id] || 0) < copyLimitOf(c, 2)
+            (curDP - item.p + getCardPower(c)) <= tourTargetDP + 140 &&
+            (usedCounts[c.id] || 0) < copyLimitOf(c, 3)
           );
           if (alt) {
             usedCounts[oc.id] = Math.max(0, (usedCounts[oc.id] || 1) - 1);
@@ -760,6 +787,39 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
           }
         }
         if (!upgraded) break;
+      }
+
+      const downLowMons = [...upLowMons].reverse();
+      const downHighMons = [...upHighMons].reverse();
+      const downST = [...upST].reverse();
+      let dGuard = 0;
+      while (getDeckPower(deck) > tourTargetDP + 160 && dGuard < 40) {
+        dGuard++;
+        const curDP = getDeckPower(deck);
+        const sortedIdx = deck.map((c, idx) => ({ idx, p: getCardPower(c), c }))
+          .filter(x => !protectedIdx.has(x.idx))
+          .sort((a, b) => b.p - a.p);
+        let downgraded = false;
+        for (const item of sortedIdx) {
+          const oc = item.c;
+          const isMon = String(oc.type || '').includes('Monster');
+          const isHigh = isMon && (Number(oc.level) || 4) >= 5;
+          const pool = isMon ? (isHigh ? downHighMons : downLowMons) : downST;
+          const alt = pool.find(c =>
+            c.id !== oc.id &&
+            getCardPower(c) < item.p &&
+            (curDP - item.p + getCardPower(c)) >= tourTargetDP - 140 &&
+            (usedCounts[c.id] || 0) < copyLimitOf(c, 3)
+          );
+          if (alt) {
+            usedCounts[oc.id] = Math.max(0, (usedCounts[oc.id] || 1) - 1);
+            usedCounts[alt.id] = (usedCounts[alt.id] || 0) + 1;
+            deck[item.idx] = { ...alt };
+            downgraded = true;
+            break;
+          }
+        }
+        if (!downgraded) break;
       }
     }
     return deck.slice(0, DECK_SIZE).sort(() => Math.random() - 0.5);
@@ -1058,22 +1118,38 @@ function buildAIDuelDeck(bossObj, challengeObj = null, duelMode = 'ranked') {
 }
 
 function startDuel(mode, targetObj = null) {
+  if (duel) return;
   const bossObj = (mode === 'campaign' || mode === 'cafe_boss') ? targetObj : null;
   const challengeObj = mode === 'challenge' ? targetObj : null;
 
   sanitizeCustomDeck();
 
-  // Torneio Mundial: sem limite de DP, sem gasto de energia, exige ranque CAMPEÃO e 1x por Season
+  // Torneio Mundial: sem limite de DP, 1⚡ por duelo, ranque mínimo por dificuldade e chave sequencial
+  const tourDiffKey = (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
+    ? activeTournamentDifficulty
+    : 'normal';
   let activeMaxPower = null;
   if (mode === 'campaign' && bossObj) {
-    const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
+    const reqIdx = typeof getTournamentDifficultyReqRank === 'function'
+      ? getTournamentDifficultyReqRank(tourDiffKey)
+      : (typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5);
     if ((Number(state.rankedTierIdx) || 0) < reqIdx) {
       const reqName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[reqIdx]) ? RANKED_TIERS[reqIdx] : 'CAMPEÃO';
-      showFmDialog('🔒 TORNEIO BLOQUEADO', `Alcance o ranque ${reqName} na Arena PvP / Ranqueada para receber o convite oficial do Torneio Mundial!`, { titleColor: '#fde047' });
+      const diffTitle = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[tourDiffKey]) ? TOURNAMENT_DIFFICULTIES[tourDiffKey].title : tourDiffKey;
+      showFmDialog('🔒 DIFICULDADE BLOQUEADA', `Alcance o ranque ${reqName} na Ranqueada para desbloquear o Torneio no nível ${diffTitle}!`, { titleColor: '#fde047' });
       return;
     }
-    if (typeof isCurrentSeasonTournamentCleared === 'function' && isCurrentSeasonTournamentCleared()) {
-      showFmDialog('🏆 SEASON CONCLUÍDA', 'Você já concluiu o Torneio Mundial nesta Season!\n\nVocê pode enfrentar qualquer duelista do torneio livremente no Café dos Duelistas.', { titleColor: '#4ade80' });
+    if (!state.tournamentStageByDiff || typeof state.tournamentStageByDiff !== 'object') {
+      state.tournamentStageByDiff = { normal: Number(state.campaignUnlocked) || 0, hard: 0, legend: 0 };
+    }
+    const curStage = Number(state.tournamentStageByDiff[tourDiffKey]) || 0;
+    if (curStage >= CAMPAIGN_BOSSES.length) {
+      showFmDialog('🏆 TORNEIO CONCLUÍDO', 'Você já concluiu esta chave do Torneio.\n\nUse "Refazer Torneio" (1x por dia) para começar novamente do início!', { titleColor: '#4ade80' });
+      return;
+    }
+    if (Number(bossObj.id) !== curStage) {
+      const nextBoss = CAMPAIGN_BOSSES[curStage];
+      showFmDialog('🔒 ORDEM DO TORNEIO', `Enfrente o próximo duelista da chave: ${nextBoss ? nextBoss.name : 'Rodada ' + (curStage + 1)}.`, { titleColor: '#fde047' });
       return;
     }
   }
@@ -1129,7 +1205,7 @@ function startDuel(mode, targetObj = null) {
     }
   }
 
-  if (mode !== 'tutorial' && mode !== 'campaign' && !consumeEnergy(1)) {
+  if (mode !== 'tutorial' && !consumeEnergy(1)) {
     const waitStr = getEnergyCountdownText() || '05:00';
     showFmDialog('⚡ SEM ENERGIA', `Você precisa de 1 ⚡ para duelar.\nPróxima recarga (+1 ⚡) em ${waitStr}.`, { titleColor: '#f87171' });
     return;
@@ -1165,6 +1241,7 @@ function startDuel(mode, targetObj = null) {
     mode,
     boss: bossObj,
     challenge: challengeObj,
+    difficulty: mode === 'campaign' ? tourDiffKey : null,
     turn: 1,
     isPlayerTurn: true,
     plrMaxStars: initStars,
@@ -4301,31 +4378,45 @@ function checkDuelEnd() {
       if (duel.boss.portrait && typeof unlockDuelistAvatar === 'function' && unlockDuelistAvatar(duel.boss.portrait)) {
         notes.push(`Avatar desbloqueado: ${duel.boss.name}`);
       }
+      const diffKey = (duel.difficulty && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[duel.difficulty])
+        ? duel.difficulty
+        : (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
+          ? activeTournamentDifficulty
+          : 'normal');
+      const diffCfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[diffKey])
+        ? TOURNAMENT_DIFFICULTIES[diffKey]
+        : { title: 'Normal', rewardMult: 1, championBonus: { packs: 1, dust: 200, xp: 150 } };
       if (!state.campaignFirstClear) state.campaignFirstClear = {};
-      const isFirstClear = !state.campaignFirstClear[duel.boss.id];
-      if (isFirstClear && typeof MILLENNIUM_RELICS !== 'undefined') {
+      if (!state.tournamentDiffClears || typeof state.tournamentDiffClears !== 'object') {
+        state.tournamentDiffClears = { normal: {}, hard: {}, legend: {} };
+      }
+      if (!state.tournamentDiffClears[diffKey] || typeof state.tournamentDiffClears[diffKey] !== 'object') {
+        state.tournamentDiffClears[diffKey] = {};
+      }
+      if (!state.tournamentChampionClaimed || typeof state.tournamentChampionClaimed !== 'object') {
+        state.tournamentChampionClaimed = {};
+      }
+      const isFirstEverBoss = !state.campaignFirstClear[duel.boss.id];
+      const isFirstForDiff = !state.tournamentDiffClears[diffKey][duel.boss.id];
+      if (isFirstEverBoss && typeof MILLENNIUM_RELICS !== 'undefined') {
         const earnedRelic = MILLENNIUM_RELICS.find(r => r.bossId === duel.boss.id);
         if (earnedRelic) notes.push(`✨ RELÍQUIA DO MILÊNIO: ${earnedRelic.name.toUpperCase()}!`);
       }
-      const diffCfg = (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
-        ? TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
-        : { rewardMult: 1 };
-      const mult = diffCfg.rewardMult || 1;
-      if (isFirstClear) {
-        reward = Math.round(duel.boss.reward * mult);
-        state.campaignFirstClear[duel.boss.id] = true;
-        notes.push('★ Vitória no Torneio Mundial!');
-      } else {
-        reward = Math.round(duel.boss.reward * mult);
-        notes.push('★ Vitória no Torneio da Season!');
-      }
-      const baseTourDust = Math.round((duel.boss.dustReward || 60) * mult);
-      const tourDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(baseTourDust) : baseTourDust;
+      const rw = (typeof getTournamentBossReward === 'function')
+        ? getTournamentBossReward(duel.boss, diffKey, isFirstForDiff)
+        : { gold: Math.round((duel.boss.reward || 250) * (diffCfg.rewardMult || 1) * (isFirstForDiff ? 1 : 0.35)), dust: Math.round((duel.boss.dustReward || 25) * (diffCfg.rewardMult || 1) * (isFirstForDiff ? 1 : 0.35)) };
+      reward = rw.gold;
+      state.campaignFirstClear[duel.boss.id] = true;
+      state.tournamentDiffClears[diffKey][duel.boss.id] = true;
+      notes.push(isFirstForDiff ? `★ 1ª Vitória (${diffCfg.title})!` : `★ Revanche (${diffCfg.title})!`);
+
+      const tourDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(rw.dust) : rw.dust;
       state.fusionDust = (Number(state.fusionDust) || 0) + tourDust;
       gainedDust += tourDust;
 
-      // Boss Card Drop: 100% on Tournament wins
-      if (duel.boss.aceIds && duel.boss.aceIds.length) {
+      // Boss Card Drop: 100% na 1ª vitória da dificuldade, 25% nas revanches
+      const dropChance = isFirstForDiff ? 1.0 : (typeof TOURNAMENT_REPLAY_DROP_CHANCE !== 'undefined' ? TOURNAMENT_REPLAY_DROP_CHANCE : 0.25);
+      if (duel.boss.aceIds && duel.boss.aceIds.length && Math.random() < dropChance) {
         const dropId = duel.boss.aceIds[Math.floor(Math.random() * duel.boss.aceIds.length)];
         const found = cardPool.find(c => c.id === dropId);
         if (found) {
@@ -4335,28 +4426,43 @@ function checkDuelEnd() {
         }
       }
 
+      if (!state.tournamentStageByDiff || typeof state.tournamentStageByDiff !== 'object') {
+        state.tournamentStageByDiff = { normal: Number(state.campaignUnlocked) || 0, hard: 0, legend: 0 };
+      }
+      state.tournamentStageByDiff[diffKey] = Math.min(CAMPAIGN_BOSSES.length, Number(duel.boss.id) + 1);
       if (duel.boss.id === CAMPAIGN_BOSSES.length - 1) {
         state.campaignClearedFinal = true;
         if (!state.tournamentSeasonCleared) state.tournamentSeasonCleared = {};
         if (typeof getCurrentSeasonKey === 'function') {
           state.tournamentSeasonCleared[getCurrentSeasonKey()] = true;
         }
-        // Grande Prêmio de Campeão da Season: +2 Boosters Grátis + 500 Frag. + 250 XP
-        if (typeof addFreePacks === 'function') {
-          addFreePacks(2);
+        if (!state.tournamentChampionClaimed[diffKey]) {
+          state.tournamentChampionClaimed[diffKey] = true;
+          const bonus = diffCfg.championBonus || { packs: 1, dust: 200, xp: 150 };
+          if (typeof addFreePacks === 'function') {
+            addFreePacks(bonus.packs);
+          } else {
+            state.freePacksLeft = (state.freePacksLeft || 0) + bonus.packs;
+          }
+          gainedPacks += bonus.packs;
+          const champDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(bonus.dust) : bonus.dust;
+          state.fusionDust = (Number(state.fusionDust) || 0) + champDust;
+          gainedDust += champDust;
+          if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(bonus.xp)) || bonus.xp;
+          notes.push(`🏆 CAMPEÃO (${diffCfg.title.toUpperCase()})! +${bonus.packs} Booster${bonus.packs > 1 ? 's' : ''} · +${champDust} Frag. · +${bonus.xp} XP!`);
         } else {
-          state.freePacksLeft = (state.freePacksLeft || 0) + 2;
+          const dBonus = diffCfg.dailyClearBonus || { packs: 1, xp: 80 };
+          if (typeof addFreePacks === 'function') {
+            addFreePacks(dBonus.packs);
+          } else {
+            state.freePacksLeft = (state.freePacksLeft || 0) + dBonus.packs;
+          }
+          gainedPacks += dBonus.packs;
+          if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(dBonus.xp)) || dBonus.xp;
+          notes.push(`🏆 TORNEIO CONCLUÍDO (${diffCfg.title.toUpperCase()})! +${dBonus.packs} Booster · +${dBonus.xp} XP!`);
         }
-        gainedPacks += 2;
-        const champDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(500) : 500;
-        state.fusionDust = (Number(state.fusionDust) || 0) + champDust;
-        gainedDust += champDust;
-        if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(250)) || 250;
-        notes.push('🏆 CAMPEÃO DA SEASON! Os 11 duelistas agora estão liberados no Café!');
       }
-      if (duel.boss.id === state.campaignUnlocked && state.campaignUnlocked < CAMPAIGN_BOSSES.length - 1) {
-        state.campaignUnlocked++;
-      }
+      state.campaignUnlocked = Math.max(Number(state.campaignUnlocked) || 0, Math.min(CAMPAIGN_BOSSES.length - 1, Number(duel.boss.id) + 1));
     } else if (duel.mode === 'cafe_boss' && duel.boss) {
       reward = Math.min(360, Math.round(duel.boss.reward * 0.45) + 100);
       notes.push(`☕ Revanche no Café contra ${duel.boss.name} vencida!`);

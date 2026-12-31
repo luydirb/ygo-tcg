@@ -70,6 +70,10 @@ function createDefaultState() {
     championInvited: false,
     tutorialDuelCleared: false,
     tournamentSeasonCleared: {},
+    tournamentDiffClears: { normal: {}, hard: {}, legend: {} },
+    tournamentChampionClaimed: {},
+    tournamentStageByDiff: { normal: 0, hard: 0, legend: 0 },
+    tournamentReplayDate: '',
     settings: {
       masterVol: 100,
       musicVol: 65,
@@ -236,6 +240,33 @@ function normalizeStateObject(parsed) {
     championInvited: Boolean(parsed.championInvited),
     tutorialDuelCleared: Boolean(parsed.tutorialDuelCleared),
     tournamentSeasonCleared: (parsed.tournamentSeasonCleared && typeof parsed.tournamentSeasonCleared === 'object') ? parsed.tournamentSeasonCleared : {},
+    tournamentDiffClears: (() => {
+      const src = (parsed.tournamentDiffClears && typeof parsed.tournamentDiffClears === 'object') ? parsed.tournamentDiffClears : null;
+      const normalMap = src && src.normal && typeof src.normal === 'object' ? { ...src.normal } : { ...inferredFirstClear };
+      const hardMap = src && src.hard && typeof src.hard === 'object' ? { ...src.hard } : {};
+      const legendMap = src && src.legend && typeof src.legend === 'object' ? { ...src.legend } : {};
+      return { normal: normalMap, hard: hardMap, legend: legendMap };
+    })(),
+    tournamentChampionClaimed: (() => {
+      if (parsed.tournamentChampionClaimed && typeof parsed.tournamentChampionClaimed === 'object') {
+        return { ...parsed.tournamentChampionClaimed };
+      }
+      const hadSeasonClear = Boolean(parsed.campaignClearedFinal) || Boolean(parsed.tournamentSeasonCleared && Object.keys(parsed.tournamentSeasonCleared).length > 0);
+      return hadSeasonClear ? { normal: true } : {};
+    })(),
+    tournamentStageByDiff: (() => {
+      const bossCount = (typeof CAMPAIGN_BOSSES !== 'undefined' && CAMPAIGN_BOSSES.length) ? CAMPAIGN_BOSSES.length : 11;
+      const src = (parsed.tournamentStageByDiff && typeof parsed.tournamentStageByDiff === 'object') ? parsed.tournamentStageByDiff : null;
+      const clampStage = (v, fb = 0) => Number.isFinite(Number(v)) ? Math.max(0, Math.min(bossCount, Math.floor(Number(v)))) : fb;
+      let defaultNormal = clampStage(parsed.campaignUnlocked, 0);
+      if (parsed.campaignClearedFinal || inferredFirstClear[bossCount - 1]) defaultNormal = bossCount;
+      return {
+        normal: src ? clampStage(src.normal, defaultNormal) : defaultNormal,
+        hard: src ? clampStage(src.hard, 0) : 0,
+        legend: src ? clampStage(src.legend, 0) : 0
+      };
+    })(),
+    tournamentReplayDate: typeof parsed.tournamentReplayDate === 'string' ? parsed.tournamentReplayDate : '',
     lastUserId: parsed.lastUserId ? String(parsed.lastUserId) : null,
     login: typeof parsed.login === 'string' ? parsed.login : '',
     friendCode: typeof parsed.friendCode === 'string' ? parsed.friendCode.replace(/[^0-9]/g, '').slice(0, 8) : '',

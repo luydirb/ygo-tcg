@@ -723,6 +723,11 @@ body.in-museum-md .screen-help-btn:active {
   border-color: var(--pc-accent) !important;
   color: var(--pc-nav-active-ink) !important;
 }
+.md-diff-btn.locked:not(.active) {
+  opacity: 0.62;
+  border-color: var(--pc-border) !important;
+  color: var(--pc-ink-faint) !important;
+}
 
 /* ==================== INPUTS, SELECTS, TEXTAREAS & MODALS ==================== */
 .screen-view input[type="text"],

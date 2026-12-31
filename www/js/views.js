@@ -1007,6 +1007,39 @@ function typePreDuelQuote(text) {
 
 function openPreDuelDialogue(boss) {
   if (!boss) return;
+  const diffKey = (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
+    ? activeTournamentDifficulty
+    : 'normal';
+  const diffCfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[diffKey])
+    ? TOURNAMENT_DIFFICULTIES[diffKey]
+    : { title: 'Normal' };
+  const reqIdx = typeof getTournamentDifficultyReqRank === 'function'
+    ? getTournamentDifficultyReqRank(diffKey)
+    : (typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5);
+  if ((Number(state.rankedTierIdx) || 0) < reqIdx) {
+    const reqName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[reqIdx]) ? RANKED_TIERS[reqIdx] : 'CAMPEÃO';
+    showFmDialog('🔒 DIFICULDADE BLOQUEADA', `Alcance o ranque ${reqName} na Ranqueada para desbloquear o Torneio no nível ${diffCfg.title}!`, { titleColor: '#fde047' });
+    return;
+  }
+  if (!state.tournamentStageByDiff || typeof state.tournamentStageByDiff !== 'object') {
+    state.tournamentStageByDiff = { normal: Number(state.campaignUnlocked) || 0, hard: 0, legend: 0 };
+  }
+  const curStage = Number(state.tournamentStageByDiff[diffKey]) || 0;
+  if (curStage >= CAMPAIGN_BOSSES.length) {
+    showFmDialog('🏆 TORNEIO CONCLUÍDO', 'Você já concluiu esta chave do Torneio.\n\nUse "Refazer Torneio" (1x por dia) para começar novamente do início!', { titleColor: '#4ade80' });
+    return;
+  }
+  if (Number(boss.id) !== curStage) {
+    const nextBoss = CAMPAIGN_BOSSES[curStage];
+    showFmDialog('🔒 ORDEM DO TORNEIO', `Enfrente o próximo duelista da chave: ${nextBoss ? nextBoss.name : 'Rodada ' + (curStage + 1)}.`, { titleColor: '#fde047' });
+    return;
+  }
+  if (typeof syncEnergy === 'function') syncEnergy();
+  if ((Number(state.energy) || 0) < 1) {
+    const waitStr = typeof getEnergyCountdownText === 'function' ? (getEnergyCountdownText() || '05:00') : '05:00';
+    showFmDialog('⚡ SEM ENERGIA', `Você precisa de 1 ⚡ para duelar.\nPróxima recarga (+1 ⚡) em ${waitStr}.`, { titleColor: '#f87171' });
+    return;
+  }
   pendingPreDuelBoss = boss;
   const modal = document.getElementById('modal-preduel');
   if (!modal) { startDuel('campaign', boss); return; }
@@ -1016,7 +1049,7 @@ function openPreDuelDialogue(boss) {
   const nameEl = document.getElementById('preduel-name');
   const startBtn = document.getElementById('btn-preduel-start');
 
-  if (stageChip) stageChip.textContent = (boss.round || `TORNEIO · RODADA ${boss.id + 1}`).toUpperCase();
+  if (stageChip) stageChip.textContent = `${String(diffCfg.title || diffKey).toUpperCase()} · ${(boss.round || `RODADA ${boss.id + 1}`).toUpperCase()}`;
   if (img) img.src = boss.portrait || 'assets/bosses/tour_rex.png';
   if (nameEl) nameEl.textContent = boss.name.toUpperCase();
 
@@ -2603,47 +2636,64 @@ function renderArenaHub() {
   document.getElementById('arena-tab-quiz').className = activeArenaTab === 'quiz' ? 'fm-btn-gold' : 'fm-btn';
 
   if (activeArenaTab === 'campaign') {
-    const reqIdx = typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5;
     const curRankIdx = Number(state.rankedTierIdx) || 0;
     const bossListEl = document.getElementById('campaign-boss-list');
+    const diffKey = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
+      ? activeTournamentDifficulty
+      : 'normal';
+    const diffCfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[diffKey])
+      ? TOURNAMENT_DIFFICULTIES[diffKey]
+      : { title: 'Normal', rewardMult: 1, dpMul: 1 };
+    const reqIdx = typeof getTournamentDifficultyReqRank === 'function'
+      ? getTournamentDifficultyReqRank(diffKey)
+      : (typeof TOURNAMENT_REQUIRED_RANK_IDX !== 'undefined' ? TOURNAMENT_REQUIRED_RANK_IDX : 5);
+
+    document.querySelectorAll('#tour-diff-bar [data-tour-diff]').forEach(btn => {
+      const dKey = btn.dataset.tourDiff;
+      const dReq = typeof getTournamentDifficultyReqRank === 'function' ? getTournamentDifficultyReqRank(dKey) : 5;
+      const dLocked = curRankIdx < dReq;
+      const dTitle = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[dKey])
+        ? TOURNAMENT_DIFFICULTIES[dKey].title
+        : dKey;
+      btn.classList.toggle('active', dKey === diffKey);
+      btn.classList.toggle('locked', dLocked);
+      btn.textContent = dLocked ? `🔒 ${dTitle}` : dTitle;
+    });
 
     if (curRankIdx < reqIdx) {
       const reqName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[reqIdx]) ? RANKED_TIERS[reqIdx] : 'CAMPEÃO';
       const curName = (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[curRankIdx]) ? RANKED_TIERS[curRankIdx] : 'BRONZE';
+      const lockTitle = diffKey === 'normal' ? 'TORNEIO BLOQUEADO' : `${String(diffCfg.title || diffKey).toUpperCase()} BLOQUEADO`;
       bossListEl.innerHTML = `
         <div class="fm-window-lapis" style="padding:18px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:9px;">
           ${buildRankEmblemSVG(reqIdx, 72)}
-          <div class="font-cinzel" style="font-size:14px; font-weight:900; color:#fde047; letter-spacing:1px;">🔒 TORNEIO BLOQUEADO</div>
+          <div class="font-cinzel" style="font-size:14px; font-weight:900; color:#fde047; letter-spacing:1px;">🔒 ${escapeHtml(lockTitle)}</div>
           <div style="font-size:12px; color:#e2e8f0; line-height:1.45;">
-            Apenas duelistas do ranque <strong style="color:#fde047;">${escapeHtml(reqName)}</strong> ou superior recebem o convite oficial para o Torneio Mundial!
-          </div>
-          <div style="font-size:11px; color:#94a3b8;">
-            Seu ranque atual: <strong style="color:#7dd3fc;">${escapeHtml(curName)}</strong> · Sem limite de DP · 0⚡ · 1x por Season
+            Ranque necessário: <strong style="color:#fde047;">${escapeHtml(reqName)}</strong> · Seu ranque: <strong style="color:#7dd3fc;">${escapeHtml(curName)}</strong>
           </div>
           <button type="button" class="fm-btn-gold" onclick="activeArenaTab='ranked'; renderArenaHub();" style="padding:9px 16px; font-size:11px; margin-top:4px;">⚔️ IR PARA RANQUEADA</button>
         </div>
       `;
-    } else if (typeof isCurrentSeasonTournamentCleared === 'function' && isCurrentSeasonTournamentCleared()) {
-      bossListEl.innerHTML = `
-        <div class="fm-window-lapis" style="padding:18px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:9px;">
-          <div style="font-size:40px;">🏆</div>
-          <div class="font-cinzel" style="font-size:14.5px; font-weight:900; color:#4ade80; letter-spacing:1px;">CAMPEÃO DA SEASON!</div>
-          <div style="font-size:12px; color:#e2e8f0; line-height:1.45;">
-            Você já conquistou o <strong>Torneio Mundial</strong> nesta Season (${escapeHtml(getCurrentSeasonKey())})!
-          </div>
-          <div style="font-size:11px; color:#94a3b8; line-height:1.4;">
-            Os 11 duelistas do torneio agora estão liberados para revanches livres no <strong>Café dos Duelistas</strong>. O Torneio abre novamente na próxima Season!
-          </div>
-        </div>
-      `;
     } else {
-      const diffCfg = (typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty])
-        ? TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
-        : { rewardMult: 1, dpMul: 1 };
+      const diffClears = (state.tournamentDiffClears && state.tournamentDiffClears[diffKey])
+        ? state.tournamentDiffClears[diffKey]
+        : {};
+      if (!state.tournamentStageByDiff || typeof state.tournamentStageByDiff !== 'object') {
+        state.tournamentStageByDiff = { normal: Number(state.campaignUnlocked) || 0, hard: 0, legend: 0 };
+      }
+      const curStage = Number.isFinite(Number(state.tournamentStageByDiff[diffKey]))
+        ? Math.max(0, Math.min(CAMPAIGN_BOSSES.length, Number(state.tournamentStageByDiff[diffKey])))
+        : 0;
+      const runCleared = curStage >= CAMPAIGN_BOSSES.length;
+      const canRestart = typeof canRestartTournamentToday === 'function' ? canRestartTournamentToday() : false;
 
-      document.querySelectorAll('#tour-diff-bar [data-tour-diff]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tourDiff === activeTournamentDifficulty);
-      });
+      const restartBannerHtml = runCleared ? `
+        <div class="fm-window-lapis" style="padding:12px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:7px;">
+          <div class="font-cinzel" style="font-size:13px; font-weight:900; color:#4ade80; letter-spacing:0.06em;">🏆 TORNEIO CONCLUÍDO (${escapeHtml(String(diffCfg.title || diffKey).toUpperCase())})</div>
+          ${canRestart
+            ? `<button type="button" id="btn-tour-restart" class="fm-btn-gold" data-tour-restart-diff="${diffKey}" style="padding:8px 16px; font-size:10.5px;">↻ REFAZER TORNEIO</button>`
+            : `<div style="font-size:11px; color:var(--pc-ink-faint); font-weight:700;">Nova tentativa disponível amanhã</div>`}
+        </div>` : '';
 
       const rounds = [];
       const byRound = {};
@@ -2656,19 +2706,26 @@ function renderArenaHub() {
         byRound[rName].push(b);
       });
 
-      bossListEl.innerHTML = rounds.map(rName => {
+      bossListEl.innerHTML = restartBannerHtml + rounds.map(rName => {
         const cardsHtml = byRound[rName].map(b => {
-          const unlocked = b.id <= state.campaignUnlocked;
-          const cleared = Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]) || b.id < state.campaignUnlocked || (b.id === CAMPAIGN_BOSSES.length - 1 && state.campaignClearedFinal);
-          const isNext = unlocked && !cleared;
-          const goldVal = Math.round(b.reward * (diffCfg.rewardMult || 1));
-          const dustVal = Math.round((b.dustReward || 60) * (diffCfg.rewardMult || 1));
+          const clearedThisDiff = Boolean(diffClears[b.id]);
+          const relicOwned = Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]);
+          const clearedInRun = b.id < curStage;
+          const isCurrent = b.id === curStage;
+          const isLockedFuture = b.id > curStage;
+          const rw = (typeof getTournamentBossReward === 'function')
+            ? getTournamentBossReward(b, diffKey, !clearedThisDiff)
+            : { gold: b.reward, dust: b.dustReward || 25 };
+          const goldVal = rw.gold;
+          const dustVal = rw.dust;
           const relic = MILLENNIUM_RELICS.find(r => r.bossId === b.id);
           const relicShort = relic ? String(relic.name).replace(/\s+do\s+Milênio/i, '') : '';
-          const cardCls = !unlocked ? 'locked' : (isNext ? 'next' : '');
-          const btnHtml = !unlocked
+          const cardCls = isLockedFuture ? 'locked' : (isCurrent ? 'next' : '');
+          const btnHtml = isLockedFuture
             ? `<span style="font-size:12px; color:#8ea8d4; font-weight:800; padding:0 6px;">🔒</span>`
-            : `<button type="button" class="${isNext ? 'fm-btn-gold' : 'fm-btn'} start-boss-btn" data-boss-id="${b.id}" style="padding:7px 10px; font-size:10px; flex-shrink:0;">${isNext ? 'DESAFIAR' : 'REVANCHE'}</button>`;
+            : (clearedInRun
+              ? `<span style="font-size:10px; color:#4ade80; font-weight:800; padding:0 4px; white-space:nowrap;">✓ VENCIDO</span>`
+              : `<button type="button" class="fm-btn-gold start-boss-btn" data-boss-id="${b.id}" style="padding:7px 10px; font-size:10px; flex-shrink:0;">DESAFIAR</button>`);
 
           return `
             <div class="md-duelist-card ${cardCls}">
@@ -2676,8 +2733,8 @@ function renderArenaHub() {
                 <img src="${b.portrait || 'assets/bosses/tour_rex.png'}" alt="${escapeHtml(b.name)}" draggable="false" />
               </div>
               <div style="flex:1; min-width:0;">
-                <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${cleared ? '#86efac' : '#f4f7ff'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                  ${escapeHtml(b.name)} ${cleared ? '✓' : ''}
+                <div class="font-cinzel" style="font-size:12px; font-weight:800; color:${clearedInRun ? '#86efac' : '#f4f7ff'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${escapeHtml(b.name)} ${clearedInRun ? '✓' : ''}
                 </div>
                 <div style="font-size:10px; color:#5cb8ff; font-weight:700; margin-top:1px;">
                   ${escapeHtml(b.themeLabel || b.title || '')}
@@ -2685,7 +2742,7 @@ function renderArenaHub() {
                 <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
                   <span class="md-dtag tabular">🪙 +${goldVal.toLocaleString('pt-BR')} G</span>
                   <span class="md-dtag tabular" style="color:#f5d0fe; border-color:rgba(232,121,249,0.45);">✨ +${dustVal} Frag.</span>
-                  ${relic ? `<span class="md-dtag relic"><img src="${relic.img || relic.icon}" alt="" /> ${escapeHtml(relicShort)}${cleared ? ' ✓' : ''}</span>` : ''}
+                  ${relic ? `<span class="md-dtag relic"><img src="${relic.img || relic.icon}" alt="" /> ${escapeHtml(relicShort)}${relicOwned ? ' ✓' : ''}</span>` : ''}
                 </div>
               </div>
               ${btnHtml}

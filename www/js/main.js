@@ -381,6 +381,25 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const restartTourBtn = e.target.closest('#btn-tour-restart');
+  if (restartTourBtn) {
+    const diffKey = restartTourBtn.dataset.tourRestartDiff || activeTournamentDifficulty || 'normal';
+    const reqIdx = typeof getTournamentDifficultyReqRank === 'function' ? getTournamentDifficultyReqRank(diffKey) : 5;
+    if ((Number(state.rankedTierIdx) || 0) < reqIdx) return;
+    if (typeof canRestartTournamentToday === 'function' && !canRestartTournamentToday()) {
+      showFmDialog('↻ LIMITE DIÁRIO', 'Você já reiniciou o Torneio hoje. Tente novamente amanhã!', { titleColor: '#fde047' });
+      return;
+    }
+    if (!state.tournamentStageByDiff || typeof state.tournamentStageByDiff !== 'object') {
+      state.tournamentStageByDiff = { normal: 0, hard: 0, legend: 0 };
+    }
+    state.tournamentStageByDiff[diffKey] = 0;
+    state.tournamentReplayDate = getTodayStr();
+    saveState();
+    renderArenaHub();
+    return;
+  }
+
   const challengeBtn = e.target.closest('.start-challenge-btn');
   if (challengeBtn) {
     const ch = ARENA_CHALLENGES.find(c => c.id === challengeBtn.dataset.challengeId);
@@ -1562,7 +1581,7 @@ if (btnTourHelp) {
     if (typeof showFmDialog === 'function') {
       showFmDialog(
         '🏆 TORNEIO DO MILÊNIO',
-        'Enfrente os 11 duelistas oficiais em sequência (8.000 LP).\n\n• Sem limite de DP · 0⚡ Energia · 1x por Season.\n• 3 Dificuldades: Normal (1x), Avançado (1.5x) e Difícil (2x) — os mesmos personagens com decks temáticos cada vez mais fortes.\n• Chefes com ícone de Relíquia concedem uma Relíquia do Milênio na 1ª vitória!',
+        'Enfrente os 11 duelistas oficiais em sequência, do início até o Yami Yugi (8.000 LP · Sem limite de DP · 1⚡ por duelo).\n\n• Ranque mínimo por nível:\n  Normal: Campeão (1x)\n  Avançado: Lenda (1.4x)\n  Difícil: Mestre dos Duelistas (1.8x)\n\n• Ao concluir um nível, você pode usar "Refazer Torneio" 1x por dia, recomeçando do Joey Wheeler.\n• 1ª vitória em cada nível: recompensa cheia + 100% drop + Prêmio de Campeão.\n• Replays diários: recompensas reduzidas + 25% drop + 1 Booster ao zerar.',
         { titleColor: '#f3c85c' }
       );
     }
