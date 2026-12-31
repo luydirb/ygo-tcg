@@ -1264,9 +1264,9 @@ const TROPHY_DEFINITIONS = [
 ];
 
 const TOURNAMENT_DIFFICULTIES = {
-  normal: { key: 'normal', title: 'I · NORMAL',     sub: 'Deck Campeão · 1x',   lp: 8000, rewardMult: 1,   dpMul: 1.0,  topPoolRatio: 0.24, minFrontAtk: 1500, aceCopies: 2, highCount: 5, spellCount: 9, stapleQuota: 3, allowPowerSpells: true },
-  hard:   { key: 'hard',   title: 'II · DIFÍCIL',   sub: 'Deck Elite · 1.5x',   lp: 8000, rewardMult: 1.5, dpMul: 1.25, topPoolRatio: 0.14, minFrontAtk: 1650, aceCopies: 2, highCount: 6, spellCount: 9, stapleQuota: 5, allowPowerSpells: true },
-  legend: { key: 'legend', title: 'III · LENDÁRIO', sub: 'Deck Supremo · 2x',   lp: 8000, rewardMult: 2,   dpMul: 1.5,  topPoolRatio: 0.08, minFrontAtk: 1750, aceCopies: 3, highCount: 7, spellCount: 9, stapleQuota: 7, allowPowerSpells: true }
+  normal: { key: 'normal', title: 'Normal',   sub: 'Deck Campeão · 1x', lp: 8000, rewardMult: 1,   dpMul: 1.0,  topPoolRatio: 0.24, minFrontAtk: 1500, aceCopies: 2, highCount: 5, spellCount: 9, stapleQuota: 3, allowPowerSpells: true },
+  hard:   { key: 'hard',   title: 'Avançado', sub: 'Deck Elite · 1.5x', lp: 8000, rewardMult: 1.5, dpMul: 1.25, topPoolRatio: 0.14, minFrontAtk: 1650, aceCopies: 2, highCount: 6, spellCount: 9, stapleQuota: 5, allowPowerSpells: true },
+  legend: { key: 'legend', title: 'Difícil',  sub: 'Deck Supremo · 2x', lp: 8000, rewardMult: 2,   dpMul: 1.5,  topPoolRatio: 0.08, minFrontAtk: 1750, aceCopies: 3, highCount: 7, spellCount: 9, stapleQuota: 7, allowPowerSpells: true }
 };
 
 const CAMPAIGN_BOSSES = [

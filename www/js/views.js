@@ -87,7 +87,8 @@ function updateHUD() {
 
   let dupCount = 0;
   Object.values(state.owned).forEach(cnt => { if (cnt > 1) dupCount += (cnt - 1); });
-  document.getElementById('dup-total-badge').textContent = dupCount;
+  const dupBadgeEl = document.getElementById('dup-total-badge');
+  if (dupBadgeEl) dupBadgeEl.textContent = dupCount.toLocaleString('pt-BR');
 
   updateTrophiesNotifications();
   renderPalaceHub();
@@ -1746,6 +1747,7 @@ function renderShop() {
   } else if (activeShopSubtab === 'sell') {
     const dups = [];
     let totalValue = 0;
+    let totalExtra = 0;
     const seenSellIds = new Set();
 
     cardPool.forEach(card => {
@@ -1757,10 +1759,13 @@ function renderShop() {
         const info = RARITY_CONFIG[card.rarity] || RARITY_CONFIG['Comum'];
         const val = extra * info.sell;
         totalValue += val;
+        totalExtra += extra;
         dups.push({ card, extra, unitSell: info.sell, totalSell: val });
       }
     });
 
+    const dupBadgeEl = document.getElementById('dup-total-badge');
+    if (dupBadgeEl) dupBadgeEl.textContent = totalExtra.toLocaleString('pt-BR');
     document.getElementById('dup-sell-value').textContent = totalValue.toLocaleString('pt-BR');
     document.getElementById('btn-sell-all-dups').disabled = dups.length === 0;
 
@@ -1938,13 +1943,13 @@ function renderDeckBuilder() {
         return `<span style="display:inline-flex; align-items:center; gap:2px; margin-right:5px;" title="${rm.pt}"><img src="${rm.icon}" alt="${rm.pt}" style="width:12px; height:12px; object-fit:contain;" />${n}</span>`;
       }).join('');
     } else {
-      attrSummaryEl.textContent = 'Toque na carta para remover';
+      attrSummaryEl.textContent = 'Cartas no Deck';
     }
   }
 
   const currentEl = document.getElementById('deck-builder-current');
   if (!count) {
-    currentEl.innerHTML = `<span style="font-size:10.5px; color:var(--text-muted); padding:4px;">Nenhuma carta neste slot. Use MONTAR AUTO ou toque abaixo.</span>`;
+    currentEl.innerHTML = `<span style="font-size:10.5px; color:var(--text-muted); padding:4px;">Slot vazio.</span>`;
   } else {
     currentEl.innerHTML = deckIds.map((entry, idx) => {
       const { id: cid, variant } = parseDeckEntry(entry);
@@ -2559,7 +2564,7 @@ function renderArenaChallenges() {
   let cafeDuelistsHtml = '';
   if (typeof hasUnlockedCafeTournamentDuelists === 'function' && hasUnlockedCafeTournamentDuelists() && typeof CAMPAIGN_BOSSES !== 'undefined') {
     cafeDuelistsHtml = `
-      <div class="md-round-hdr" style="margin-top:6px;">☕ DUELISTAS DO TORNEIO (LIBERADOS NO CAFÉ)</div>
+      <div class="md-round-hdr" style="margin-top:6px;">☕ DUELISTAS DO TORNEIO</div>
       ${CAMPAIGN_BOSSES.map(b => `
         <div class="md-duelist-card">
           <div class="md-d-av">
@@ -2651,7 +2656,7 @@ function renderArenaHub() {
         byRound[rName].push(b);
       });
 
-      bossListEl.innerHTML = `<div style="font-size:10px; color:#93c5fd; text-align:center; padding:2px 4px;">✦ Sem limite de DP · 0⚡ Energia · 1x por Season (${escapeHtml(typeof getCurrentSeasonKey === 'function' ? getCurrentSeasonKey() : '')})</div>` + rounds.map(rName => {
+      bossListEl.innerHTML = rounds.map(rName => {
         const cardsHtml = byRound[rName].map(b => {
           const unlocked = b.id <= state.campaignUnlocked;
           const cleared = Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]) || b.id < state.campaignUnlocked || (b.id === CAMPAIGN_BOSSES.length - 1 && state.campaignClearedFinal);
@@ -2702,7 +2707,7 @@ function renderArenaHub() {
     if (dpCapEl) {
       dpCapEl.textContent = dpCap
         ? `⚡ Limite do Rank: ${dpCap.toLocaleString('pt-BR')} DP`
-        : '⚡ Sem limite de DP (Rank Máximo!)';
+        : '⚡ Sem limite de DP';
     }
     document.getElementById('ranked-win-streak').textContent = `${state.rankedWinStreak} / 5`;
     document.getElementById('ranked-loss-streak').textContent = `${state.rankedLossStreak} / 3`;
@@ -2725,8 +2730,8 @@ function renderArenaHub() {
         deckNmEl.textContent = (slot && slot.name) ? slot.name : `Deck ${(state.activeDeckSlot || 0) + 1}`;
         deckSubEl.textContent = `${state.customDeck.length} cartas · ${dp.toLocaleString('pt-BR')} DP`;
       } else {
-        deckNmEl.textContent = 'Auto-Deck Automático';
-        deckSubEl.textContent = 'Usa suas melhores cartas da coleção';
+        deckNmEl.textContent = 'Auto-Deck';
+        deckSubEl.textContent = '';
       }
     }
   } else if (activeArenaTab === 'quiz') {
@@ -3307,26 +3312,6 @@ function renderProfileScreen() {
   }).join('');
 
   const curAvatar = state.avatar || 'assets/avatars/default.jpg';
-  const avatarGalleryList = (typeof getAllAvatarOptions === 'function')
-    ? getAllAvatarOptions()
-    : [
-        { path: 'assets/avatars/default.jpg',      name: 'Padrão',  starter: true },
-        { path: 'assets/avatars/toon_mermaid.png', name: 'Sereia',  starter: true },
-        { path: 'assets/avatars/toon_skull.png',   name: 'Caveira', starter: true },
-        { path: 'assets/avatars/toon_dmg.png',     name: 'Maga',    starter: true },
-        { path: 'assets/avatars/toon_dragon.jpg',  name: 'Dragão',  starter: true }
-      ];
-  const unlockedAvCount = avatarGalleryList.filter(a => (typeof isAvatarUnlocked === 'function' ? isAvatarUnlocked(a.path) : a.starter)).length;
-  const avatarGalleryHtml = avatarGalleryList.map(item => {
-    const unlocked = typeof isAvatarUnlocked === 'function' ? isAvatarUnlocked(item.path) : item.starter;
-    const active = item.path === curAvatar;
-    const lockHtml = unlocked ? '' : '<span class="prof-av-lock">🔒</span>';
-    return `
-      <button type="button" class="prof-av-tile profile-avatar-pick ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-avatar-url="${item.path}" data-avatar-name="${escapeHtml(item.name)}" data-avatar-unlocked="${unlocked ? '1' : '0'}" title="${unlocked ? escapeHtml(item.name) : `Duele contra ${escapeHtml(item.name)} no Torneio`}">
-        <img src="${item.path}" alt="${escapeHtml(item.name)}" draggable="false" />
-        ${lockHtml}
-      </button>`;
-  }).join('');
   const friendCodeFormatted = (typeof formatFriendCode === 'function') ? formatFriendCode(state.friendCode) : (state.friendCode || '--------');
 
   body.innerHTML = `
@@ -3376,7 +3361,7 @@ function renderProfileScreen() {
     <div class="md-panel">
       <div class="md-sec-title">
         <span>Registro de Duelos</span>
-        <span class="md-sec-sub tabular">${totalWins}V · ${totalLosses}D no total</span>
+        <span class="md-sec-sub tabular">${totalWins}V · ${totalLosses}D</span>
       </div>
       <div class="md-mode-grid tabular">
         <div class="md-mode-card">
@@ -3416,17 +3401,9 @@ function renderProfileScreen() {
     <div class="md-panel">
       <div class="md-sec-title">
         <span>Relíquias do Milênio</span>
-        <span class="md-sec-sub tabular">${relicsEarned} / ${relicsList.length || 7} conquistadas</span>
+        <span class="md-sec-sub tabular">${relicsEarned} / ${relicsList.length || 7}</span>
       </div>
       <div class="md-relics-grid">${relicsHtml}</div>
-    </div>
-
-    <div class="md-panel">
-      <div class="md-sec-title">
-        <span>Avatares</span>
-        <span class="md-sec-sub tabular">${unlockedAvCount} / ${avatarGalleryList.length} liberados</span>
-      </div>
-      <div class="prof-av-grid">${avatarGalleryHtml}</div>
     </div>
 
     <div class="md-panel">
@@ -3439,8 +3416,255 @@ function renderProfileScreen() {
           ${state.loggedIn ? 'CONTA &amp; AVATAR' : 'ENTRAR / CADASTRAR'}
         </button>
       </div>
+      <button type="button" class="fm-btn" id="btn-prof-preview-public" style="width:100%; margin-top:7px; padding:7px; font-size:10px;">
+        👁 VER MEU PERFIL PÚBLICO
+      </button>
     </div>
   `;
+}
+
+let _currentPublicProfileUid = null;
+
+function renderPublicProfileContent(profile) {
+  const body = document.getElementById('public-profile-body');
+  if (!body || !profile) return;
+
+  const pc = (profile.public_card && typeof profile.public_card === 'object') ? profile.public_card : {};
+  const lvlVal = pc.level
+    ? Number(pc.level)
+    : ((typeof getDuelistLevelInfo === 'function') ? getDuelistLevelInfo(pc.duelistXp || 0).level : 1);
+  const tierName = profile.ranked_tier
+    || ((typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[Number(pc.rankedTierIdx) || 0]) || 'BRONZE');
+
+  const totalWins = Number.isFinite(Number(pc.duelsWon)) ? Number(pc.duelsWon) : (Number(profile.duels_won) || 0);
+  const totalLosses = Number(pc.duelsLost) || 0;
+  const totalDuels = totalWins + totalLosses;
+  const winRate = totalDuels > 0 ? Math.round((totalWins / totalDuels) * 100) : 0;
+  const packsOpened = Number(pc.packsOpened) || 0;
+  const uniqueOwned = Number(pc.uniqueOwned) || 0;
+
+  const dm = (pc.duelsByMode && typeof pc.duelsByMode === 'object') ? pc.duelsByMode : {};
+  const mTour = dm.tournament || { played: 0, won: 0 };
+  const mPvp  = dm.pvp        || { played: 0, won: 0 };
+  const mTrn  = dm.training   || { played: 0, won: 0 };
+
+  const rawFavs = Array.isArray(pc.favoriteCards) ? pc.favoriteCards.map(Number).filter(Boolean).slice(0, 3) : [];
+  const favHtml = [0, 1, 2].map(idx => {
+    const cid = rawFavs[idx];
+    const card = (cid && typeof cardPool !== 'undefined') ? cardPool.find(c => c.id === cid) : null;
+    if (!card) {
+      return `
+        <div class="md-fav-slot empty" style="min-height:110px; cursor:default;">
+          <span style="font-size:14px; color:var(--pc-ink-faint);">—</span>
+        </div>`;
+    }
+    return `
+      <div class="md-fav-slot" data-pub-inspect-card="${card.id}" title="Toque para ampliar">
+        <div class="md-fav-art">
+          <img src="${getCardArtUrl(card.id)}" alt="${escapeHtml(card.name)}" />
+          <span class="md-fav-tag">#${idx + 1}</span>
+        </div>
+        <div class="md-fav-nm">${escapeHtml(card.name)}</div>
+      </div>`;
+  }).join('');
+
+  // Resolve pinned trophies (supports pre-evaluated array OR raw trophy IDs fallback)
+  let pinnedList = [];
+  if (Array.isArray(pc.pinnedTrophies) && pc.pinnedTrophies.length) {
+    pinnedList = pc.pinnedTrophies.slice(0, 3);
+  } else if (Array.isArray(pc.pinnedTrophyIds) && pc.pinnedTrophyIds.length && typeof TROPHY_DEFINITIONS !== 'undefined') {
+    const claimedMap = (pc.claimedTrophies && typeof pc.claimedTrophies === 'object') ? pc.claimedTrophies : {};
+    const tierKeys = ['locked', 'bronze', 'silver', 'gold', 'platinum'];
+    const tierLabels = ['—', 'Bronze', 'Prata', 'Ouro', 'Platina'];
+    pinnedList = pc.pinnedTrophyIds.slice(0, 3).map(tid => {
+      const def = TROPHY_DEFINITIONS.find(d => d.id === tid);
+      if (!def) return null;
+      const tierNum = Math.max(0, Math.min(4, Number(claimedMap[tid]) || 0));
+      if (!tierNum) return null;
+      return { id: tid, name: def.name, icon: def.icon, tierKey: tierKeys[tierNum], tierLabel: tierLabels[tierNum] };
+    }).filter(Boolean);
+  }
+  const pinnedHtml = [0, 1, 2].map(idx => {
+    const t = pinnedList[idx];
+    if (!t) {
+      return `
+        <div class="md-pin-card empty" style="min-height:86px; cursor:default;">
+          <span style="font-size:13px; color:var(--pc-ink-faint);">—</span>
+        </div>`;
+    }
+    const pal = (typeof MD_TROPHY_MEDAL_PALETTE !== 'undefined' && MD_TROPHY_MEDAL_PALETTE[t.tierKey])
+      ? MD_TROPHY_MEDAL_PALETTE[t.tierKey]
+      : { textColor: '#f5d276' };
+    return `
+      <div class="md-pin-card">
+        ${buildRelicTrophyMedalSVG(t.icon, t.tierKey || 'bronze', 'md-medal-sm')}
+        <div class="md-pin-nm">${escapeHtml(t.name || '')}</div>
+        <div class="md-pin-tier" style="color:${pal.textColor};">${escapeHtml(t.tierLabel || '')}</div>
+      </div>`;
+  }).join('');
+
+  const relicsList = (typeof MILLENNIUM_RELICS !== 'undefined') ? MILLENNIUM_RELICS : [];
+  const relicIdSet = new Set(
+    Array.isArray(pc.relicIds)
+      ? pc.relicIds.map(Number)
+      : (pc.campaignFirstClear && typeof pc.campaignFirstClear === 'object'
+          ? Object.keys(pc.campaignFirstClear).filter(k => pc.campaignFirstClear[k]).map(Number)
+          : [])
+  );
+  const relicsEarned = relicsList.filter(r => relicIdSet.has(Number(r.bossId))).length;
+  const relicsHtml = relicsList.map(r => {
+    const owned = relicIdSet.has(Number(r.bossId));
+    return `
+      <div class="pub-relic-chip ${owned ? '' : 'locked'}" title="${escapeHtml(r.name)}">
+        <img src="${r.icon}" alt="${escapeHtml(r.name)}" draggable="false" />
+      </div>`;
+  }).join('');
+
+  const fcRaw = String(profile.friend_code || '').replace(/[^0-9]/g, '').slice(0, 8);
+  const fcFmt = (typeof formatFriendCode === 'function') ? formatFriendCode(fcRaw) : (fcRaw || '--------');
+  const avatarUrl = profile.avatar || 'assets/avatars/default.jpg';
+
+  const rel = profile.friendship_status || 'none';
+  const fid = profile.friendship_id ? Number(profile.friendship_id) : 0;
+  let actionsHtml = '';
+  if (rel === 'self') {
+    actionsHtml = '';
+  } else if (rel === 'friends') {
+    actionsHtml = `
+      <div style="flex:1 1 auto; text-align:center; padding:7px 10px; border-radius:10px; background:rgba(34,197,94,0.14); border:1px solid rgba(134,239,172,0.45); color:#86efac; font-family:var(--font-head); font-size:10.5px; font-weight:800;">✓ AMIGOS</div>
+      <button type="button" class="fm-btn-crimson btn-pub-friend-remove" data-fid="${fid}" data-uid="${escapeHtml(profile.user_id)}" style="padding:8px 12px; font-size:10px;">REMOVER</button>`;
+  } else if (rel === 'incoming') {
+    actionsHtml = `
+      <button type="button" class="fm-btn-gold btn-pub-friend-accept" data-fid="${fid}" data-uid="${escapeHtml(profile.user_id)}" style="padding:8px 10px; font-size:10.5px;">✓ ACEITAR PEDIDO</button>
+      <button type="button" class="fm-btn-crimson btn-pub-friend-reject" data-fid="${fid}" data-uid="${escapeHtml(profile.user_id)}" style="padding:8px 10px; font-size:10.5px;">RECUSAR</button>`;
+  } else if (rel === 'outgoing') {
+    actionsHtml = `
+      <button type="button" class="fm-btn" disabled style="padding:8px 10px; font-size:10.5px; opacity:0.65;">PEDIDO ENVIADO</button>
+      <button type="button" class="fm-btn-crimson btn-pub-friend-reject" data-fid="${fid}" data-uid="${escapeHtml(profile.user_id)}" style="padding:8px 10px; font-size:10.5px;">CANCELAR</button>`;
+  } else {
+    actionsHtml = `
+      <button type="button" class="fm-btn-gold btn-pub-friend-add" data-uid="${escapeHtml(profile.user_id)}" style="padding:9px 12px; font-size:11px;">+ ADICIONAR AMIGO</button>`;
+  }
+
+  body.innerHTML = `
+    <div class="pub-prof-section">
+      <div class="md-profile-top">
+        <div class="md-avatar-wrap">
+          <div class="md-avatar-ring">
+            <img src="${avatarUrl}" alt="Avatar" draggable="false" />
+          </div>
+          <div class="md-lvl-badge">NV. ${lvlVal}</div>
+        </div>
+        <div class="md-prof-info">
+          <div class="md-prof-name-row">
+            <div class="md-prof-name">${escapeHtml(profile.username || 'Duelista')}</div>
+            <div class="md-pvp-pill">◆ ${escapeHtml(tierName)}</div>
+          </div>
+          <div style="font-size:11px; color:var(--pc-ink-faint); margin-top:2px;">
+            ${profile.login ? '@' + escapeHtml(profile.login) : 'Duelista'}
+          </div>
+          <div class="prof-code-row tabular" style="margin-top:6px; padding:5px 8px;">
+            <span class="prof-code-val" style="font-size:12px;">${escapeHtml(fcFmt)}</span>
+            ${fcRaw ? `<button type="button" class="md-btn-mini" id="btn-pub-copy-code" data-friend-code="${escapeHtml(fcRaw)}" style="padding:3px 8px; font-size:9.5px;">COPIAR</button>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="md-stats-grid tabular" style="margin-top:4px; padding-top:8px;">
+        <div class="md-stat-box"><div class="md-stat-val">${totalDuels}</div><div class="md-stat-lbl">Duelos</div></div>
+        <div class="md-stat-box"><div class="md-stat-val gold">${winRate}%</div><div class="md-stat-lbl">Win Rate</div></div>
+        <div class="md-stat-box"><div class="md-stat-val">${packsOpened}</div><div class="md-stat-lbl">Boosters</div></div>
+        <div class="md-stat-box"><div class="md-stat-val">${uniqueOwned}</div><div class="md-stat-lbl">Cartas</div></div>
+      </div>
+    </div>
+
+    <div class="pub-prof-section">
+      <div class="md-sec-title" style="margin-bottom:0;">
+        <span>Registro de Duelos</span>
+        <span class="md-sec-sub tabular">${totalWins}V · ${totalLosses}D</span>
+      </div>
+      <div class="md-mode-grid tabular">
+        <div class="md-mode-card">
+          <div class="md-mode-name">Torneio</div>
+          <div class="md-mode-count">${mTour.played || 0}</div>
+          <div class="md-mode-sub"><b>${mTour.won || 0}V</b> · ${Math.max(0, (mTour.played || 0) - (mTour.won || 0))}D</div>
+        </div>
+        <div class="md-mode-card">
+          <div class="md-mode-name">Arena PvP</div>
+          <div class="md-mode-count">${mPvp.played || 0}</div>
+          <div class="md-mode-sub"><b>${mPvp.won || 0}V</b> · ${Math.max(0, (mPvp.played || 0) - (mPvp.won || 0))}D</div>
+        </div>
+        <div class="md-mode-card">
+          <div class="md-mode-name">Treino</div>
+          <div class="md-mode-count">${mTrn.played || 0}</div>
+          <div class="md-mode-sub"><b>${mTrn.won || 0}V</b> · ${Math.max(0, (mTrn.played || 0) - (mTrn.won || 0))}D</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pub-prof-section">
+      <div class="md-sec-title" style="margin-bottom:0;">
+        <span>Cartas Favoritas</span>
+      </div>
+      <div class="md-fav-grid">${favHtml}</div>
+    </div>
+
+    <div class="pub-prof-section">
+      <div class="md-sec-title" style="margin-bottom:0;">
+        <span>Troféus em Destaque</span>
+      </div>
+      <div class="md-pinned-row">${pinnedHtml}</div>
+    </div>
+
+    <div class="pub-prof-section">
+      <div class="md-sec-title" style="margin-bottom:0;">
+        <span>Relíquias do Milênio</span>
+        <span class="md-sec-sub tabular">${relicsEarned} / ${relicsList.length || 7}</span>
+      </div>
+      <div class="pub-relics-row">${relicsHtml}</div>
+    </div>
+
+    ${actionsHtml ? `<div class="pub-prof-actions">${actionsHtml}</div>` : ''}
+  `;
+}
+
+async function openPublicProfileModal(userId, localSelfPreview = false) {
+  const modal = document.getElementById('modal-public-profile');
+  const body = document.getElementById('public-profile-body');
+  if (!modal || !body) return;
+  _currentPublicProfileUid = userId || null;
+  modal.classList.add('open');
+
+  if (localSelfPreview || (typeof sbUser !== 'undefined' && sbUser && userId === sbUser.id)) {
+    const snap = (typeof buildPublicProfileCardSnapshot === 'function') ? buildPublicProfileCardSnapshot() : {};
+    renderPublicProfileContent({
+      user_id: (typeof sbUser !== 'undefined' && sbUser) ? sbUser.id : 'self',
+      username: state.username || 'Duelista',
+      login: state.login || '',
+      avatar: state.avatar || 'assets/avatars/default.jpg',
+      friend_code: state.friendCode || '',
+      ranked_tier: (typeof RANKED_TIERS !== 'undefined' && RANKED_TIERS[state.rankedTierIdx]) || 'BRONZE',
+      duels_won: (state.stats && state.stats.duelsWon) || 0,
+      pvp_won: (state.stats && state.stats.pvpWon) || 0,
+      public_card: snap,
+      friendship_status: 'self',
+      friendship_id: null
+    });
+    return;
+  }
+
+  body.innerHTML = `<div style="text-align:center; padding:24px 12px; color:var(--pc-ink-faint); font-size:12.5px;">Carregando perfil...</div>`;
+  if (typeof fetchPublicDuelistProfile !== 'function') {
+    body.innerHTML = `<div style="text-align:center; padding:24px 12px; color:#f87171; font-size:12.5px;">Serviço indisponível.</div>`;
+    return;
+  }
+  const res = await fetchPublicDuelistProfile(userId);
+  if (_currentPublicProfileUid !== userId) return;
+  if (!res || !res.ok || !res.profile) {
+    body.innerHTML = `<div style="text-align:center; padding:24px 12px; color:#f87171; font-size:12.5px;">${escapeHtml((res && res.error) || 'Não foi possível carregar o perfil.')}</div>`;
+    return;
+  }
+  renderPublicProfileContent(res.profile);
 }
 
 function updateTrophiesNotifications() {
@@ -3486,7 +3710,7 @@ function renderTrophies() {
   const earnedCount = list.filter(t => t.claimedTier > 0).length;
   const pinnedCount = list.filter(t => t.isPinned).length;
   const sumEl = document.getElementById('trophies-header-summary');
-  if (sumEl) sumEl.textContent = `${earnedCount} / ${list.length} Troféus conquistados • Degraus concedem XP e Ouro`;
+  if (sumEl) sumEl.textContent = `${earnedCount} / ${list.length} conquistados`;
   const pinEl = document.getElementById('trophies-pin-counter');
   if (pinEl) pinEl.textContent = `★ ${pinnedCount} / 3 no Perfil`;
 
@@ -3524,7 +3748,7 @@ function renderTrophies() {
                 <span class="md-t-pill ${t.displayTierKey}">${t.displayTierLabel}</span>
               </div>
               <div style="font-size:10.5px; color:var(--md-muted); margin-top:2px;">
-                ${t.isMax ? 'Marco máximo (Platina) alcançado!' : escapeHtml(t.desc)}
+                ${t.isMax ? 'Platina' : escapeHtml(t.desc)}
               </div>
               ${!t.canClaim && !t.isMax ? `
                 <div style="margin-top:5px; display:flex; align-items:center; gap:6px;">
@@ -3574,7 +3798,7 @@ function renderTrophies() {
           <div class="deck-mini-strip">${thumbsHtml}</div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span class="tabular" style="font-size:10px; font-weight:700; color:${(ready || isSealed) ? '#4ade80' : 'var(--md-muted)'};">
-              ${isSealed ? 'Baralho completo selado permanentemente' : `Cartas prontas: ${ownedInDeck} / ${deck.cards.length}`}
+              ${isSealed ? 'Selado' : `Cartas prontas: ${ownedInDeck} / ${deck.cards.length}`}
             </span>
             ${isSealed ? `
               <span class="font-cinzel" style="padding:4px 9px; font-size:9.5px; font-weight:900; color:#86efac; border:1px solid rgba(74,222,128,0.45); background:rgba(6,95,70,0.3);">SELADO ✓</span>

@@ -855,6 +855,12 @@ if (profileViewEl) {
       if (typeof openFriendsModal === 'function') openFriendsModal();
       return;
     }
+    if (e.target.closest('#btn-prof-preview-public')) {
+      if (typeof openPublicProfileModal === 'function') {
+        openPublicProfileModal((typeof sbUser !== 'undefined' && sbUser) ? sbUser.id : 'self', true);
+      }
+      return;
+    }
     if (e.target.closest('#btn-prof-open-auth')) {
       if (typeof renderAuthModal === 'function') renderAuthModal();
       const authModal = document.getElementById('modal-auth');
@@ -1556,7 +1562,7 @@ if (btnTourHelp) {
     if (typeof showFmDialog === 'function') {
       showFmDialog(
         '🏆 TORNEIO DO MILÊNIO',
-        'Enfrente os 11 duelistas oficiais em sequência (8.000 LP).\n\n• 3 Dificuldades: Normal (1x), Difícil (1.5x) e Lendário (2x) — os mesmos personagens com decks temáticos cada vez mais complexos (cartas FM1–FM6, sem Ritual/Fusão).\n• Chefes com ícone de Relíquia concedem uma Relíquia do Milênio na 1ª vitória!',
+        'Enfrente os 11 duelistas oficiais em sequência (8.000 LP).\n\n• Sem limite de DP · 0⚡ Energia · 1x por Season.\n• 3 Dificuldades: Normal (1x), Avançado (1.5x) e Difícil (2x) — os mesmos personagens com decks temáticos cada vez mais fortes.\n• Chefes com ícone de Relíquia concedem uma Relíquia do Milênio na 1ª vitória!',
         { titleColor: '#f3c85c' }
       );
     }
@@ -2555,41 +2561,62 @@ async function refreshFriendsModal() {
   if (reqBadge) reqBadge.textContent = String(incoming.length);
 
   if (!friends.length) {
-    listEl.innerHTML = '<div style="font-size:11px; color:#94a3b8; text-align:center; padding:14px;">Nenhum amigo adicionado ainda. Busque pelo login acima!</div>';
+    listEl.innerHTML = '<div style="font-size:11px; color:#94a3b8; text-align:center; padding:14px;">Nenhum amigo ainda.</div>';
   } else {
-    listEl.innerHTML = friends.map(f => `
-      <div class="fm-window" style="padding:7px 9px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <div style="min-width:0;">
-          <div style="font-size:12px; font-weight:800; color:#f4f7ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(f.display_name || 'Duelista')}</div>
-          <div style="font-size:10px; color:#7dd3fc;">@${escapeHtml(f.login || 'sem-login')}</div>
+    listEl.innerHTML = friends.map(f => {
+      const av = f.avatar || 'assets/avatars/default.jpg';
+      const fc = (f.friend_code && typeof formatFriendCode === 'function') ? ` · ${formatFriendCode(f.friend_code)}` : '';
+      return `
+      <div class="friend-row">
+        <button type="button" class="friend-row-info btn-open-public-profile" data-uid="${escapeHtml(f.user_id)}">
+          <img src="${av}" alt="" class="friend-av" draggable="false" />
+          <div style="min-width:0;">
+            <div style="font-size:12px; font-weight:800; color:var(--pc-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(f.display_name || 'Duelista')}</div>
+            <div style="font-size:10px; color:var(--pc-ink-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@${escapeHtml(f.login || 'sem-login')}${escapeHtml(fc)}</div>
+          </div>
+        </button>
+        <div class="friend-row-actions">
+          <button type="button" class="fm-btn btn-open-public-profile" data-uid="${escapeHtml(f.user_id)}" style="padding:4px 8px; font-size:9.5px;">PERFIL</button>
+          <button type="button" class="fm-btn-crimson btn-friend-remove" data-fid="${f.friendship_id}" style="padding:4px 7px; font-size:9.5px;" title="Remover amigo">✕</button>
         </div>
-        <button type="button" class="fm-btn-crimson btn-friend-remove" data-fid="${f.friendship_id}" style="padding:4px 8px; font-size:9.5px; flex-shrink:0;">REMOVER</button>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   }
 
-  const inHtml = incoming.map(r => `
-    <div class="fm-window-lapis" style="padding:7px 9px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-      <div style="min-width:0;">
-        <div style="font-size:11.5px; font-weight:800; color:#fde047;">${escapeHtml(r.display_name || 'Duelista')}</div>
-        <div style="font-size:9.5px; color:#93c5fd;">@${escapeHtml(r.login || '')} · quer ser seu amigo</div>
-      </div>
-      <div style="display:flex; gap:4px; flex-shrink:0;">
+  const inHtml = incoming.map(r => {
+    const av = r.avatar || 'assets/avatars/default.jpg';
+    return `
+    <div class="friend-row" style="border-color:var(--pc-badge-border);">
+      <button type="button" class="friend-row-info btn-open-public-profile" data-uid="${escapeHtml(r.user_id)}">
+        <img src="${av}" alt="" class="friend-av" draggable="false" />
+        <div style="min-width:0;">
+          <div style="font-size:11.5px; font-weight:800; color:var(--pc-nav-active-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.display_name || 'Duelista')}</div>
+          <div style="font-size:9.5px; color:var(--pc-ink-faint);">@${escapeHtml(r.login || '')} · pedido recebido</div>
+        </div>
+      </button>
+      <div class="friend-row-actions">
         <button type="button" class="fm-btn-gold btn-friend-accept" data-fid="${r.friendship_id}" style="padding:4px 8px; font-size:9.5px;">✓</button>
         <button type="button" class="fm-btn-crimson btn-friend-reject" data-fid="${r.friendship_id}" style="padding:4px 8px; font-size:9.5px;">✕</button>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 
-  const outHtml = outgoing.map(r => `
-    <div class="fm-window" style="padding:7px 9px; display:flex; align-items:center; justify-content:space-between; gap:6px; opacity:0.85;">
-      <div style="min-width:0;">
-        <div style="font-size:11.5px; font-weight:800; color:#cbd5e1;">${escapeHtml(r.display_name || 'Duelista')}</div>
-        <div style="font-size:9.5px; color:#94a3b8;">@${escapeHtml(r.login || '')} · pedido enviado</div>
+  const outHtml = outgoing.map(r => {
+    const av = r.avatar || 'assets/avatars/default.jpg';
+    return `
+    <div class="friend-row" style="opacity:0.86;">
+      <button type="button" class="friend-row-info btn-open-public-profile" data-uid="${escapeHtml(r.user_id)}">
+        <img src="${av}" alt="" class="friend-av" draggable="false" />
+        <div style="min-width:0;">
+          <div style="font-size:11.5px; font-weight:800; color:var(--pc-ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.display_name || 'Duelista')}</div>
+          <div style="font-size:9.5px; color:var(--pc-ink-faint);">@${escapeHtml(r.login || '')} · pedido enviado</div>
+        </div>
+      </button>
+      <div class="friend-row-actions">
+        <button type="button" class="fm-btn btn-friend-reject" data-fid="${r.friendship_id}" style="padding:4px 8px; font-size:9.5px;">CANCELAR</button>
       </div>
-      <button type="button" class="fm-btn btn-friend-reject" data-fid="${r.friendship_id}" style="padding:4px 8px; font-size:9.5px;">CANCELAR</button>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 
   reqEl.innerHTML = (inHtml || outHtml)
     ? (inHtml + outHtml)
@@ -2647,14 +2674,18 @@ function initFriendsModalListeners() {
       }
       resultsEl.style.display = 'flex';
       resultsEl.innerHTML = res.results.map(u => {
+        const av = u.avatar || 'assets/avatars/default.jpg';
         const fc = (u.friend_code && typeof formatFriendCode === 'function') ? ` · ${formatFriendCode(u.friend_code)}` : '';
         return `
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 6px; background:rgba(12,22,48,0.85); border:1px solid rgba(59,130,246,0.3);">
-          <div style="min-width:0;">
-            <div style="font-size:11.5px; font-weight:800; color:#f1f5f9;">${escapeHtml(u.display_name || 'Duelista')}</div>
-            <div style="font-size:9.5px; color:#7dd3fc;">@${escapeHtml(u.login || '')}${escapeHtml(fc)}</div>
-          </div>
-          <button type="button" class="fm-btn-gold btn-friend-add" data-uid="${u.user_id}" style="padding:4px 9px; font-size:9.5px; flex-shrink:0;">+ ADICIONAR</button>
+        <div class="friend-row" style="padding:5px 7px;">
+          <button type="button" class="friend-row-info btn-open-public-profile" data-uid="${escapeHtml(u.user_id)}">
+            <img src="${av}" alt="" class="friend-av" style="width:32px; height:32px;" draggable="false" />
+            <div style="min-width:0;">
+              <div style="font-size:11.5px; font-weight:800; color:var(--pc-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(u.display_name || 'Duelista')}</div>
+              <div style="font-size:9.5px; color:var(--pc-ink-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@${escapeHtml(u.login || '')}${escapeHtml(fc)}</div>
+            </div>
+          </button>
+          <button type="button" class="fm-btn-gold btn-friend-add" data-uid="${escapeHtml(u.user_id)}" style="padding:4px 9px; font-size:9.5px; flex-shrink:0;">+ ADD</button>
         </div>
       `;
       }).join('');
@@ -2665,6 +2696,14 @@ function initFriendsModalListeners() {
 
   if (modal) {
     modal.addEventListener('click', async (e) => {
+      const openProfBtn = e.target.closest('.btn-open-public-profile');
+      if (openProfBtn) {
+        const uid = openProfBtn.dataset.uid;
+        if (uid && typeof openPublicProfileModal === 'function') {
+          openPublicProfileModal(uid);
+        }
+        return;
+      }
       const addBtn = e.target.closest('.btn-friend-add');
       if (addBtn) {
         addBtn.disabled = true;
@@ -2701,4 +2740,75 @@ function initFriendsModalListeners() {
       }
     });
   }
+}
+
+// Public Profile Modal delegated listeners
+const pubProfModalEl = document.getElementById('modal-public-profile');
+if (pubProfModalEl) {
+  pubProfModalEl.addEventListener('click', async (e) => {
+    const cardTile = e.target.closest('[data-pub-inspect-card]');
+    if (cardTile) {
+      const cid = Number(cardTile.dataset.pubInspectCard);
+      if (cid && typeof openCardInspection === 'function') {
+        openCardInspection(cid, 'normal');
+      }
+      return;
+    }
+    const copyBtn = e.target.closest('#btn-pub-copy-code');
+    if (copyBtn) {
+      const raw = String(copyBtn.dataset.friendCode || '');
+      if (raw && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(raw).catch(() => {});
+      }
+      copyBtn.textContent = 'COPIADO ✓';
+      setTimeout(() => { copyBtn.textContent = 'COPIAR'; }, 1400);
+      return;
+    }
+    const addBtn = e.target.closest('.btn-pub-friend-add');
+    if (addBtn) {
+      const uid = addBtn.dataset.uid;
+      addBtn.disabled = true;
+      const r = await sendFriendRequestByUserId(uid);
+      if (r.ok) {
+        if (typeof refreshFriendsModal === 'function') refreshFriendsModal();
+        openPublicProfileModal(uid);
+      } else {
+        addBtn.disabled = false;
+        showFmDialog('AMIGOS', r.error || 'Não foi possível enviar o pedido.');
+      }
+      return;
+    }
+    const accBtn = e.target.closest('.btn-pub-friend-accept');
+    if (accBtn) {
+      const r = await respondFriendRequest(Number(accBtn.dataset.fid), true);
+      if (r.ok) {
+        if (typeof refreshFriendsModal === 'function') refreshFriendsModal();
+        openPublicProfileModal(accBtn.dataset.uid);
+      } else {
+        showFmDialog('AMIGOS', r.error || 'Erro ao aceitar pedido.');
+      }
+      return;
+    }
+    const rejBtn = e.target.closest('.btn-pub-friend-reject');
+    if (rejBtn) {
+      const r = await respondFriendRequest(Number(rejBtn.dataset.fid), false);
+      if (r.ok) {
+        if (typeof refreshFriendsModal === 'function') refreshFriendsModal();
+        openPublicProfileModal(rejBtn.dataset.uid);
+      } else {
+        showFmDialog('AMIGOS', r.error || 'Erro ao cancelar/recusar.');
+      }
+      return;
+    }
+    const remBtn = e.target.closest('.btn-pub-friend-remove');
+    if (remBtn) {
+      const r = await removeFriendship(Number(remBtn.dataset.fid));
+      if (r.ok) {
+        if (typeof refreshFriendsModal === 'function') refreshFriendsModal();
+        openPublicProfileModal(remBtn.dataset.uid);
+      } else {
+        showFmDialog('AMIGOS', r.error || 'Erro ao remover amigo.');
+      }
+    }
+  });
 }

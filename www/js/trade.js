@@ -44,8 +44,14 @@ function getOwnedCountForTrade(cardId, variant) {
 }
 
 function evaluateTradeOffer(offerA, offerB) {
-  if (!offerA.length || !offerB.length) {
-    return { valid: false, reason: 'Os dois duelistas precisam oferecer ao menos 1 carta (máx. 5).' };
+  if (!offerA.length && !offerB.length) {
+    return { valid: false, reason: 'Aguardando o outro jogador...' };
+  }
+  if (!offerB.length) {
+    return { valid: false, reason: 'Aguardando o outro jogador...' };
+  }
+  if (!offerA.length) {
+    return { valid: false, reason: 'Selecione ao menos 1 carta.' };
   }
   if (offerA.length > 5 || offerB.length > 5) {
     return { valid: false, reason: 'Máximo de 5 cartas por oferta.' };

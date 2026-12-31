@@ -604,8 +604,8 @@ function updateEnergyDisplays() {
   }
   if (arenaRegen) {
     arenaRegen.textContent = countdown
-      ? `+1 ⚡ em ${countdown} • 1 ⚡/Duelo (Quiz grátis)`
-      : (state.energy > ENERGY_MAX ? 'Energia acumulada (+bônus) • 1 ⚡ por Duelo (Quiz grátis)' : 'Cheia • 1 ⚡ por Duelo (Quiz grátis)');
+      ? `+1 ⚡ em ${countdown}`
+      : (state.energy > ENERGY_MAX ? 'Energia bônus' : 'Cheia');
   }
 }
 

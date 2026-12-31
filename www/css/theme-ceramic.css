@@ -1509,3 +1509,90 @@ input[type="range"] {
   font-size: 16px;
   pointer-events: none;
 }
+
+/* ==================== FRIENDS ROWS & PUBLIC PROFILE MODAL ==================== */
+.friend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  background: var(--pc-surface-alt);
+  border: 1.5px solid var(--pc-border);
+  border-radius: 12px;
+}
+.friend-row-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.friend-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  object-fit: cover;
+  object-position: top center;
+  border: 1.5px solid var(--pc-border);
+  background: var(--pc-surface-muted);
+  flex-shrink: 0;
+}
+.friend-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.pub-prof-section {
+  background: var(--pc-surface-alt);
+  border: 1.5px solid var(--pc-border);
+  border-radius: 13px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pub-relics-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.pub-relic-chip {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--pc-badge-bg);
+  border: 1px solid var(--pc-badge-border);
+}
+.pub-relic-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pub-relic-chip.locked {
+  background: var(--pc-surface-muted);
+  border-color: var(--pc-border);
+}
+.pub-relic-chip.locked img {
+  filter: brightness(0.18) saturate(0) opacity(0.5);
+}
+.pub-prof-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.pub-prof-actions > button {
+  flex: 1 1 auto;
+}

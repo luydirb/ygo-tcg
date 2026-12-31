@@ -277,12 +277,6 @@ function startBoosterOpening(isFree, packCount = 1) {
   const topArtEl = document.getElementById('tear-top-art');
   if (topArtEl) topArtEl.style.backgroundImage = `url('${packUrl}')`;
 
-  const luckyBanner = document.getElementById('lucky-pack-banner');
-  luckyBanner.textContent = currentPackLuckyCount > 1
-    ? `★ ${currentPackLuckyCount}x LUCKY PACKS! SOMENTE ESPECIAIS ★`
-    : '★ LUCKY PACK! SOMENTE CARTAS ESPECIAIS (H/F/G) ★';
-  luckyBanner.style.display = 'none';
-
   document.getElementById('pack-step-sealed').style.display = 'flex';
   document.getElementById('pack-step-reveal').style.display = 'none';
   document.getElementById('pack-step-summary').style.display = 'none';
@@ -300,7 +294,6 @@ function showRevealStep(idx, animateEntrance = true) {
   const item = currentPackPulls[revealCursor];
   const remaining = currentPackPulls.length - 1 - revealCursor;
 
-  document.getElementById('lucky-pack-banner').style.display = item.fromLuckyPack ? 'block' : 'none';
   document.getElementById('pack-step-sealed').style.display = 'none';
   document.getElementById('pack-step-reveal').style.display = 'flex';
   document.getElementById('pack-step-summary').style.display = 'none';
@@ -356,11 +349,9 @@ function showPackSummary() {
     ? `Resumo (${currentPackCount}x • ${currentPackPulls.length} Cartas)`
     : `Resumo (${currentPackPulls.length} Cartas)`;
 
-  document.getElementById('lucky-pack-banner').style.display = currentPackIsLucky ? 'block' : 'none';
   const newCnt = currentPackPulls.filter(p => p.isNew).length;
   const specCnt = currentPackPulls.filter(p => p.variant !== 'normal').length;
   const parts = [];
-  if (currentPackLuckyCount > 0) parts.push(currentPackLuckyCount > 1 ? `★ ${currentPackLuckyCount}x LUCKY!` : '★ LUCKY PACK!');
   if (newCnt > 0) parts.push(`${newCnt} NOVA${newCnt > 1 ? 'S' : ''}!`);
   if (specCnt > 0) parts.push(`${specCnt} Especial`);
   document.getElementById('pack-summary-highlights').textContent = parts.join(' • ');

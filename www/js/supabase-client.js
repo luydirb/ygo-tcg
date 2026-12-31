@@ -252,10 +252,63 @@ function renderAuthModal() {
     if (grid) {
       grid.innerHTML = buildAvatarGridHtml(curAvatar);
     }
+    const countEl = document.getElementById('profile-avatar-count');
+    if (countEl && typeof getAllAvatarOptions === 'function') {
+      const allAv = getAllAvatarOptions();
+      const unlockedAv = allAv.filter(a => (typeof isAvatarUnlocked === 'function' ? isAvatarUnlocked(a.path) : a.starter)).length;
+      countEl.textContent = `${unlockedAv} / ${allAv.length}`;
+    }
   } else {
     loggedOutBox.style.display = 'flex';
     loggedInBox.style.display = 'none';
     if (titleEl) titleEl.textContent = 'CONTA DO DUELISTA';
+  }
+}
+
+function buildPublicProfileCardSnapshot() {
+  try {
+    const s = (state && state.stats) ? state.stats : {};
+    const lvlInfo = (typeof getDuelistLevelInfo === 'function')
+      ? getDuelistLevelInfo(state.duelistXp)
+      : { level: 1, currentXp: 0, nextXp: 200, pct: 0 };
+    const uniqueOwned = Object.keys((state && state.owned) || {}).filter(k => state.owned[k] > 0).length;
+    const dm = s.duelsByMode || {};
+    const favCards = Array.isArray(state.favoriteCards) ? state.favoriteCards.map(Number).filter(Boolean).slice(0, 3) : [];
+    const evalT = (typeof evaluateTrophies === 'function') ? evaluateTrophies() : [];
+    const pinnedArr = Array.isArray(state.pinnedTrophies) ? state.pinnedTrophies : [];
+    const pinnedTrophies = pinnedArr
+      .map(id => evalT.find(t => t.id === id && t.claimedTier > 0))
+      .filter(Boolean)
+      .slice(0, 3)
+      .map(t => ({
+        id: t.id,
+        name: t.name,
+        icon: t.icon,
+        tierKey: t.displayTierKey,
+        tierLabel: t.displayTierLabel
+      }));
+    const relicIds = (typeof MILLENNIUM_RELICS !== 'undefined' && Array.isArray(MILLENNIUM_RELICS))
+      ? MILLENNIUM_RELICS.filter(r => state.campaignFirstClear && state.campaignFirstClear[r.bossId]).map(r => r.bossId)
+      : [];
+    return {
+      level: lvlInfo.level || 1,
+      duelistXp: Number(state.duelistXp) || 0,
+      rankedTierIdx: Number(state.rankedTierIdx) || 0,
+      duelsWon: Number(s.duelsWon) || 0,
+      duelsLost: Number(s.duelsLost) || 0,
+      packsOpened: Number(s.packsOpened) || 0,
+      uniqueOwned,
+      duelsByMode: {
+        tournament: { played: Number((dm.tournament && dm.tournament.played) || 0), won: Number((dm.tournament && dm.tournament.won) || 0) },
+        pvp:        { played: Number((dm.pvp && dm.pvp.played) || 0), won: Number((dm.pvp && dm.pvp.won) || 0) },
+        training:   { played: Number((dm.training && dm.training.played) || 0), won: Number((dm.training && dm.training.won) || 0) }
+      },
+      favoriteCards: favCards,
+      pinnedTrophies,
+      relicIds
+    };
+  } catch (e) {
+    return {};
   }
 }
 
@@ -271,13 +324,78 @@ async function syncProfileToCloud(extraFields = null) {
     pvp_won: Number(state.stats.pvpWon) || 0,
     updated_at: new Date().toISOString()
   };
+  const publicCard = buildPublicProfileCardSnapshot();
   try {
+    const merged = extraFields && typeof extraFields === 'object'
+      ? { ...basePayload, public_card: publicCard, ...extraFields }
+      : { ...basePayload, public_card: publicCard };
+    const { error } = await client.from('profiles').upsert(merged);
+    if (!error) return;
+    // Fallback if public_profile.sql hasn't been executed yet
     if (extraFields && typeof extraFields === 'object') {
-      const { error } = await client.from('profiles').upsert({ ...basePayload, ...extraFields });
-      if (!error) return;
+      const { error: err2 } = await client.from('profiles').upsert({ ...basePayload, ...extraFields });
+      if (!err2) return;
     }
     await client.from('profiles').upsert(basePayload);
   } catch (e) {}
+}
+
+async function fetchPublicDuelistProfile(targetUserId) {
+  const sb = getSupabaseClient();
+  if (!sb) return { ok: false, error: 'Servidor indisponível.' };
+  const uid = String(targetUserId || '').trim();
+  if (!uid) return { ok: false, error: 'Duelista inválido.' };
+
+  try {
+    const { data, error } = await sb.rpc('get_public_duelist_profile', { p_user_id: uid });
+    if (!error && data && data.ok && data.profile) {
+      return { ok: true, profile: data.profile };
+    }
+    if (!error && data && !data.ok) {
+      return { ok: false, error: data.error || 'Duelista não encontrado.' };
+    }
+  } catch (e) {}
+
+  // Fallback safe select if public_profile.sql hasn't been applied yet
+  try {
+    const { data: prof, error: pErr } = await sb
+      .from('profiles')
+      .select('id, username, login, avatar, friend_code, ranked_tier, duels_won, pvp_won, updated_at')
+      .eq('id', uid)
+      .maybeSingle();
+    if (pErr || !prof) return { ok: false, error: 'Duelista não encontrado.' };
+    let relStatus = (sbUser && sbUser.id === uid) ? 'self' : 'none';
+    let friendshipId = null;
+    if (sbUser && sbUser.id !== uid) {
+      const { data: fRow } = await sb
+        .from('friendships')
+        .select('id, requester_id, status')
+        .or(`and(requester_id.eq.${sbUser.id},addressee_id.eq.${uid}),and(requester_id.eq.${uid},addressee_id.eq.${sbUser.id})`)
+        .maybeSingle();
+      if (fRow) {
+        friendshipId = fRow.id;
+        relStatus = fRow.status === 'accepted' ? 'friends' : (fRow.requester_id === sbUser.id ? 'outgoing' : 'incoming');
+      }
+    }
+    return {
+      ok: true,
+      profile: {
+        user_id: prof.id,
+        username: prof.username || 'Duelista',
+        login: prof.login || '',
+        avatar: prof.avatar || 'assets/avatars/default.jpg',
+        friend_code: prof.friend_code || '',
+        ranked_tier: prof.ranked_tier || 'BRONZE',
+        duels_won: Number(prof.duels_won) || 0,
+        pvp_won: Number(prof.pvp_won) || 0,
+        public_card: {},
+        friendship_status: relStatus,
+        friendship_id: friendshipId
+      }
+    };
+  } catch (e) {
+    return { ok: false, error: 'Não foi possível carregar o perfil.' };
+  }
 }
 
 function flushCloudSaveKeepalive(force = false) {

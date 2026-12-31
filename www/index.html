@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=118" />
-  <link rel="stylesheet" href="css/theme-ceramic.css?v=6" />
+  <link rel="stylesheet" href="css/theme-ceramic.css?v=7" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="on-city-hub">
@@ -539,10 +539,10 @@
           <!-- Toggle limpo: Comprar vs Vender Repetidas (Fusão e Boosters na barra superior) -->
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
             <button type="button" id="shop-subtab-buy" class="fm-btn-gold" style="padding:6px 4px; font-size:10px;">
-              🛒 COMPRAR CARTAS
+              🛒 COMPRA
             </button>
             <button type="button" id="shop-subtab-sell" class="fm-btn" style="padding:6px 4px; font-size:10px;">
-              💰 REPETIDAS (<span id="dup-total-badge" class="tabular">0</span>)
+              💰 VENDA
             </button>
             <button type="button" id="shop-subtab-fusion" class="fm-btn" style="display:none;">FUSÃO</button>
             <button type="button" id="shop-subtab-trade" class="fm-btn" style="display:none;">TROCA</button>
@@ -553,7 +553,7 @@
         <div id="shop-buy-panel" style="flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:6px;">
           <div style="display:flex; gap:5px; flex-shrink:0;">
             <select id="shop-set-filter" style="flex:0.95; background:#1a130c; color:var(--text-parchment); border:1px solid var(--gold-mid); border-radius:6px; padding:5px; font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:700;">
-              <option value="ALL" selected>Todas as Coleções (FM1–FM2)</option>
+              <option value="ALL" selected>Todas as Coleções</option>
               <option value="FM1">FM1 — Vol 1 - Soberania das Sombras</option>
               <option value="FM2">FM2 — Vol 2 - Fúria do Proibido</option>
             </select>
@@ -568,8 +568,8 @@
         <div id="shop-sell-panel" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; gap:6px;">
           <div class="fm-window-lapis" style="padding:7px 9px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px;">
             <div style="font-size:11px;">
-              <div style="color:var(--text-muted);">Excedentes (mantém 1 cópia):</div>
-              <div style="font-weight:800; color:var(--gold-bright);">Valor total: <span id="dup-sell-value" class="tabular">0</span> G</div>
+              <div style="color:var(--text-muted);">Repetidas: <strong id="dup-total-badge" class="tabular" style="color:var(--text-parchment);">0</strong></div>
+              <div style="font-weight:800; color:var(--gold-bright);">Valor recebido: <span id="dup-sell-value" class="tabular">0</span> G</div>
             </div>
             <button type="button" id="btn-sell-all-dups" class="fm-btn-gold" style="padding:6px 10px; font-size:10px;">
               VENDER TUDO
@@ -645,7 +645,7 @@
                 CRIAR SALA
               </button>
               <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
-                <input type="text" id="trade-room-input" maxlength="12" placeholder="Código (ex: TRC-4821)" style="width:100%; background:#0a0f1f; color:var(--gold-bright); border:1px solid var(--gold-mid); padding:8px; font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;" />
+                <input type="text" id="trade-room-input" maxlength="12" placeholder="Código da sala" style="width:100%; background:#0a0f1f; color:var(--gold-bright); border:1px solid var(--gold-mid); padding:8px; font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;" />
                 <button type="button" id="btn-trade-join" class="fm-btn" style="padding:8px 14px; font-size:10.5px;">ENTRAR</button>
               </div>
             </div>
@@ -676,7 +676,7 @@
             <!-- Offers Side-by-Side / Stacked -->
             <div class="fm-window" style="padding:6px 8px; flex-shrink:0; display:flex; flex-direction:column; gap:5px;">
               <div style="display:flex; flex-direction:column; gap:2px;">
-                <div style="font-size:9.5px; font-weight:800; color:var(--gold-bright);">SUA OFERTA (toque na carta para remover):</div>
+                <div style="font-size:9.5px; font-weight:800; color:var(--gold-bright);">SUA OFERTA:</div>
                 <div id="trade-my-offer-row" class="no-scrollbar" style="display:flex; align-items:center; gap:5px; overflow-x:auto; min-height:58px; padding:3px; background:rgba(5,9,18,0.65); border:1px solid rgba(216,188,116,0.28);"></div>
               </div>
               <div style="display:flex; flex-direction:column; gap:2px;">
@@ -684,7 +684,7 @@
                 <div id="trade-peer-offer-row" class="no-scrollbar" style="display:flex; align-items:center; gap:5px; overflow-x:auto; min-height:58px; padding:3px; background:rgba(5,9,18,0.65); border:1px solid rgba(125,211,252,0.28);"></div>
               </div>
               <div id="trade-rule-banner" style="font-size:10px; font-weight:800; color:#fde047; text-align:center;">
-                Os dois duelistas precisam oferecer cartas.
+                Aguardando o outro jogador...
               </div>
               <button type="button" id="btn-trade-confirm" class="fm-btn-gold" style="padding:8px; font-size:11px;" disabled>
                 CONFIRMAR TROCA
@@ -731,7 +731,7 @@
             <strong id="arena-energy-text" style="color:#7dd3fc;">Energia: 10 / 10</strong>
           </div>
           <div id="arena-energy-regen" style="color:var(--text-muted); font-weight:700;">
-            Cheia • 1 ⚡ por Duelo (Quiz grátis)
+            Cheia
           </div>
         </div>
 
@@ -740,15 +740,14 @@
           <div class="md-jumb">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
               <div>
-                <div style="font-size:9.5px; color:#5cb8ff; font-weight:800; letter-spacing:0.6px; text-transform:uppercase;">Campeonato Mundial · 8.000 LP</div>
                 <div class="font-cinzel" style="font-size:13px; font-weight:900; color:#f3c85c; letter-spacing:1.1px;">🏆 TORNEIO DO MILÊNIO</div>
               </div>
               <button type="button" id="btn-tour-help" class="screen-help-btn" title="Regras do Torneio">?</button>
             </div>
             <div class="md-diff-bar" id="tour-diff-bar">
-              <button type="button" class="md-diff-btn active" data-tour-diff="normal">I · NORMAL<span>Deck Básico · 1x</span></button>
-              <button type="button" class="md-diff-btn" data-tour-diff="hard">II · DIFÍCIL<span>Deck Avançado · 1.5x</span></button>
-              <button type="button" class="md-diff-btn" data-tour-diff="legend">III · LENDÁRIO<span>Deck Máximo · 2x</span></button>
+              <button type="button" class="md-diff-btn active" data-tour-diff="normal">Normal</button>
+              <button type="button" class="md-diff-btn" data-tour-diff="hard">Avançado</button>
+              <button type="button" class="md-diff-btn" data-tour-diff="legend">Difícil</button>
             </div>
           </div>
           <div id="campaign-boss-list" style="display:flex; flex-direction:column; gap:7px; padding-bottom:10px;">
@@ -766,7 +765,7 @@
             <div id="ranked-tier-emblem" class="md-rank-emblem" style="background:none; border:none; box-shadow:none; width:auto; height:auto;"></div>
             <div id="ranked-tier-name" class="font-cinzel" style="font-size:19px; font-weight:900; color:#f3c85c; letter-spacing:1.4px;">BRONZE</div>
             <div id="ranked-dp-cap-pill" class="tabular" style="font-size:10.5px; font-weight:800; color:#fde047;">⚡ Limite do Rank: 3.000 DP</div>
-            <div style="font-size:10px; color:#8ea8d4;">+300 G · ✨ Fragmentos do Milênio por vitória</div>
+            <div style="font-size:10px; color:#8ea8d4;">+300 G · ✨ Fragmentos</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
               <div class="fm-window" style="padding:7px 6px;">
                 <div style="font-size:9.5px; color:#8ea8d4; font-weight:700;">PROMOÇÃO (<span id="ranked-win-streak" class="tabular" style="color:#4ade80;">0 / 5</span>)</div>
@@ -807,7 +806,7 @@
                 CRIAR SALA
               </button>
               <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
-                <input type="text" id="pvp-room-input" maxlength="12" placeholder="Código (ex: YGO-4821)" style="width:100%; background:#0a0f1f; color:var(--gold-bright); border:1px solid var(--gold-mid); padding:8px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;" />
+                <input type="text" id="pvp-room-input" maxlength="12" placeholder="Código da sala" style="width:100%; background:#0a0f1f; color:var(--gold-bright); border:1px solid var(--gold-mid); padding:8px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;" />
                 <button type="button" id="btn-pvp-join" class="fm-btn" style="padding:8px 14px; font-size:10.5px;">ENTRAR</button>
               </div>
             </div>
@@ -827,7 +826,7 @@
         <div id="arena-panel-quiz" style="flex:1 1 auto; min-height:0; display:none; flex-direction:column; justify-content:space-between; gap:6px;">
           <div class="fm-window" style="padding:7px 9px; display:flex; flex-direction:column; gap:3px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <span class="font-cinzel" style="font-size:11px; font-weight:800; color:var(--gold-bright);">DESAFIO DO NOME (GRÁTIS)</span>
+              <span class="font-cinzel" style="font-size:11px; font-weight:800; color:var(--gold-bright);">DESAFIO DO NOME</span>
               <span id="quiz-daily-badge" class="tabular" style="font-size:10.5px; color:#86efac; font-weight:800;">10 / 10 hoje</span>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--text-muted);">
@@ -837,7 +836,6 @@
           </div>
 
           <div class="fm-window-lapis" style="flex:1 1 auto; min-height:0; padding:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;">
-            <div style="font-size:11px; color:var(--text-muted);">Qual é o nome oficial desta carta?</div>
             <img id="quiz-card-img" src="assets/cards/89631139.jpg" alt="Quiz" style="width:136px; height:136px; object-fit:cover; border:2px solid var(--gold-bright); box-shadow:0 6px 18px rgba(0,0,0,0.85);" />
             <div id="quiz-feedback" style="font-size:12px; font-weight:800; min-height:18px; color:var(--gold-bright);"></div>
           </div>
@@ -852,7 +850,6 @@
           <div class="fm-window" style="padding:7px 9px; font-size:11px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div>
               <div class="font-cinzel" style="font-weight:800; color:var(--gold-bright);">DESAFIOS DE ELEMENTO &amp; PODER</div>
-              <div style="color:var(--text-muted); font-size:10.5px;">Use decks temáticos e de poder limitado para ganhar Ouro e Boosters Grátis!</div>
             </div>
             <button type="button" class="fm-btn-gold" data-nav="deck" style="padding:5px 8px; font-size:9.5px; flex-shrink:0;">🃏 DECKS</button>
           </div>
@@ -1076,7 +1073,7 @@
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
               <select id="deck-auto-dp" class="deck-select" style="color:#7dd3fc;">
-                <option value="0">DP: Sem Limite (Mestre / Torneio)</option>
+                <option value="0">DP: Sem Limite</option>
                 <option value="2400">DP: ≤ 2.400 (Bronze)</option>
                 <option value="3000">DP: ≤ 3.000 (Prata)</option>
                 <option value="3700">DP: ≤ 3.700 (Ouro)</option>
@@ -1109,7 +1106,7 @@
 
         <div id="deck-strip-panel" class="fm-window-lapis deck-strip-panel">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:9.5px; color:var(--text-muted);">
-            <span id="deck-attr-summary" class="tabular" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Toque na carta para remover</span>
+            <span id="deck-attr-summary" class="tabular" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Cartas no Deck</span>
             <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
               <span id="deck-builder-status" style="font-weight:800; color:#fde047;">Auto-Deck Ativo</span>
               <button type="button" id="btn-deck-toggle-strip" class="deck-strip-toggle-btn" title="Recolher/expandir cartas do deck">▾</button>
@@ -1471,15 +1468,12 @@
         <span id="pack-open-set-title" class="font-cinzel" style="font-size:12px; font-weight:900; color:var(--gold-bright);">FM1 • PACOTE</span>
         <span id="pack-open-counter" class="tabular" style="font-size:12px; font-weight:800; color:var(--text-parchment);">Lacre Selado</span>
       </div>
-      <div id="lucky-pack-banner" class="font-cinzel" style="display:none; width:100%; text-align:center; padding:4px 8px; font-size:11px; font-weight:900; letter-spacing:0.1em; color:#1a0d02; background:linear-gradient(90deg, #f59e0b, #fef08a, #f472b6, #fef08a, #f59e0b); border:1.5px solid #ffffff; box-shadow:0 0 18px rgba(253,224,71,0.85);">
-        ★ LUCKY PACK! SOMENTE CARTAS ESPECIAIS (H/F/G) ★
-      </div>
     </div>
 
     <!-- Fase 1: Lacre Real Deslizável (Pacote Físico Rasgável) -->
     <div id="pack-step-sealed" style="position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; width:100%; max-width:340px;">
       <div id="pack-burst-flash" class="pack-burst-flash"></div>
-      <div style="font-size:11.5px; color:var(--text-muted); letter-spacing:0.02em;">Deslize o dedo no topo do pacote para rasgar</div>
+      <div style="font-size:11.5px; color:var(--text-muted); letter-spacing:0.02em;">Deslize para rasgar</div>
       <div id="sealed-pack-shell">
         <div id="pack-inner-glow"></div>
         <div id="tear-top-strip">
@@ -1525,7 +1519,6 @@
           <span class="font-cinzel" style="font-size:13px; font-weight:900; color:var(--gold-bright);">CARTAS OBTIDAS NO PACOTE</span>
           <span id="pack-summary-highlights" class="tabular" style="font-size:10.5px; font-weight:800; color:#fde047;"></span>
         </div>
-        <div style="font-size:10px; color:var(--text-muted);">🔍 Toque em qualquer carta para dar zoom 3D e ver detalhes</div>
       </div>
       <div id="pack-summary-grid" class="no-scrollbar" style="flex:1; min-height:0; width:100%; overflow-y:auto; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; align-content:start;"></div>
       <button type="button" id="btn-finish-pack" class="fm-btn-gold" style="width:100%; padding:11px; font-size:13px; flex-shrink:0;">
@@ -1632,7 +1625,7 @@
       <div style="font-size:11.5px; color:#94a3b8;">Escolha qual seção você deseja rever com o Yugi:</div>
       <div style="display:flex; flex-direction:column; gap:6px;">
         <button type="button" class="fm-btn-gold tut-pick-btn" data-tut-pick="city" style="padding:9px 10px; font-size:11px; text-align:left;">🏙️ Tour Completo da Cidade</button>
-        <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="duel" style="padding:8px 10px; font-size:11px; text-align:left;">⚔️ Duelo (Regras de Batalha)</button>
+        <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="duel" style="padding:8px 10px; font-size:11px; text-align:left;">⚔️ Duelo</button>
         <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="help_temple" style="padding:8px 10px; font-size:11px; text-align:left;">📦 Abertura de Boosters</button>
         <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="help_deck" style="padding:8px 10px; font-size:11px; text-align:left;">🃏 Montagem de Decks</button>
         <button type="button" class="fm-btn tut-pick-btn" data-tut-pick="help_trade" style="padding:8px 10px; font-size:11px; text-align:left;">🤝 Troca de Cartas</button>
@@ -1669,6 +1662,17 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: PERFIL PÚBLICO DO DUELISTA ==================== -->
+  <div id="modal-public-profile" class="fm-modal-backdrop" style="z-index:940;">
+    <div class="fm-window-lapis" style="width:100%; max-width:390px; max-height:88dvh; padding:13px; display:flex; flex-direction:column; gap:9px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span class="font-cinzel" style="font-size:13.5px; font-weight:900; color:var(--pc-nav-active-ink); letter-spacing:0.06em;">PERFIL DO DUELISTA</span>
+        <button type="button" class="fm-btn close-modal-btn" style="width:28px; height:28px; padding:0; border-radius:50% !important; font-size:12px;">✕</button>
+      </div>
+      <div id="public-profile-body" class="no-scrollbar" style="flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:9px; padding-bottom:4px;"></div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CÓDIGO PROMOCIONAL ==================== -->
   <div id="modal-promo" class="fm-modal-backdrop">
     <div class="fm-window-lapis" style="width:100%; max-width:360px; padding:14px; display:flex; flex-direction:column; gap:10px;">
@@ -1677,7 +1681,7 @@
         <button type="button" class="fm-btn close-modal-btn" style="width:26px; height:26px; padding:0; font-size:11px;">✕</button>
       </div>
       <div style="font-size:11.5px; color:#94a3b8; line-height:1.4;">
-        Digite um código promocional para resgatar recompensas exclusivas na sua conta.
+        Digite o código promocional
       </div>
       <input type="text" id="promo-code-input" maxlength="32" placeholder="EX: BEMVINDO2026" autocomplete="off"
         style="width:100%; background:#070d1e; color:#fde047; border:1.5px solid rgba(243,200,92,0.55); padding:9px 10px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:1.2px; text-align:center;" />
@@ -1820,9 +1824,12 @@
           <input type="text" id="profile-username-input" maxlength="18" placeholder="Nick do Duelista" style="width:100%; padding:7px 9px; font-size:12px; font-weight:800;" />
           <button type="button" id="btn-profile-save" class="fm-btn-gold" style="padding:7px 11px; font-size:10.5px;">SALVAR</button>
         </div>
-        <div style="font-size:10.5px; color:var(--pc-ink-faint); font-weight:700;">Avatares (iniciais + desbloqueados no Torneio):</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:2px;">
+          <span class="font-cinzel" style="font-size:11px; color:var(--pc-nav-active-ink); font-weight:800; letter-spacing:0.06em;">AVATARES</span>
+          <span id="profile-avatar-count" class="tabular" style="font-size:10.5px; color:var(--pc-ink-faint); font-weight:700;">5 / 16</span>
+        </div>
         <div id="profile-avatar-grid" class="prof-av-grid"></div>
-        <button type="button" class="ag-link muted" data-open-terms="terms" style="text-align:center; font-size:11.5px;">Termos de Uso &amp; Privacidade (LGPD)</button>
+        <button type="button" class="ag-link muted" data-open-terms="terms" style="text-align:center; font-size:11.5px;">Termos e Privacidade</button>
         <button type="button" id="btn-auth-logoff" class="fm-btn-crimson" style="padding:8px; font-size:10.5px; margin-top:2px;">SAIR DA CONTA</button>
       </div>
     </div>
@@ -2028,22 +2035,22 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/data.js?v=152"></script>
-  <script src="js/state.js?v=154"></script>
+  <script src="js/data.js?v=153"></script>
+  <script src="js/state.js?v=155"></script>
   <script src="js/audio.js?v=145"></script>
   <script src="js/telemetry.js?v=111"></script>
-  <script src="js/supabase-client.js?v=152"></script>
+  <script src="js/supabase-client.js?v=154"></script>
   <script src="js/api.js?v=149"></script>
   <script src="js/cards-ui.js?v=152"></script>
-  <script src="js/pack-opening.js?v=148"></script>
-  <script src="js/views.js?v=156"></script>
+  <script src="js/pack-opening.js?v=149"></script>
+  <script src="js/views.js?v=159"></script>
   <script src="js/duel-vfx.js?v=115"></script>
   <script src="js/card-effects.js?v=151"></script>
   <script src="js/monster-effects.js?v=149"></script>
   <script src="js/duel.js?v=159"></script>
   <script src="js/pvp.js?v=153"></script>
-  <script src="js/trade.js?v=148"></script>
+  <script src="js/trade.js?v=149"></script>
   <script src="js/tutorial.js?v=148"></script>
-  <script src="js/main.js?v=163"></script>
+  <script src="js/main.js?v=165"></script>
 </body>
 </html>
