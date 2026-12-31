@@ -4358,7 +4358,20 @@ function checkDuelEnd() {
           : (duel.mode === 'ranked' || duel.mode === 'pvp' ? 'pvp' : 'tournament');
         recordDuelModeStat(mk, true);
       }
-      if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(25)) || 25;
+      let baseWinXp = 25;
+      if (duel.mode === 'ranked') {
+        baseWinXp = 25 + (Number(state.rankedTierIdx) || 0) * 4;
+      } else if (duel.mode === 'campaign') {
+        const winDiffKey = (duel.difficulty && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[duel.difficulty])
+          ? duel.difficulty
+          : (typeof activeTournamentDifficulty === 'string' && typeof TOURNAMENT_DIFFICULTIES !== 'undefined' && TOURNAMENT_DIFFICULTIES[activeTournamentDifficulty]
+            ? activeTournamentDifficulty
+            : 'normal');
+        baseWinXp = winDiffKey === 'legend' ? 55 : (winDiffKey === 'hard' ? 42 : 30);
+      } else if (duel.mode === 'pvp') {
+        baseWinXp = 30;
+      }
+      if (typeof addDuelistXp === 'function') gainedXp += Number(addDuelistXp(baseWinXp)) || baseWinXp;
       if (typeof recordMissionProgress === 'function') recordMissionProgress('duelsWon', 1);
     }
     let reward = isTutorialDuel ? 0 : 200;
@@ -4491,7 +4504,7 @@ function checkDuelEnd() {
       const rankedDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(baseRankedDust) : baseRankedDust;
       state.fusionDust = (Number(state.fusionDust) || 0) + rankedDust;
       gainedDust += rankedDust;
-      state.rankedWinStreak++;
+      state.rankedWinStreak = Math.max(0, Number(state.rankedWinStreak) || 0) + 1;
       state.rankedLossStreak = 0;
       if (state.rankedWinStreak >= 5) {
         state.rankedWinStreak = 0;
@@ -4560,13 +4573,20 @@ function checkDuelEnd() {
       }
     }
     if (duel.mode === 'ranked') {
-      state.rankedLossStreak++;
-      state.rankedWinStreak = 0;
-      if (state.rankedLossStreak >= 3) {
+      const curPts = Math.max(0, Number(state.rankedWinStreak) || 0);
+      if (curPts > 0) {
+        state.rankedWinStreak = curPts - 1;
         state.rankedLossStreak = 0;
-        if (state.rankedTierIdx > 0) {
-          state.rankedTierIdx--;
-          notes.push(`⬇ Rebaixado para ${RANKED_TIERS[state.rankedTierIdx]}.`);
+        notes.push(`Pontos na liga: ${state.rankedWinStreak} / 5 (-1)`);
+      } else {
+        state.rankedWinStreak = 0;
+        state.rankedLossStreak = Math.max(0, Number(state.rankedLossStreak) || 0) + 1;
+        if (state.rankedLossStreak >= 3) {
+          state.rankedLossStreak = 0;
+          if (state.rankedTierIdx > 0) {
+            state.rankedTierIdx--;
+            notes.push(`⬇ Rebaixado para ${RANKED_TIERS[state.rankedTierIdx]}.`);
+          }
         }
       }
     }

@@ -33,12 +33,16 @@ const GOLD_TOP3_BY_SET = {
   FM6: [5405694, 30208479, 25833572]                       // Rituais lendários + Guardião do Portão (standby)
 };
 
+const BOOSTER_GOLD_COST = 400;
+const BOOSTER_DUST_COST = 300;
+const BOOSTER_DUST_UNLOCK_LEVEL = 20;
+
 const RARITY_CONFIG = {
-  'Comum':        { price: 60,    sell: 5,   borderClass: 'rarity-border-common', tagColor: '#a8a29e' },
-  'Rara':         { price: 450,   sell: 15,  borderClass: 'rarity-border-rare',   tagColor: '#e2e8f0' },
-  'Super Rara':   { price: 1500,  sell: 40,  borderClass: 'rarity-border-super',  tagColor: '#38bdf8' },
-  'Ultra Rara':   { price: 5000,  sell: 100, borderClass: 'rarity-border-ultra',  tagColor: '#fde047' },
-  'Secreta Rara': { price: 15000, sell: 250, borderClass: 'rarity-border-secret', tagColor: '#d8b4fe' }
+  'Comum':        { price: 100,   sell: 5,   borderClass: 'rarity-border-common', tagColor: '#a8a29e' },
+  'Rara':         { price: 600,   sell: 15,  borderClass: 'rarity-border-rare',   tagColor: '#e2e8f0' },
+  'Super Rara':   { price: 2000,  sell: 40,  borderClass: 'rarity-border-super',  tagColor: '#38bdf8' },
+  'Ultra Rara':   { price: 6500,  sell: 100, borderClass: 'rarity-border-ultra',  tagColor: '#fde047' },
+  'Secreta Rara': { price: 18000, sell: 250, borderClass: 'rarity-border-secret', tagColor: '#d8b4fe' }
 };
 
 const FALLBACK_CARDS = [

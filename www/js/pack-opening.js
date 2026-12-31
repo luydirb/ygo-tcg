@@ -212,34 +212,8 @@ function triggerSealTearOff() {
   }, 560);
 }
 
-function startBoosterOpening(isFree, packCount = 1) {
-  if (typeof syncFreePacks === 'function') syncFreePacks();
-  enableGyroscope(false);
-  recalibrateGyro();
-  const boosterList = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
-  const setMeta = boosterList.find(s => s.code === activeTempleSet) || boosterList[0];
+function launchBoosterOpeningOverlay(setMeta, packCount = 1) {
   const qty = Math.max(1, Number(packCount) || 1);
-  const availFree = typeof getFreePacksForSet === 'function' ? getFreePacksForSet(setMeta.code) : Math.max(0, Number(state.freePacksLeft) || 0);
-  const freeUsed = Math.min(qty, availFree);
-  const paidQty = qty - freeUsed;
-  const totalCost = paidQty * 250;
-
-  if (isFree && freeUsed <= 0) return;
-  if (state.coins < totalCost) return;
-
-  if (freeUsed > 0) {
-    if (typeof setFreePacksForSet === 'function') {
-      setFreePacksForSet(setMeta.code, availFree - freeUsed);
-    } else {
-      state.freePacksLeft = Math.max(0, availFree - freeUsed);
-    }
-    state.stats.freePacksOpened += freeUsed;
-  }
-  if (paidQty > 0) {
-    state.coins -= totalCost;
-    state.stats.goldSpent += totalCost;
-    state.stats.paidPacksOpened += paidQty;
-  }
   state.stats.packsOpened += qty;
   if (typeof recordMissionProgress === 'function') {
     recordMissionProgress('packsOpened', qty);
@@ -282,6 +256,62 @@ function startBoosterOpening(isFree, packCount = 1) {
   document.getElementById('pack-step-summary').style.display = 'none';
 
   document.getElementById('pack-opening-overlay').classList.add('active');
+  if (typeof saveState === 'function') saveState();
+  if (typeof updateHUD === 'function') updateHUD();
+}
+
+function startBoosterOpening(isFree, packCount = 1) {
+  if (typeof syncFreePacks === 'function') syncFreePacks();
+  enableGyroscope(false);
+  recalibrateGyro();
+  const boosterList = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
+  const setMeta = boosterList.find(s => s.code === activeTempleSet) || boosterList[0];
+  const qty = Math.max(1, Number(packCount) || 1);
+  const availFree = typeof getFreePacksForSet === 'function' ? getFreePacksForSet(setMeta.code) : Math.max(0, Number(state.freePacksLeft) || 0);
+  const freeUsed = Math.min(qty, availFree);
+  const paidQty = qty - freeUsed;
+  const unitCost = typeof BOOSTER_GOLD_COST !== 'undefined' ? BOOSTER_GOLD_COST : 400;
+  const totalCost = paidQty * unitCost;
+
+  if (isFree && freeUsed <= 0) return;
+  if (state.coins < totalCost) return;
+
+  if (freeUsed > 0) {
+    if (typeof setFreePacksForSet === 'function') {
+      setFreePacksForSet(setMeta.code, availFree - freeUsed);
+    } else {
+      state.freePacksLeft = Math.max(0, availFree - freeUsed);
+    }
+    state.stats.freePacksOpened += freeUsed;
+  }
+  if (paidQty > 0) {
+    state.coins -= totalCost;
+    state.stats.goldSpent += totalCost;
+    state.stats.paidPacksOpened += paidQty;
+  }
+  launchBoosterOpeningOverlay(setMeta, qty);
+}
+
+function startBoosterOpeningWithDust(packCount = 1) {
+  const minLvl = typeof BOOSTER_DUST_UNLOCK_LEVEL !== 'undefined' ? BOOSTER_DUST_UNLOCK_LEVEL : 20;
+  const curLvl = typeof getDuelistLevelInfo === 'function' ? getDuelistLevelInfo(state.duelistXp).level : 1;
+  if (curLvl < minLvl) return false;
+
+  enableGyroscope(false);
+  recalibrateGyro();
+  const boosterList = (typeof BOOSTER_SETS_META !== 'undefined' && BOOSTER_SETS_META.length) ? BOOSTER_SETS_META : SETS_META;
+  const setMeta = boosterList.find(s => s.code === activeTempleSet) || boosterList[0];
+  const qty = Math.max(1, Number(packCount) || 1);
+  const unitDust = typeof BOOSTER_DUST_COST !== 'undefined' ? BOOSTER_DUST_COST : 300;
+  const totalDust = qty * unitDust;
+  const curDust = Math.max(0, Number(state.fusionDust) || 0);
+
+  if (curDust < totalDust) return false;
+
+  state.fusionDust = curDust - totalDust;
+  state.stats.paidPacksOpened += qty;
+  launchBoosterOpeningOverlay(setMeta, qty);
+  return true;
 }
 
 function showRevealStep(idx, animateEntrance = true) {

@@ -402,11 +402,11 @@ function unlockDuelistAvatar(portraitPath) {
 function getDuelistLevelInfo(totalXp) {
   let xp = Math.max(0, Math.floor(Number(totalXp) || 0));
   let level = 1;
-  let need = 200;
+  let need = 180;
   while (xp >= need && level < 99) {
     xp -= need;
     level++;
-    need = 200 + (level - 1) * 150;
+    need = 180 + (level - 1) * 75;
   }
   return { level, currentXp: xp, nextXp: need, pct: Math.min(100, Math.round((xp / need) * 100)) };
 }

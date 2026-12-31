@@ -724,10 +724,20 @@ document.addEventListener('click', (e) => {
   }
 
   // Fusion Lab controls
+  const fBatch = e.target.closest('.fusion-batch-btn');
+  if (fBatch) {
+    const bVal = Math.max(1, Number(fBatch.dataset.fusionBatch) || 1);
+    activeFusionBatch = bVal;
+    fusionSelection = {};
+    renderFusionLab();
+    return;
+  }
+
   const fInc = e.target.closest('.fusion-inc-btn');
   if (fInc) {
+    if ((Number(activeFusionBatch) || 1) > 1) return;
     const cid = Number(fInc.dataset.fid);
-    const ownedCnt = state.owned[cid] || 0;
+    const ownedCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, 'normal') : (state.owned[cid] || 0);
     const cur = fusionSelection[cid] || 0;
     if (cur < ownedCnt && getFusionSelectedTotal() < 5) {
       fusionSelection[cid] = cur + 1;
@@ -738,6 +748,7 @@ document.addEventListener('click', (e) => {
 
   const fDec = e.target.closest('.fusion-dec-btn');
   if (fDec) {
+    if ((Number(activeFusionBatch) || 1) > 1) return;
     const cid = Number(fDec.dataset.fid);
     const cur = fusionSelection[cid] || 0;
     if (cur > 1) fusionSelection[cid] = cur - 1;
@@ -746,8 +757,13 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  if (e.target.closest('[data-inspect-fusion]') && lastFusionResult) {
-    openCardInspection(lastFusionResult.card.id, lastFusionResult.variant);
+  const inspectFusionBtn = e.target.closest('[data-inspect-fusion-idx], [data-inspect-fusion]');
+  if (inspectFusionBtn) {
+    const idx = inspectFusionBtn.dataset.inspectFusionIdx != null ? Number(inspectFusionBtn.dataset.inspectFusionIdx) : 0;
+    const res = (Array.isArray(lastFusionResults) && lastFusionResults[idx]) ? lastFusionResults[idx] : lastFusionResult;
+    if (res && res.card) {
+      openCardInspection(res.card.id, res.variant);
+    }
     return;
   }
 
@@ -1018,6 +1034,10 @@ if (openFreeBtn) openFreeBtn.addEventListener('click', () => startBoosterOpening
 document.getElementById('btn-buy-pack').addEventListener('click', () => startBoosterOpening(false, 1));
 document.getElementById('btn-buy-pack-5').addEventListener('click', () => startBoosterOpening(false, 5));
 document.getElementById('btn-buy-pack-10').addEventListener('click', () => startBoosterOpening(false, 10));
+const buyDust1Btn = document.getElementById('btn-buy-pack-dust-1');
+if (buyDust1Btn) buyDust1Btn.addEventListener('click', () => startBoosterOpeningWithDust(1));
+const buyDust5Btn = document.getElementById('btn-buy-pack-dust-5');
+if (buyDust5Btn) buyDust5Btn.addEventListener('click', () => startBoosterOpeningWithDust(5));
 document.getElementById('btn-cut-pack').addEventListener('click', triggerSealTearOff);
 document.getElementById('btn-next-reveal').addEventListener('click', advanceRevealWithSwipe);
 document.getElementById('btn-skip-reveal').addEventListener('click', showPackSummary);
@@ -1595,13 +1615,45 @@ if (btnTourHelp) {
   });
 }
 
+const HUD_RESOURCE_INFO = {
+  energy: {
+    title: '⚡ ENERGIA',
+    color: '#7dd3fc',
+    body: 'Usada para duelar na Ranqueada e no Torneio.\n\n• Recarrega +1 a cada 5 minutos (máx. 10)\n• Duelos Privados e Quiz não gastam Energia'
+  },
+  gold: {
+    title: '🪙 OURO',
+    color: '#f3c85c',
+    body: 'Moeda principal para comprar Boosters e cartas comuns na Loja.\n\n• Como obter: vitórias em duelos, Quiz do Faraó, Missões, Troféus e venda de cartas repetidas'
+  },
+  fragments: {
+    title: 'FRAGMENTOS DO MILÊNIO',
+    color: '#f5d0fe',
+    body: 'Recurso especial usado no Laboratório de Fusão, na Troca de Cartas e para trocar por Boosters (a partir do Nv. 20).\n\n• Como obter: Ranqueada, Torneio, Duelo Privado, Quiz do Faraó, Missões e Troféus'
+  }
+};
+
+const topHudEl = document.getElementById('top-hud');
+if (topHudEl) {
+  topHudEl.addEventListener('click', (e) => {
+    const pill = e.target.closest('[data-hud-info]');
+    if (!pill) return;
+    const info = HUD_RESOURCE_INFO[pill.dataset.hudInfo];
+    if (!info || typeof showFmDialog !== 'function') return;
+    e.stopPropagation();
+    const dd = document.getElementById('top-dropdown-menu');
+    if (dd) dd.classList.remove('open');
+    showFmDialog(info.title, info.body, { titleColor: info.color });
+  });
+}
+
 const btnRankedHelp = document.getElementById('btn-ranked-help');
 if (btnRankedHelp) {
   btnRankedHelp.addEventListener('click', () => {
     if (typeof showFmDialog === 'function') {
       showFmDialog(
         '⚔️ REGRAS DA RANQUEADA',
-        '• 8.000 LP · Deck de 30 cartas\n• 1 Invocação-Normal/turno (★1–4 livre · ★5–6: 1 Tributo · ★7+: 2 Tributos)\n• +1 Invocação Auxiliar/turno para Monstros Normais com < 1.000 ATK!\n• Limite de 6 cartas na Fase Final\n\nPromoção: 5 vitórias seguidas sobem de liga.\nQueda: 3 derrotas seguidas descem 1 liga.',
+        '• 8.000 LP · Deck de 30 cartas\n• 1 Invocação-Normal/turno (★1–4 livre · ★5–6: 1 Tributo · ★7+: 2 Tributos)\n• +1 Invocação Auxiliar/turno para Monstros Normais com < 1.000 ATK!\n• Limite de 6 cartas na Fase Final\n\nPontos: Vitória +1 · Derrota -1 (5 pontos sobe de liga).\nQueda: com 0 pontos, 3 derrotas descem 1 liga.',
         { titleColor: '#f3c85c' }
       );
     }
@@ -1639,7 +1691,7 @@ if (btnFusionHelp) {
     if (typeof showFmDialog === 'function') {
       showFmDialog(
         '⚗️ LABORATÓRIO DE FUSÃO',
-        'Combine 5 cartas da mesma raridade + Fragmentos do Milênio para criar 1 carta de raridade superior.\n\n✨ Como ganhar Fragmentos do Milênio:\n• Vencendo duelos na Arena PvP / Ranqueada\n• Acertando perguntas no Quiz do Faraó (Café)',
+        'Combine 5 cartas da mesma raridade + Fragmentos do Milênio para criar 1 carta de raridade superior.\n\nNo modo 2x / 3x / 5x / 10x, apenas cópias normais repetidas são usadas (mantendo ao menos 1 cópia e protegendo Holo/Foil/Gold).\n\n✨ Como ganhar Fragmentos do Milênio:\n• Vencendo duelos na Arena PvP / Ranqueada\n• Acertando perguntas no Quiz do Faraó (Café)',
         { titleColor: '#f3c85c' }
       );
     }

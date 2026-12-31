@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/cards.css?v=26" />
   <link rel="stylesheet" href="css/pack-opening.css?v=26" />
   <link rel="stylesheet" href="css/arena.css?v=118" />
-  <link rel="stylesheet" href="css/theme-ceramic.css?v=9" />
+  <link rel="stylesheet" href="css/theme-ceramic.css?v=10" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="on-city-hub">
@@ -41,18 +41,24 @@
         </div>
       </div>
 
-      <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+      <div style="display:flex; align-items:center; gap:3px; flex-shrink:0;">
         <!-- Energy Balance (Egyptian Scarab Lightning) -->
-        <div class="hud-pill tabular" title="Energia para Duelos (recarrega +1 a cada 5 min)">
+        <div class="hud-pill tabular" data-hud-info="energy" role="button" tabindex="0" style="cursor:pointer;" title="Energia para Duelos (recarrega +1 a cada 5 min)">
           <img src="assets/icons/energy.png?v=2" alt="Energia" class="ygo-hud-pill-icon" draggable="false" />
           <span id="hud-energy" style="font-size:11px; font-weight:900; color:#7dd3fc;">10/10</span>
           <span id="hud-energy-timer" style="font-size:8.5px; font-weight:700; color:var(--text-muted); display:none;">05:00</span>
         </div>
 
         <!-- Gold Balance (Millennium Eye Gold Coins) -->
-        <div class="hud-pill tabular" title="Ouro">
+        <div class="hud-pill tabular" data-hud-info="gold" role="button" tabindex="0" style="cursor:pointer;" title="Ouro">
           <img src="assets/icons/gold.png?v=2" alt="Ouro" class="ygo-hud-pill-icon" style="width:17px;" draggable="false" />
           <span id="hud-coins" style="font-size:11px; font-weight:900; color:var(--gold-bright);">1000</span>
+        </div>
+
+        <!-- Fragmentos do Milênio Balance -->
+        <div class="hud-pill tabular" data-hud-info="fragments" role="button" tabindex="0" style="cursor:pointer;" title="Fragmentos do Milênio">
+          <img src="assets/icons/fragments.png?v=1" alt="Fragmentos" class="ygo-hud-pill-icon" style="width:17px;" draggable="false" />
+          <span id="hud-fragments" style="font-size:11px; font-weight:900; color:#f5d0fe;">200</span>
         </div>
 
         <!-- Hidden legacy quick buttons kept for zero-break compatibility -->
@@ -498,17 +504,25 @@
           </div>
         </div>
 
-        <!-- Bottom Action Dock (Dynamic Free/Gold Buttons) -->
+        <!-- Bottom Action Dock (Dynamic Free/Gold + Fragmentos Buttons) -->
         <div class="temple-action-dock">
           <div style="width:100%; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
             <button type="button" id="btn-buy-pack" class="fm-btn-gold tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
               1x PACOTE<br><span id="btn-buy-pack-sub" style="font-size:9.5px;">GRÁTIS</span>
             </button>
             <button type="button" id="btn-buy-pack-5" class="fm-btn tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
-              5x PACOTES<br><span id="btn-buy-pack-5-sub" style="font-size:9.5px; color:#fde047;">1.250 G</span>
+              5x PACOTES<br><span id="btn-buy-pack-5-sub" style="font-size:9.5px; color:#fde047;">2.000 G</span>
             </button>
             <button type="button" id="btn-buy-pack-10" class="fm-btn tabular" style="padding:8px 3px; font-size:10.5px; line-height:1.2;">
-              10x PACOTES<br><span id="btn-buy-pack-10-sub" style="font-size:9.5px; color:#fde047;">2.500 G</span>
+              10x PACOTES<br><span id="btn-buy-pack-10-sub" style="font-size:9.5px; color:#fde047;">4.000 G</span>
+            </button>
+          </div>
+          <div id="temple-dust-pack-row" style="width:100%; display:grid; grid-template-columns:repeat(2, 1fr); gap:6px;">
+            <button type="button" id="btn-buy-pack-dust-1" class="fm-btn tabular" style="padding:6px 4px; font-size:10px; line-height:1.2; border-color:rgba(232,121,249,0.5);">
+              <img src="assets/icons/fragments.png?v=1" alt="" style="width:13px; height:13px; vertical-align:-2px; object-fit:contain;" draggable="false" /> 1x PACOTE<br><span id="btn-buy-pack-dust-1-sub" style="font-size:9px; color:#f5d0fe;">300 FRAG.</span>
+            </button>
+            <button type="button" id="btn-buy-pack-dust-5" class="fm-btn tabular" style="padding:6px 4px; font-size:10px; line-height:1.2; border-color:rgba(232,121,249,0.5);">
+              <img src="assets/icons/fragments.png?v=1" alt="" style="width:13px; height:13px; vertical-align:-2px; object-fit:contain;" draggable="false" /> 5x PACOTES<br><span id="btn-buy-pack-dust-5-sub" style="font-size:9px; color:#f5d0fe;">1.500 FRAG.</span>
             </button>
           </div>
         </div>
@@ -592,7 +606,7 @@
               <div class="font-cinzel" style="font-size:11px; font-weight:900; color:var(--gold-bright);">⚗️ LABORATÓRIO DE FUSÃO</div>
               <div style="display:flex; align-items:center; gap:5px;">
                 <div class="hud-pill tabular" title="Saldo de Fragmentos do Milênio" style="padding:2px 8px; font-size:10.5px; gap:4px; color:#e879f9; border-color:rgba(232,121,249,0.55);">
-                  <span>✨</span>
+                  <img src="assets/icons/fragments.png?v=1" alt="" style="width:14px; height:14px; object-fit:contain;" draggable="false" />
                   <span id="fusion-dust-balance" style="color:#f5d0fe; font-weight:900;">200</span>
                   <span style="font-size:9px; color:#cbd5e1;">FRAG.</span>
                 </div>
@@ -608,6 +622,13 @@
               </select>
               <button type="button" id="btn-fusion-auto" class="fm-btn" style="padding:5px 8px; font-size:9.5px;">AUTO (5)</button>
               <button type="button" id="btn-fusion-clear" class="fm-btn" style="padding:5px 8px; font-size:9.5px;">LIMPAR</button>
+            </div>
+            <div id="fusion-batch-bar" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:4px;">
+              <button type="button" class="fm-btn-gold fusion-batch-btn tabular" data-fusion-batch="1" style="padding:4px 0; font-size:10px;">1x</button>
+              <button type="button" class="fm-btn fusion-batch-btn tabular" data-fusion-batch="2" style="padding:4px 0; font-size:10px;">2x</button>
+              <button type="button" class="fm-btn fusion-batch-btn tabular" data-fusion-batch="3" style="padding:4px 0; font-size:10px;">3x</button>
+              <button type="button" class="fm-btn fusion-batch-btn tabular" data-fusion-batch="5" style="padding:4px 0; font-size:10px;">5x</button>
+              <button type="button" class="fm-btn fusion-batch-btn tabular" data-fusion-batch="10" style="padding:4px 0; font-size:10px;">10x</button>
             </div>
             <!-- 5 Slots Visuais de Sacrifício -> Resultado -->
             <div class="md-fusion-stage">
@@ -773,7 +794,7 @@
             <div style="font-size:10px; color:#8ea8d4;">+300 G · ✨ Fragmentos</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
               <div class="fm-window" style="padding:7px 6px;">
-                <div style="font-size:9.5px; color:#8ea8d4; font-weight:700;">PROMOÇÃO (<span id="ranked-win-streak" class="tabular" style="color:#4ade80;">0 / 5</span>)</div>
+                <div style="font-size:9.5px; color:#8ea8d4; font-weight:700;">PONTOS (<span id="ranked-win-streak" class="tabular" style="color:#4ade80;">0 / 5</span>)</div>
                 <div id="ranked-win-dots" class="md-dots"></div>
               </div>
               <div class="fm-window" style="padding:7px 6px;">
@@ -2041,22 +2062,22 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/data.js?v=156"></script>
-  <script src="js/state.js?v=158"></script>
+  <script src="js/data.js?v=158"></script>
+  <script src="js/state.js?v=159"></script>
   <script src="js/audio.js?v=145"></script>
   <script src="js/telemetry.js?v=111"></script>
   <script src="js/supabase-client.js?v=154"></script>
   <script src="js/api.js?v=149"></script>
   <script src="js/cards-ui.js?v=152"></script>
-  <script src="js/pack-opening.js?v=149"></script>
-  <script src="js/views.js?v=162"></script>
+  <script src="js/pack-opening.js?v=151"></script>
+  <script src="js/views.js?v=164"></script>
   <script src="js/duel-vfx.js?v=115"></script>
   <script src="js/card-effects.js?v=151"></script>
   <script src="js/monster-effects.js?v=149"></script>
-  <script src="js/duel.js?v=161"></script>
+  <script src="js/duel.js?v=162"></script>
   <script src="js/pvp.js?v=154"></script>
   <script src="js/trade.js?v=149"></script>
   <script src="js/tutorial.js?v=148"></script>
-  <script src="js/main.js?v=168"></script>
+  <script src="js/main.js?v=170"></script>
 </body>
 </html>

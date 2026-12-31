@@ -3,6 +3,8 @@
 function updateHUD() {
   updateEnergyDisplays();
   document.getElementById('hud-coins').textContent = state.coins.toLocaleString('pt-BR');
+  const fragEl = document.getElementById('hud-fragments');
+  if (fragEl) fragEl.textContent = Math.max(0, Number(state.fusionDust) || 0).toLocaleString('pt-BR');
 
   const trigger = document.getElementById('hud-profile-trigger');
   const loginBtnView = document.getElementById('hud-login-btn-view');
@@ -56,7 +58,7 @@ function updateHUD() {
     if (!btn || !sub) return;
     const freeUsed = Math.min(qty, freeLeft);
     const paidQty = qty - freeUsed;
-    const unitCost = 250;
+    const unitCost = typeof BOOSTER_GOLD_COST !== 'undefined' ? BOOSTER_GOLD_COST : 400;
     const goldCost = paidQty * unitCost;
     const isAllFree = paidQty === 0;
 
@@ -71,6 +73,32 @@ function updateHUD() {
     } else {
       sub.textContent = `${goldCost.toLocaleString('pt-BR')} G`;
       sub.style.color = '#fde047';
+    }
+  });
+
+  // Fragmentos do Milênio -> Boosters exchange buttons (liberado no Nv. 20)
+  const dustUnit = typeof BOOSTER_DUST_COST !== 'undefined' ? BOOSTER_DUST_COST : 300;
+  const dustBal = Math.max(0, Number(state.fusionDust) || 0);
+  const minDustLvl = typeof BOOSTER_DUST_UNLOCK_LEVEL !== 'undefined' ? BOOSTER_DUST_UNLOCK_LEVEL : 20;
+  const dustPackUnlocked = lvl.level >= minDustLvl;
+  [
+    { id: 'btn-buy-pack-dust-1', subId: 'btn-buy-pack-dust-1-sub', qty: 1 },
+    { id: 'btn-buy-pack-dust-5', subId: 'btn-buy-pack-dust-5-sub', qty: 5 }
+  ].forEach(({ id, subId, qty }) => {
+    const btn = document.getElementById(id);
+    const sub = document.getElementById(subId);
+    if (!btn || !sub) return;
+    if (!dustPackUnlocked) {
+      btn.disabled = true;
+      btn.title = `Disponível a partir do Nível ${minDustLvl}`;
+      sub.textContent = `🔒 NV. ${minDustLvl}`;
+      sub.style.color = '#94a3b8';
+    } else {
+      const cost = qty * dustUnit;
+      btn.title = '';
+      btn.disabled = dustBal < cost;
+      sub.textContent = `${cost.toLocaleString('pt-BR')} FRAG.`;
+      sub.style.color = dustBal >= cost ? '#f5d0fe' : '#94a3b8';
     }
   });
 
@@ -1761,16 +1789,50 @@ const FUSION_NEXT_RARITY = {
 
 let fusionSelection = {};
 let lastFusionResult = null;
+let lastFusionResults = [];
+let activeFusionBatch = 1;
 
 function getFusionSelectedTotal() {
   return Object.values(fusionSelection).reduce((sum, n) => sum + (n || 0), 0);
 }
 
+function collectBatchFusionPlan(sourceRarity, batchCount) {
+  const batch = Math.max(1, Number(batchCount) || 1);
+  const neededCards = 5 * batch;
+  const normalOf = (cid) => (typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, 'normal') : (state.owned[cid] || 0));
+  const seen = new Set();
+  const picks = {};
+  let totalAvailableExcess = 0;
+  let pickedTotal = 0;
+
+  for (const c of cardPool) {
+    if (c.rarity !== sourceRarity || seen.has(c.id)) continue;
+    seen.add(c.id);
+    const extra = Math.max(0, normalOf(c.id) - 1);
+    if (extra <= 0) continue;
+    totalAvailableExcess += extra;
+    if (pickedTotal < neededCards) {
+      const take = Math.min(extra, neededCards - pickedTotal);
+      picks[c.id] = take;
+      pickedTotal += take;
+    }
+  }
+  return { ok: pickedTotal === neededCards, totalAvailableExcess, neededCards, picks };
+}
+
 function renderFusionLab() {
   const sourceRarity = document.getElementById('fusion-rarity-select').value || 'Comum';
   const targetRarity = FUSION_NEXT_RARITY[sourceRarity] || 'Rara';
+  const batch = Math.max(1, Number(activeFusionBatch) || 1);
+  const isBatch = batch > 1;
 
-  // Sanitize selection against current NORMAL owned counts (protege cópias Holo/Foil/Gold!)
+  // Highlight active batch multiplier button
+  document.querySelectorAll('.fusion-batch-btn').forEach(btn => {
+    const bVal = Number(btn.dataset.fusionBatch) || 1;
+    btn.className = `${bVal === batch ? 'fm-btn-gold' : 'fm-btn'} fusion-batch-btn tabular`;
+  });
+
+  // Sanitize manual selection against current NORMAL owned counts (protege cópias Holo/Foil/Gold!)
   Object.keys(fusionSelection).forEach(idStr => {
     const cid = Number(idStr);
     const card = cardPool.find(c => c.id === cid);
@@ -1785,53 +1847,105 @@ function renderFusionLab() {
   const selectedTotal = getFusionSelectedTotal();
   const dustBalance = Math.max(0, Number(state.fusionDust) || 0);
   const dustCost = (typeof FUSION_DUST_COST !== 'undefined' && FUSION_DUST_COST[sourceRarity]) || 50;
-  const hasEnoughDust = dustBalance >= dustCost;
+  const totalDustCost = dustCost * batch;
+  const hasEnoughDust = dustBalance >= totalDustCost;
+  const batchPlan = isBatch ? collectBatchFusionPlan(sourceRarity, batch) : null;
 
   const dustBalEl = document.getElementById('fusion-dust-balance');
   if (dustBalEl) dustBalEl.textContent = dustBalance.toLocaleString('pt-BR');
 
-  document.getElementById('fusion-counter-label').textContent = `Selecionadas: ${selectedTotal} / 5`;
+  const autoBtn = document.getElementById('btn-fusion-auto');
+  const clearBtn = document.getElementById('btn-fusion-clear');
+  if (autoBtn) autoBtn.disabled = isBatch;
+  if (clearBtn) clearBtn.disabled = isBatch;
+
+  document.getElementById('fusion-counter-label').textContent = isBatch
+    ? `Repetidas: ${batchPlan.totalAvailableExcess} / ${batchPlan.neededCards} (${batch}x)`
+    : `Selecionadas: ${selectedTotal} / 5`;
 
   // Render 5 visual sacrifice slots -> target rarity
   const slotsWrap = document.getElementById('fusion-visual-slots');
   const targetLbl = document.getElementById('fusion-target-rarity-lbl');
-  if (targetLbl) targetLbl.textContent = targetRarity.replace(/\s+Rara/i, '');
+  const targetShort = targetRarity.replace(/\s+Rara/i, '');
+  if (targetLbl) targetLbl.textContent = isBatch ? `${targetShort} ×${batch}` : targetShort;
   if (slotsWrap) {
+    const srcMap = isBatch ? batchPlan.picks : fusionSelection;
     const flatIds = [];
-    Object.keys(fusionSelection).forEach(idStr => {
+    Object.keys(srcMap).forEach(idStr => {
       const cid = Number(idStr);
-      const cnt = fusionSelection[cid] || 0;
+      const cnt = srcMap[cid] || 0;
       for (let i = 0; i < cnt && flatIds.length < 5; i++) flatIds.push(cid);
     });
     slotsWrap.innerHTML = [0, 1, 2, 3, 4].map(idx => {
       const cid = flatIds[idx];
       if (!cid) return `<div class="md-f-slot">+</div>`;
+      if (isBatch) {
+        return `<div class="md-f-slot filled" title="Seleção automática (repetidas)"><img src="${getCardArtUrl(cid)}" alt="" /></div>`;
+      }
       return `<div class="md-f-slot filled" data-remove-fusion-id="${cid}" title="Toque para remover"><img src="${getCardArtUrl(cid)}" alt="" /></div>`;
     }).join('');
   }
   const execBtn = document.getElementById('btn-fusion-execute');
-  execBtn.disabled = selectedTotal !== 5 || !hasEnoughDust;
-  if (!hasEnoughDust) {
-    execBtn.textContent = `✨ FALTAM ${(dustCost - dustBalance).toLocaleString('pt-BR')} FRAG.`;
+  if (isBatch) {
+    execBtn.disabled = !batchPlan.ok || !hasEnoughDust;
+    if (!batchPlan.ok) {
+      execBtn.textContent = `FALTAM ${(batchPlan.neededCards - batchPlan.totalAvailableExcess).toLocaleString('pt-BR')} REPETIDAS`;
+    } else if (!hasEnoughDust) {
+      execBtn.textContent = `✨ FALTAM ${(totalDustCost - dustBalance).toLocaleString('pt-BR')} FRAG.`;
+    } else {
+      execBtn.textContent = `⚗️ FUNDIR ${batch}x (-${totalDustCost.toLocaleString('pt-BR')} FRAG.)`;
+    }
   } else {
-    execBtn.textContent = `⚗️ FUNDIR (-${dustCost.toLocaleString('pt-BR')} FRAG.)`;
+    execBtn.disabled = selectedTotal !== 5 || !hasEnoughDust;
+    if (!hasEnoughDust) {
+      execBtn.textContent = `✨ FALTAM ${(totalDustCost - dustBalance).toLocaleString('pt-BR')} FRAG.`;
+    } else {
+      execBtn.textContent = `⚗️ FUNDIR (-${totalDustCost.toLocaleString('pt-BR')} FRAG.)`;
+    }
   }
 
   const bannerEl = document.getElementById('fusion-result-banner');
-  if (lastFusionResult) {
-    const resCard = lastFusionResult.card;
-    const vLabel = lastFusionResult.variant === 'gold' ? '★ GOLD 24K' : lastFusionResult.variant === 'foil' ? '✦ FOIL' : lastFusionResult.variant === 'holo' ? '✧ HOLO' : resCard.rarity;
+  const resultsList = Array.isArray(lastFusionResults) && lastFusionResults.length
+    ? lastFusionResults
+    : (lastFusionResult ? [lastFusionResult] : []);
+  if (resultsList.length === 1) {
+    const res = resultsList[0];
+    const resCard = res.card;
+    const vLabel = res.variant === 'gold' ? '★ GOLD 24K' : res.variant === 'foil' ? '✦ FOIL' : res.variant === 'holo' ? '✧ HOLO' : resCard.rarity;
     bannerEl.style.display = 'flex';
+    bannerEl.style.flexDirection = 'row';
     bannerEl.innerHTML = `
       <div style="display:flex; align-items:center; gap:8px; min-width:0;">
         <img src="${getCardArtUrl(resCard.id)}" alt="" style="width:40px; height:40px; object-fit:cover; border:1.5px solid var(--gold-bright); flex-shrink:0;" />
         <div style="min-width:0;">
           <div class="font-cinzel" style="font-size:10px; font-weight:900; color:#4ade80;">FUSÃO CONCLUÍDA!</div>
           <div style="font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(resCard.name)}</div>
-          <div style="font-size:10px; color:var(--gold-bright);">${formatCardCode(resCard.num, lastFusionResult.variant, resCard.set)} • ${vLabel}</div>
+          <div style="font-size:10px; color:var(--gold-bright);">${formatCardCode(resCard.num, res.variant, resCard.set)} • ${vLabel}</div>
         </div>
       </div>
-      <button type="button" class="fm-btn-gold" data-inspect-fusion="1" style="padding:5px 8px; font-size:9.5px; flex-shrink:0;">VER 3D</button>
+      <button type="button" class="fm-btn-gold" data-inspect-fusion-idx="0" style="padding:5px 8px; font-size:9.5px; flex-shrink:0;">VER 3D</button>
+    `;
+  } else if (resultsList.length > 1) {
+    bannerEl.style.display = 'flex';
+    bannerEl.style.flexDirection = 'column';
+    bannerEl.style.alignItems = 'stretch';
+    bannerEl.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+        <div class="font-cinzel" style="font-size:10px; font-weight:900; color:#4ade80;">FUSÃO ${resultsList.length}x CONCLUÍDA!</div>
+        <span style="font-size:9px; color:var(--text-muted);">Toque para ver 3D</span>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px; width:100%;">
+        ${resultsList.map((res, idx) => {
+          const resCard = res.card;
+          const vBadge = res.variant === 'gold' ? '★G' : res.variant === 'foil' ? '✦F' : res.variant === 'holo' ? '✧H' : '';
+          return `
+            <button type="button" data-inspect-fusion-idx="${idx}" style="display:flex; align-items:center; gap:5px; min-width:0; padding:3px 5px; background:rgba(10,15,31,0.85); border:1px solid ${vBadge ? '#fde047' : 'rgba(212,163,56,0.4)'}; border-radius:4px; cursor:pointer; text-align:left; color:#fff;">
+              <img src="${getCardArtUrl(resCard.id)}" alt="" style="width:26px; height:26px; object-fit:cover; border:1px solid var(--gold-mid); flex-shrink:0;" />
+              <span style="min-width:0; font-size:9.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${vBadge ? `<strong style="color:#fde047;">${vBadge}</strong> ` : ''}${escapeHtml(resCard.name)}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
     `;
   } else {
     bannerEl.style.display = 'none';
@@ -1855,10 +1969,11 @@ function renderFusionLab() {
     return;
   }
 
+  const displaySel = isBatch ? batchPlan.picks : fusionSelection;
   gridEl.innerHTML = availableCards.map(card => {
     const ownedCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(card.id, 'normal') : (state.owned[card.id] || 0);
-    const selCnt = fusionSelection[card.id] || 0;
-    const canAdd = selCnt < ownedCnt && selectedTotal < 5;
+    const selCnt = displaySel[card.id] || 0;
+    const canAdd = !isBatch && selCnt < ownedCnt && selectedTotal < 5;
     return `
       <div class="${selCnt > 0 ? 'fm-window-lapis' : 'fm-window'}" style="min-width:0; width:100%; overflow:hidden; padding:5px; display:flex; flex-direction:column; align-items:center; gap:4px; ${selCnt > 0 ? 'border-color:#fde047;' : ''}">
         <div style="position:relative; width:100%; aspect-ratio:1/1; overflow:hidden; border:1px solid var(--gold-mid); background:#070b14;">
@@ -1869,7 +1984,7 @@ function renderFusionLab() {
           ${escapeHtml(card.name)}
         </div>
         <div class="tabular" style="width:100%; min-width:0; display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:3px; align-items:center; text-align:center;">
-          <button type="button" class="fm-btn fusion-dec-btn" data-fid="${card.id}" style="min-width:0; padding:3px 0; font-size:11px;" ${selCnt <= 0 ? 'disabled' : ''}>-</button>
+          <button type="button" class="fm-btn fusion-dec-btn" data-fid="${card.id}" style="min-width:0; padding:3px 0; font-size:11px;" ${isBatch || selCnt <= 0 ? 'disabled' : ''}>-</button>
           <span style="font-size:10px; font-weight:900; color:${selCnt > 0 ? '#fde047' : 'var(--text-muted)'};">${selCnt}/${ownedCnt}</span>
           <button type="button" class="fm-btn-gold fusion-inc-btn" data-fid="${card.id}" style="min-width:0; padding:3px 0; font-size:11px;" ${!canAdd ? 'disabled' : ''}>+</button>
         </div>
@@ -1879,6 +1994,7 @@ function renderFusionLab() {
 }
 
 function autoSelectFusionCards() {
+  if ((Number(activeFusionBatch) || 1) > 1) return;
   const sourceRarity = document.getElementById('fusion-rarity-select').value || 'Comum';
   fusionSelection = {};
   const normalOf = (cid) => (typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, 'normal') : (state.owned[cid] || 0));
@@ -1918,64 +2034,85 @@ function autoSelectFusionCards() {
 }
 
 function executeFusion() {
-  if (getFusionSelectedTotal() !== 5) return;
   const sourceRarity = document.getElementById('fusion-rarity-select').value || 'Comum';
   const targetRarity = FUSION_NEXT_RARITY[sourceRarity];
   if (!targetRarity) return;
 
+  const batch = Math.max(1, Number(activeFusionBatch) || 1);
+  const isBatch = batch > 1;
   const dustCost = (typeof FUSION_DUST_COST !== 'undefined' && FUSION_DUST_COST[sourceRarity]) || 50;
+  const totalDustCost = dustCost * batch;
   const curDust = Math.max(0, Number(state.fusionDust) || 0);
-  if (curDust < dustCost) return;
+  if (curDust < totalDustCost) return;
 
-  // Verify NORMAL ownership before consuming (never consumes Holo/Foil/Gold copies!)
-  for (const [idStr, qty] of Object.entries(fusionSelection)) {
-    const cid = Number(idStr);
-    const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, 'normal') : (state.owned[cid] || 0);
-    if (normalCnt < qty) return;
+  let consumeMap = null;
+  if (isBatch) {
+    const plan = collectBatchFusionPlan(sourceRarity, batch);
+    if (!plan.ok) return;
+    consumeMap = plan.picks;
+  } else {
+    if (getFusionSelectedTotal() !== 5) return;
+    consumeMap = { ...fusionSelection };
   }
 
-  // Consume Fusion Dust and the 5 cards
-  state.fusionDust = curDust - dustCost;
-  for (const [idStr, qty] of Object.entries(fusionSelection)) {
+  // Verify NORMAL ownership before consuming (never consumes Holo/Foil/Gold; in batch mode strictly preserves >= 1 copy!)
+  for (const [idStr, qty] of Object.entries(consumeMap)) {
+    const cid = Number(idStr);
+    const normalCnt = typeof getOwnedCountForVariant === 'function' ? getOwnedCountForVariant(cid, 'normal') : (state.owned[cid] || 0);
+    if (isBatch) {
+      if (normalCnt - qty < 1) return;
+    } else if (normalCnt < qty) {
+      return;
+    }
+  }
+
+  // Consume Fusion Dust and the 5 * batch cards
+  state.fusionDust = curDust - totalDustCost;
+  for (const [idStr, qty] of Object.entries(consumeMap)) {
     const cid = Number(idStr);
     state.owned[cid] = Math.max(0, (state.owned[cid] || 0) - qty);
   }
   fusionSelection = {};
 
-  // Pick 1 random card from target rarity
+  // Forge `batch` random cards from target rarity using standard variant odds
   const targetPool = cardPool.filter(c => c.rarity === targetRarity);
   const pool = targetPool.length ? targetPool : cardPool;
-  const forgedCard = pool[Math.floor(Math.random() * pool.length)];
+  const forgedList = [];
+  for (let i = 0; i < batch; i++) {
+    const forgedCard = pool[Math.floor(Math.random() * pool.length)];
 
-  let variant = 'normal';
-  const isGoldEligible = (GOLD_TOP3_BY_SET[forgedCard.set] || []).includes(forgedCard.id);
-  const gRate = isGoldEligible ? Math.max(0, Number(state.rates.gold) || 0) : 0;
-  const fRate = forgedCard.rarity === 'Secreta Rara' ? Math.max(0, Number(state.rates.foil) || 0) : 0;
-  const hRate = forgedCard.rarity === 'Ultra Rara' ? Math.max(0, Number(state.rates.holo ?? 3.5) || 0) : 0;
-  const tot = gRate + fRate + hRate;
-  if (tot > 0) {
-    const roll = Math.random() * Math.max(100, tot);
-    if (roll < gRate) variant = 'gold';
-    else if (roll < gRate + fRate) variant = 'foil';
-    else if (roll < tot) variant = 'holo';
+    let variant = 'normal';
+    const isGoldEligible = (GOLD_TOP3_BY_SET[forgedCard.set] || []).includes(forgedCard.id);
+    const gRate = isGoldEligible ? Math.max(0, Number(state.rates.gold) || 0) : 0;
+    const fRate = forgedCard.rarity === 'Secreta Rara' ? Math.max(0, Number(state.rates.foil) || 0) : 0;
+    const hRate = forgedCard.rarity === 'Ultra Rara' ? Math.max(0, Number(state.rates.holo ?? 3.5) || 0) : 0;
+    const tot = gRate + fRate + hRate;
+    if (tot > 0) {
+      const roll = Math.random() * Math.max(100, tot);
+      if (roll < gRate) variant = 'gold';
+      else if (roll < gRate + fRate) variant = 'foil';
+      else if (roll < tot) variant = 'holo';
+    }
+
+    state.owned[forgedCard.id] = (state.owned[forgedCard.id] || 0) + 1;
+    recordCardAcquisition(forgedCard);
+    if (variant === 'gold') {
+      state.golds[forgedCard.id] = (state.golds[forgedCard.id] || 0) + 1;
+      state.stats.goldsPulled++;
+    } else if (variant === 'foil') {
+      state.foils[forgedCard.id] = (state.foils[forgedCard.id] || 0) + 1;
+      state.stats.foilsPulled++;
+    } else if (variant === 'holo') {
+      state.holos[forgedCard.id] = (state.holos[forgedCard.id] || 0) + 1;
+      state.stats.holosPulled = (state.stats.holosPulled || 0) + 1;
+    }
+    forgedList.push({ card: forgedCard, variant });
   }
+  state.stats.fusionsPerformed = (state.stats.fusionsPerformed || 0) + batch;
+  if (typeof recordMissionProgress === 'function') recordMissionProgress('shopAction', batch);
 
-  state.owned[forgedCard.id] = (state.owned[forgedCard.id] || 0) + 1;
-  recordCardAcquisition(forgedCard);
-  if (variant === 'gold') {
-    state.golds[forgedCard.id] = (state.golds[forgedCard.id] || 0) + 1;
-    state.stats.goldsPulled++;
-  } else if (variant === 'foil') {
-    state.foils[forgedCard.id] = (state.foils[forgedCard.id] || 0) + 1;
-    state.stats.foilsPulled++;
-  } else if (variant === 'holo') {
-    state.holos[forgedCard.id] = (state.holos[forgedCard.id] || 0) + 1;
-    state.stats.holosPulled = (state.stats.holosPulled || 0) + 1;
-  }
-  state.stats.fusionsPerformed = (state.stats.fusionsPerformed || 0) + 1;
-  if (typeof recordMissionProgress === 'function') recordMissionProgress('shopAction', 1);
-
-  lastFusionResult = { card: forgedCard, variant };
+  lastFusionResults = forgedList;
+  lastFusionResult = forgedList[0] || null;
   saveState();
   updateHUD();
   renderFusionLab();
