@@ -287,19 +287,6 @@ const BOSS_PREDUEL_QUOTES = {
   15: 'Finalmente chegou diante de mim... Que comece o duelo definitivo que decidirá o destino das Relíquias!'
 };
 
-const DAILY_MISSIONS_DEF = [
-  { id: 'd_win1',  title: 'Vencer 1 duelo hoje',     metric: 'duelsWon',    target: 1, reward: 150 },
-  { id: 'd_pack1', title: 'Abrir 1 booster hoje',    metric: 'packsOpened', target: 1, reward: 120 },
-  { id: 'd_win3',  title: 'Vencer 3 duelos hoje',    metric: 'duelsWon',    target: 3, reward: 300 },
-  { id: 'd_quiz2', title: 'Acertar 2 perguntas no Quiz', metric: 'quizCorrect', target: 2, reward: 180 }
-];
-
-const WEEKLY_MISSIONS_DEF = [
-  { id: 'w_win10',  title: 'Vencer 10 duelos na semana',   metric: 'duelsWon',    target: 10, reward: 800 },
-  { id: 'w_pack5',  title: 'Abrir 5 boosters na semana',   metric: 'packsOpened', target: 5,  reward: 600 },
-  { id: 'w_cards20',title: 'Puxar 20 cartas na semana',    metric: 'cardsPulled', target: 20, reward: 700 }
-];
-
 function applyModernGouacheTo(srcUrl, targetId, darkZones) {
   const target = document.getElementById(targetId);
   if (!target) return;
@@ -855,36 +842,101 @@ function closeModernInterior() {
 }
 
 function ensureMissionsFresh() {
-  if (!state.missions) {
+  const today = getTodayStr();
+  const wk = getWeekKey();
+  if (!state.missions || typeof state.missions !== 'object') {
     state.missions = {
-      dailyDate: getTodayStr(),
-      daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0 },
+      mainClaimed: {},
+      dailyDate: today,
+      daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0, shopAction: 0 },
       dailyClaimed: {},
-      weeklyKey: getWeekKey(),
-      weekly: { duelsWon: 0, packsOpened: 0, cardsPulled: 0 },
-      weeklyClaimed: {}
+      dailyBonusClaimed: false,
+      weeklyKey: wk,
+      weeklyDays: [today],
+      weekly: { duelsWon: 0, packsOpened: 0, quizCorrect: 0, dailyDone: 0 },
+      weeklyClaimed: {},
+      weeklyBonusClaimed: false
     };
   }
-  const today = getTodayStr();
+  if (!state.missions.mainClaimed || typeof state.missions.mainClaimed !== 'object') state.missions.mainClaimed = {};
+  if (!state.missions.daily || typeof state.missions.daily !== 'object') state.missions.daily = {};
+  if (!state.missions.dailyClaimed || typeof state.missions.dailyClaimed !== 'object') state.missions.dailyClaimed = {};
+  if (!state.missions.weekly || typeof state.missions.weekly !== 'object') state.missions.weekly = {};
+  if (!state.missions.weeklyClaimed || typeof state.missions.weeklyClaimed !== 'object') state.missions.weeklyClaimed = {};
+
   if (state.missions.dailyDate !== today) {
     state.missions.dailyDate = today;
-    state.missions.daily = { duelsWon: 0, packsOpened: 0, quizCorrect: 0 };
+    state.missions.daily = { duelsWon: 0, packsOpened: 0, quizCorrect: 0, shopAction: 0 };
     state.missions.dailyClaimed = {};
+    state.missions.dailyBonusClaimed = false;
+  } else {
+    ['duelsWon', 'packsOpened', 'quizCorrect', 'shopAction'].forEach(k => {
+      if (!Number.isFinite(Number(state.missions.daily[k]))) state.missions.daily[k] = 0;
+    });
   }
-  const wk = getWeekKey();
+
   if (state.missions.weeklyKey !== wk) {
     state.missions.weeklyKey = wk;
-    state.missions.weekly = { duelsWon: 0, packsOpened: 0, cardsPulled: 0 };
+    state.missions.weeklyDays = [today];
+    state.missions.weekly = { duelsWon: 0, packsOpened: 0, quizCorrect: 0, dailyDone: 0 };
     state.missions.weeklyClaimed = {};
+    state.missions.weeklyBonusClaimed = false;
+  } else {
+    ['duelsWon', 'packsOpened', 'quizCorrect', 'dailyDone'].forEach(k => {
+      if (!Number.isFinite(Number(state.missions.weekly[k]))) state.missions.weekly[k] = 0;
+    });
+    const daysSet = new Set(Array.isArray(state.missions.weeklyDays) ? state.missions.weeklyDays.map(String).filter(Boolean) : []);
+    daysSet.add(today);
+    state.missions.weeklyDays = Array.from(daysSet);
   }
 }
 
 function recordMissionProgress(metric, amount = 1) {
   ensureMissionsFresh();
-  if (metric in state.missions.daily) state.missions.daily[metric] = (state.missions.daily[metric] || 0) + amount;
-  if (metric in state.missions.weekly) state.missions.weekly[metric] = (state.missions.weekly[metric] || 0) + amount;
+  if (metric in state.missions.daily) state.missions.daily[metric] = (Number(state.missions.daily[metric]) || 0) + amount;
+  if (metric in state.missions.weekly) state.missions.weekly[metric] = (Number(state.missions.weekly[metric]) || 0) + amount;
   saveState();
   updateMissionsBadgeDot();
+}
+
+function getMainMissionProgress(def) {
+  if (!def || !state) return 0;
+  const s = state.stats || {};
+  const uniqueOwned = Object.keys(state.owned || {}).filter(k => (state.owned[k] || 0) > 0).length;
+  const hasDeck30 = Array.isArray(state.decks) && state.decks.some(d => d && Array.isArray(d.cards) && d.cards.length >= 30);
+  const relicsOwned = (typeof MILLENNIUM_RELICS !== 'undefined')
+    ? MILLENNIUM_RELICS.filter(r => state.campaignFirstClear && state.campaignFirstClear[r.bossId]).length
+    : 0;
+  const sealedCount = (typeof CHARACTER_DECKS !== 'undefined' && state.deckCompletions)
+    ? CHARACTER_DECKS.filter(d => Boolean(state.deckCompletions[d.id])).length
+    : 0;
+  const normClears = (state.tournamentDiffClears && state.tournamentDiffClears.normal)
+    ? Object.keys(state.tournamentDiffClears.normal).filter(k => state.tournamentDiffClears.normal[k]).length
+    : Object.keys(state.campaignFirstClear || {}).filter(k => state.campaignFirstClear[k]).length;
+
+  switch (def.id) {
+    case 'm_pack1':      return Number(s.packsOpened) || 0;
+    case 'm_win1':       return Number(s.duelsWon) || 0;
+    case 'm_deck30':     return hasDeck30 ? 1 : 0;
+    case 'm_quiz5':      return Number(s.quizCorrect) || 0;
+    case 'm_fusion1':    return Number(s.fusionsPerformed) || 0;
+    case 'm_rank_gold':  return (Number(state.rankedTierIdx) || 0) >= 2 ? 1 : 0;
+    case 'm_cards100':   return uniqueOwned;
+    case 'm_rank_champ': return (Number(state.rankedTierIdx) || 0) >= 5 ? 1 : 0;
+    case 'm_relic1':     return relicsOwned;
+    case 'm_seal1':      return sealedCount;
+    case 'm_tour_norm':  return normClears;
+    case 'm_rank_leg':   return (Number(state.rankedTierIdx) || 0) >= 6 ? 1 : 0;
+    default: return 0;
+  }
+}
+
+function getWeeklyMissionCurrent(def) {
+  if (!def || !state || !state.missions) return 0;
+  if (def.metric === 'daysActive') {
+    return Array.isArray(state.missions.weeklyDays) ? state.missions.weeklyDays.length : 1;
+  }
+  return Number(state.missions.weekly[def.metric]) || 0;
 }
 
 function getOwnedRelicsList() {
@@ -896,21 +948,87 @@ function getOwnedRelicsList() {
   });
 }
 
-function countClaimableMissions() {
+function getClaimableMissionsCounts() {
   ensureMissionsFresh();
-  let count = 0;
-  DAILY_MISSIONS_DEF.forEach(m => {
-    if ((state.missions.daily[m.metric] || 0) >= m.target && !state.missions.dailyClaimed[m.id]) count++;
+  const mainDefs = typeof MAIN_MISSIONS_DEF !== 'undefined' ? MAIN_MISSIONS_DEF : [];
+  const dailyDefs = typeof DAILY_MISSIONS_DEF !== 'undefined' ? DAILY_MISSIONS_DEF : [];
+  const weeklyDefs = typeof WEEKLY_MISSIONS_DEF !== 'undefined' ? WEEKLY_MISSIONS_DEF : [];
+
+  let main = 0, daily = 0, weekly = 0;
+  mainDefs.forEach(m => {
+    if (!state.missions.mainClaimed[m.id] && getMainMissionProgress(m) >= m.target) main++;
   });
-  WEEKLY_MISSIONS_DEF.forEach(m => {
-    if ((state.missions.weekly[m.metric] || 0) >= m.target && !state.missions.weeklyClaimed[m.id]) count++;
+  let dailyDoneCnt = 0;
+  dailyDefs.forEach(m => {
+    const done = (Number(state.missions.daily[m.metric]) || 0) >= m.target;
+    if (done) dailyDoneCnt++;
+    if (done && !state.missions.dailyClaimed[m.id]) daily++;
   });
-  return count;
+  if (dailyDefs.length && dailyDoneCnt >= dailyDefs.length && !state.missions.dailyBonusClaimed) daily++;
+
+  let weeklyDoneCnt = 0;
+  weeklyDefs.forEach(m => {
+    const done = getWeeklyMissionCurrent(m) >= m.target;
+    if (done) weeklyDoneCnt++;
+    if (done && !state.missions.weeklyClaimed[m.id]) weekly++;
+  });
+  if (weeklyDefs.length && weeklyDoneCnt >= weeklyDefs.length && !state.missions.weeklyBonusClaimed) weekly++;
+
+  return { main, daily, weekly, total: main + daily + weekly };
+}
+
+function countClaimableMissions() {
+  return getClaimableMissionsCounts().total;
 }
 
 function updateMissionsBadgeDot() {
+  const c = getClaimableMissionsCounts();
   const dot = document.getElementById('missions-tab-dot');
-  if (dot) dot.classList.toggle('show', countClaimableMissions() > 0);
+  if (dot) dot.classList.toggle('show', c.total > 0);
+  const dMain = document.getElementById('missions-dot-main');
+  const dDaily = document.getElementById('missions-dot-daily');
+  const dWeekly = document.getElementById('missions-dot-weekly');
+  if (dMain) dMain.classList.toggle('show', c.main > 0);
+  if (dDaily) dDaily.classList.toggle('show', c.daily > 0);
+  if (dWeekly) dWeekly.classList.toggle('show', c.weekly > 0);
+  const claimAllBtn = document.getElementById('btn-missions-claim-all');
+  if (claimAllBtn) claimAllBtn.style.display = c.total > 0 ? 'inline-flex' : 'none';
+}
+
+function formatMissionRewardPills(m) {
+  const pills = [];
+  if (m.gold > 0)  pills.push(`<span class="mission-rpill gold">+${m.gold}G</span>`);
+  if (m.dust > 0)  pills.push(`<span class="mission-rpill dust">+${m.dust} Frag.</span>`);
+  if (m.xp > 0)    pills.push(`<span class="mission-rpill xp">+${m.xp} XP</span>`);
+  if (m.packs > 0) pills.push(`<span class="mission-rpill pack">+${m.packs} Booster${m.packs > 1 ? 's' : ''}</span>`);
+  return `<div class="mission-rewards-row">${pills.join('')}</div>`;
+}
+
+function grantMissionRewardPayload(m, applyBonuses = true) {
+  const goldBase = Number(m.gold) || 0;
+  const dustBase = Number(m.dust) || 0;
+  const xpBase = Number(m.xp) || 0;
+  const packsBase = Number(m.packs) || 0;
+
+  let gold = 0, dust = 0, xp = 0, packs = 0;
+  if (goldBase > 0) {
+    gold = (applyBonuses && typeof applyGoldLevelBonus === 'function') ? applyGoldLevelBonus(goldBase) : goldBase;
+    state.coins = (state.coins || 0) + gold;
+    state.stats.goldEarned = (state.stats.goldEarned || 0) + gold;
+  }
+  if (dustBase > 0) {
+    dust = (applyBonuses && typeof applyDustLevelBonus === 'function') ? applyDustLevelBonus(dustBase) : dustBase;
+    state.fusionDust = (Number(state.fusionDust) || 0) + dust;
+  }
+  if (xpBase > 0) {
+    xp = typeof addDuelistXp === 'function' ? (Number(addDuelistXp(xpBase)) || xpBase) : xpBase;
+  }
+  if (packsBase > 0) {
+    packs = packsBase;
+    if (typeof addFreePacks === 'function') addFreePacks(packsBase);
+    else state.freePacksLeft = (state.freePacksLeft || 0) + packsBase;
+  }
+  return { gold, dust, xp, packs };
 }
 
 function renderMissionsDrawer() {
@@ -929,50 +1047,190 @@ function renderMissionsDrawer() {
     `).join('');
   }
 
-  const renderList = (defs, progressObj, claimedObj, period) => defs.map(m => {
-    const cur = Math.min(m.target, progressObj[m.metric] || 0);
-    const pct = Math.round((cur / m.target) * 100);
-    const claimed = Boolean(claimedObj[m.id]);
-    const ready = cur >= m.target && !claimed;
+  const renderCard = (m, rawCur, claimed, period) => {
+    const cur = Math.min(m.target, rawCur);
+    const pct = Math.round((cur / Math.max(1, m.target)) * 100);
+    const ready = rawCur >= m.target && !claimed;
     return `
       <div class="mission-item ${ready ? 'ready' : ''} ${claimed ? 'claimed' : ''}">
         <div class="mission-row-top">
-          <span>${m.title}</span>
-          <span style="color:#f0cf65; font-size:11px;">+${m.reward}G</span>
+          <span style="font-size:11.5px; color:var(--pc-ink);">${escapeHtml(m.title)}</span>
+          <span class="tabular" style="font-size:10.5px; color:var(--pc-ink-faint); white-space:nowrap;">${cur}/${m.target}</span>
         </div>
         <div class="mission-prog-bar"><div class="mission-prog-fill" style="width:${pct}%;"></div></div>
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:10.5px; color:#b8b3a2;">${cur}/${m.target}</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          ${formatMissionRewardPills(m)}
           ${ready
-            ? `<button type="button" class="fmr-btn active" data-claim-mission="${period}:${m.id}" style="padding:3px 10px;"><span class="fmr-txt" style="font-size:10.5px;">RESGATAR</span></button>`
-            : `<span style="font-size:10px; color:${claimed ? '#84f590' : '#8c8778'}; font-weight:700;">${claimed ? 'CONCLUÍDA' : 'EM ANDAMENTO'}</span>`
+            ? `<button type="button" class="fm-btn-gold" data-claim-mission="${period}:${m.id}" style="padding:3px 10px; font-size:10px;">RESGATAR</button>`
+            : `<span style="font-size:9.5px; color:${claimed ? '#84f590' : 'var(--pc-ink-faint)'}; font-weight:700;">${claimed ? 'CONCLUÍDA' : 'EM ANDAMENTO'}</span>`
           }
         </div>
-      </div>
-    `;
-  }).join('');
+      </div>`;
+  };
+
+  const renderBonusBox = (period, doneCnt, totalCnt, bonusClaimed) => {
+    const bDef = (typeof MISSION_BONUS_DEF !== 'undefined') ? MISSION_BONUS_DEF[period] : null;
+    if (!bDef) return '';
+    const pct = Math.round((Math.min(doneCnt, totalCnt) / Math.max(1, totalCnt)) * 100);
+    const ready = doneCnt >= totalCnt && !bonusClaimed;
+    return `
+      <div class="mission-bonus-box ${ready ? 'ready' : ''} ${bonusClaimed ? 'claimed' : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span class="font-cinzel" style="font-size:11px; font-weight:900; color:var(--pc-nav-active-ink);">${escapeHtml(bDef.title)}</span>
+          <span class="tabular" style="font-size:10.5px; font-weight:800; color:var(--pc-ink-soft);">${Math.min(doneCnt, totalCnt)}/${totalCnt}</span>
+        </div>
+        <div class="mission-prog-bar"><div class="mission-prog-fill" style="width:${pct}%;"></div></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          ${formatMissionRewardPills(bDef)}
+          ${ready
+            ? `<button type="button" class="fm-btn-gold" data-claim-mission-bonus="${period}" style="padding:4px 10px; font-size:10px;">RESGATAR</button>`
+            : `<span style="font-size:9.5px; color:${bonusClaimed ? '#84f590' : 'var(--pc-ink-faint)'}; font-weight:700;">${bonusClaimed ? 'RESGATADO ✓' : 'COMPLETAR TODAS'}</span>`}
+        </div>
+      </div>`;
+  };
+
+  const mainDefs = typeof MAIN_MISSIONS_DEF !== 'undefined' ? MAIN_MISSIONS_DEF : [];
+  const dailyDefs = typeof DAILY_MISSIONS_DEF !== 'undefined' ? DAILY_MISSIONS_DEF : [];
+  const weeklyDefs = typeof WEEKLY_MISSIONS_DEF !== 'undefined' ? WEEKLY_MISSIONS_DEF : [];
+
+  const mEl = document.getElementById('missions-main-list');
+  if (mEl) {
+    const items = mainDefs.map(m => {
+      const raw = getMainMissionProgress(m);
+      const claimed = Boolean(state.missions.mainClaimed[m.id]);
+      const rank = (!claimed && raw >= m.target) ? 0 : (!claimed ? 1 : 2);
+      return { m, raw, claimed, rank };
+    }).sort((a, b) => a.rank - b.rank);
+    mEl.innerHTML = items.map(it => renderCard(it.m, it.raw, it.claimed, 'main')).join('');
+  }
 
   const dEl = document.getElementById('missions-daily-list');
+  if (dEl) {
+    const dDone = dailyDefs.filter(m => (Number(state.missions.daily[m.metric]) || 0) >= m.target).length;
+    dEl.innerHTML = renderBonusBox('daily', dDone, dailyDefs.length, Boolean(state.missions.dailyBonusClaimed))
+      + dailyDefs.map(m => renderCard(m, Number(state.missions.daily[m.metric]) || 0, Boolean(state.missions.dailyClaimed[m.id]), 'daily')).join('');
+  }
+
   const wEl = document.getElementById('missions-weekly-list');
-  if (dEl) dEl.innerHTML = renderList(DAILY_MISSIONS_DEF, state.missions.daily, state.missions.dailyClaimed, 'daily');
-  if (wEl) wEl.innerHTML = renderList(WEEKLY_MISSIONS_DEF, state.missions.weekly, state.missions.weeklyClaimed, 'weekly');
+  if (wEl) {
+    const wDone = weeklyDefs.filter(m => getWeeklyMissionCurrent(m) >= m.target).length;
+    wEl.innerHTML = renderBonusBox('weekly', wDone, weeklyDefs.length, Boolean(state.missions.weeklyBonusClaimed))
+      + weeklyDefs.map(m => renderCard(m, getWeeklyMissionCurrent(m), Boolean(state.missions.weeklyClaimed[m.id]), 'weekly')).join('');
+  }
+
   updateMissionsBadgeDot();
 }
 
 function claimMissionReward(period, id) {
   ensureMissionsFresh();
-  const defs = period === 'daily' ? DAILY_MISSIONS_DEF : WEEKLY_MISSIONS_DEF;
-  const prog = period === 'daily' ? state.missions.daily : state.missions.weekly;
-  const claimed = period === 'daily' ? state.missions.dailyClaimed : state.missions.weeklyClaimed;
-  const m = defs.find(x => x.id === id);
-  if (!m || claimed[id] || (prog[m.metric] || 0) < m.target) return;
-  claimed[id] = true;
-  state.coins = (state.coins || 0) + m.reward;
-  state.stats.goldEarned = (state.stats.goldEarned || 0) + m.reward;
+  let m = null;
+  if (period === 'main') {
+    m = (typeof MAIN_MISSIONS_DEF !== 'undefined' ? MAIN_MISSIONS_DEF : []).find(x => x.id === id);
+    if (!m || state.missions.mainClaimed[id] || getMainMissionProgress(m) < m.target) return;
+    state.missions.mainClaimed[id] = true;
+  } else if (period === 'daily') {
+    m = (typeof DAILY_MISSIONS_DEF !== 'undefined' ? DAILY_MISSIONS_DEF : []).find(x => x.id === id);
+    if (!m || state.missions.dailyClaimed[id] || (Number(state.missions.daily[m.metric]) || 0) < m.target) return;
+    state.missions.dailyClaimed[id] = true;
+    state.missions.weekly.dailyDone = (Number(state.missions.weekly.dailyDone) || 0) + 1;
+  } else if (period === 'weekly') {
+    m = (typeof WEEKLY_MISSIONS_DEF !== 'undefined' ? WEEKLY_MISSIONS_DEF : []).find(x => x.id === id);
+    if (!m || state.missions.weeklyClaimed[id] || getWeeklyMissionCurrent(m) < m.target) return;
+    state.missions.weeklyClaimed[id] = true;
+  } else {
+    return;
+  }
+
+  const r = grantMissionRewardPayload(m, true);
   saveState();
   updateHUD();
   renderMissionsDrawer();
-  showToast(`+${m.reward} Ouro resgatado da missão!`, 'success');
+  const parts = [];
+  if (r.gold > 0) parts.push(`+${r.gold}G`);
+  if (r.dust > 0) parts.push(`+${r.dust} Frag.`);
+  if (r.xp > 0) parts.push(`+${r.xp} XP`);
+  if (r.packs > 0) parts.push(`+${r.packs} Booster${r.packs > 1 ? 's' : ''}`);
+  showToast(parts.join(' · ') || 'Recompensa resgatada!', 'success');
+}
+
+function claimMissionBonus(period) {
+  ensureMissionsFresh();
+  const bDef = (typeof MISSION_BONUS_DEF !== 'undefined') ? MISSION_BONUS_DEF[period] : null;
+  if (!bDef) return;
+  if (period === 'daily') {
+    const defs = typeof DAILY_MISSIONS_DEF !== 'undefined' ? DAILY_MISSIONS_DEF : [];
+    const doneCnt = defs.filter(m => (Number(state.missions.daily[m.metric]) || 0) >= m.target).length;
+    if (state.missions.dailyBonusClaimed || doneCnt < defs.length) return;
+    state.missions.dailyBonusClaimed = true;
+  } else if (period === 'weekly') {
+    const defs = typeof WEEKLY_MISSIONS_DEF !== 'undefined' ? WEEKLY_MISSIONS_DEF : [];
+    const doneCnt = defs.filter(m => getWeeklyMissionCurrent(m) >= m.target).length;
+    if (state.missions.weeklyBonusClaimed || doneCnt < defs.length) return;
+    state.missions.weeklyBonusClaimed = true;
+  } else {
+    return;
+  }
+
+  const r = grantMissionRewardPayload(bDef, true);
+  saveState();
+  updateHUD();
+  renderMissionsDrawer();
+  const parts = [];
+  if (r.dust > 0) parts.push(`+${r.dust} Frag.`);
+  if (r.xp > 0) parts.push(`+${r.xp} XP`);
+  if (r.packs > 0) parts.push(`+${r.packs} Booster${r.packs > 1 ? 's' : ''}`);
+  showToast(`${bDef.title}: ${parts.join(' · ')}`, 'success');
+}
+
+function claimAllMissions() {
+  ensureMissionsFresh();
+  let count = 0;
+  const tot = { gold: 0, dust: 0, xp: 0, packs: 0 };
+  const add = (r) => { tot.gold += r.gold; tot.dust += r.dust; tot.xp += r.xp; tot.packs += r.packs; count++; };
+
+  (typeof MAIN_MISSIONS_DEF !== 'undefined' ? MAIN_MISSIONS_DEF : []).forEach(m => {
+    if (!state.missions.mainClaimed[m.id] && getMainMissionProgress(m) >= m.target) {
+      state.missions.mainClaimed[m.id] = true;
+      add(grantMissionRewardPayload(m, true));
+    }
+  });
+  const dDefs = typeof DAILY_MISSIONS_DEF !== 'undefined' ? DAILY_MISSIONS_DEF : [];
+  dDefs.forEach(m => {
+    if (!state.missions.dailyClaimed[m.id] && (Number(state.missions.daily[m.metric]) || 0) >= m.target) {
+      state.missions.dailyClaimed[m.id] = true;
+      state.missions.weekly.dailyDone = (Number(state.missions.weekly.dailyDone) || 0) + 1;
+      add(grantMissionRewardPayload(m, true));
+    }
+  });
+  const dDone = dDefs.filter(m => (Number(state.missions.daily[m.metric]) || 0) >= m.target).length;
+  if (dDefs.length && dDone >= dDefs.length && !state.missions.dailyBonusClaimed && typeof MISSION_BONUS_DEF !== 'undefined') {
+    state.missions.dailyBonusClaimed = true;
+    add(grantMissionRewardPayload(MISSION_BONUS_DEF.daily, true));
+  }
+
+  const wDefs = typeof WEEKLY_MISSIONS_DEF !== 'undefined' ? WEEKLY_MISSIONS_DEF : [];
+  wDefs.forEach(m => {
+    if (!state.missions.weeklyClaimed[m.id] && getWeeklyMissionCurrent(m) >= m.target) {
+      state.missions.weeklyClaimed[m.id] = true;
+      add(grantMissionRewardPayload(m, true));
+    }
+  });
+  const wDone = wDefs.filter(m => getWeeklyMissionCurrent(m) >= m.target).length;
+  if (wDefs.length && wDone >= wDefs.length && !state.missions.weeklyBonusClaimed && typeof MISSION_BONUS_DEF !== 'undefined') {
+    state.missions.weeklyBonusClaimed = true;
+    add(grantMissionRewardPayload(MISSION_BONUS_DEF.weekly, true));
+  }
+
+  if (!count) return;
+  saveState();
+  updateHUD();
+  renderMissionsDrawer();
+  const parts = [];
+  if (tot.gold > 0) parts.push(`+${tot.gold}G`);
+  if (tot.dust > 0) parts.push(`+${tot.dust} Frag.`);
+  if (tot.xp > 0) parts.push(`+${tot.xp} XP`);
+  if (tot.packs > 0) parts.push(`+${tot.packs} Booster${tot.packs > 1 ? 's' : ''}`);
+  showToast(`${count} resgatada${count > 1 ? 's' : ''}: ${parts.join(' · ')}`, 'success');
 }
 
 function openMissionsDrawer() {
@@ -1715,6 +1973,7 @@ function executeFusion() {
     state.stats.holosPulled = (state.stats.holosPulled || 0) + 1;
   }
   state.stats.fusionsPerformed = (state.stats.fusionsPerformed || 0) + 1;
+  if (typeof recordMissionProgress === 'function') recordMissionProgress('shopAction', 1);
 
   lastFusionResult = { card: forgedCard, variant };
   saveState();
@@ -2901,163 +3160,6 @@ function getPrestigeProgressValues() {
   };
 }
 
-const TIER_LABELS = ['Bronze', 'Prata', 'Ouro', 'Faraó'];
-
-function getAchievementsEvaluation() {
-  const uniqueOwned = Object.keys(state.owned).filter(k => (state.owned[k] || 0) > 0).length;
-  const seenSecretIds = new Set();
-  const secretUnique = cardPool.filter(c => {
-    if (c.rarity !== 'Secreta Rara' || seenSecretIds.has(c.id)) return false;
-    seenSecretIds.add(c.id);
-    return (state.owned[c.id] || 0) > 0;
-  }).length;
-  const holoUnique = Object.keys(state.holos || {}).filter(k => (state.holos[k] || 0) > 0).length;
-  const foilUnique = Object.keys(state.foils || {}).filter(k => (state.foils[k] || 0) > 0).length;
-  const holoFoilUnique = holoUnique + foilUnique;
-  const goldUnique = Object.keys(state.golds || {}).filter(k => (state.golds[k] || 0) > 0).length;
-  const bossesCleared = CAMPAIGN_BOSSES.filter(b =>
-    Boolean(state.campaignFirstClear && state.campaignFirstClear[b.id]) ||
-    b.id < state.campaignUnlocked ||
-    (b.id === CAMPAIGN_BOSSES.length - 1 && state.campaignClearedFinal)
-  ).length;
-
-  const progressiveTracks = [
-    {
-      key: 'packs',
-      icon: '✂️',
-      baseTitle: 'Abridor de Pacotes',
-      current: state.stats.packsOpened || 0,
-      verb: (t) => `Abra ${t} pacote${t > 1 ? 's' : ''} no Templo.`,
-      steps: [
-        { id: 'primeiro_rasgo', tier: 'Bronze', target: 1,   reward: 150 },
-        { id: 'packs_prata',    tier: 'Prata',  target: 15,  reward: 400 },
-        { id: 'packs_ouro',     tier: 'Ouro',   target: 50,  reward: 900 },
-        { id: 'packs_farao',    tier: 'Faraó',  target: 150, reward: 1800 }
-      ]
-    },
-    {
-      key: 'duels',
-      icon: '⚔️',
-      baseTitle: 'Duelista da Arena',
-      current: state.stats.duelsWon || 0,
-      verb: (t) => `Vença ${t} duelo${t > 1 ? 's' : ''} na Arena.`,
-      steps: [
-        { id: 'duelista_novato', tier: 'Bronze', target: 1,  reward: 200 },
-        { id: 'campeao_arena',   tier: 'Prata',  target: 5,  reward: 450 },
-        { id: 'duels_ouro',      tier: 'Ouro',   target: 25, reward: 1000 },
-        { id: 'duels_farao',     tier: 'Faraó',  target: 75, reward: 2000 }
-      ]
-    },
-    {
-      key: 'campaign',
-      icon: '🏛️',
-      baseTitle: 'Conquistador da Campanha',
-      current: bossesCleared,
-      verb: (t) => `Derrote ${t} chefes diferentes na Campanha.`,
-      steps: [
-        { id: 'boss_bronze', tier: 'Bronze', target: 3,  reward: 250 },
-        { id: 'boss_prata',  tier: 'Prata',  target: 8,  reward: 600 },
-        { id: 'boss_ouro',   tier: 'Ouro',   target: 16, reward: 1500 }
-      ]
-    },
-    {
-      key: 'unique',
-      icon: '📖',
-      baseTitle: 'Arquivo do Faraó',
-      current: uniqueOwned,
-      verb: (t) => `Descubra ${t} cartas únicas na Coleção.`,
-      steps: [
-        { id: 'fichario_iniciado', tier: 'Bronze', target: 15,  reward: 200 },
-        { id: 'arquivo_farao',     tier: 'Prata',  target: 60,  reward: 500 },
-        { id: 'unique_ouro',       tier: 'Ouro',   target: 130, reward: 1000 },
-        { id: 'unique_farao',      tier: 'Faraó',  target: 220, reward: 2000 }
-      ]
-    },
-    {
-      key: 'quiz',
-      icon: '🧠',
-      baseTitle: 'Oráculo do Quiz',
-      current: state.stats.quizCorrect || 0,
-      verb: (t) => `Acerte ${t} perguntas no Quiz de Nomes.`,
-      steps: [
-        { id: 'quiz_bronze', tier: 'Bronze', target: 5,   reward: 200 },
-        { id: 'quiz_prata',  tier: 'Prata',  target: 25,  reward: 500 },
-        { id: 'quiz_ouro',   tier: 'Ouro',   target: 100, reward: 1200 }
-      ]
-    },
-    {
-      key: 'fusion',
-      icon: '⚗️',
-      baseTitle: 'Alquimista da Fusão',
-      current: state.stats.fusionsPerformed || 0,
-      verb: (t) => `Realize ${t} fus${t > 1 ? 'ões' : 'ão'} no Laboratório.`,
-      steps: [
-        { id: 'fusion_bronze', tier: 'Bronze', target: 1,  reward: 200 },
-        { id: 'fusion_prata',  tier: 'Prata',  target: 10, reward: 550 },
-        { id: 'fusion_ouro',   tier: 'Ouro',   target: 30, reward: 1200 }
-      ]
-    },
-    {
-      key: 'secret',
-      icon: '🔮',
-      baseTitle: 'Raridade Secreta',
-      current: secretUnique,
-      verb: (t) => `Descubra ${t} carta${t > 1 ? 's' : ''} única${t > 1 ? 's' : ''} Secreta Rara.`,
-      steps: [
-        { id: 'raridade_secreta', tier: 'Bronze', target: 1, reward: 400 },
-        { id: 'secret_prata',     tier: 'Prata',  target: 2, reward: 900 },
-        { id: 'secret_ouro',      tier: 'Ouro',   target: 4, reward: 1600 }
-      ]
-    },
-    {
-      key: 'foil',
-      icon: '🌟',
-      baseTitle: 'Brilho do Milênio',
-      current: holoFoilUnique,
-      verb: (t) => `Descubra ${t} carta${t > 1 ? 's' : ''} única${t > 1 ? 's' : ''} edição Holo ou Foil.`,
-      steps: [
-        { id: 'brilho_milenio', tier: 'Bronze', target: 1,  reward: 300 },
-        { id: 'foil_prata',     tier: 'Prata',  target: 5,  reward: 700 },
-        { id: 'foil_ouro',      tier: 'Ouro',   target: 12, reward: 1500 }
-      ]
-    },
-    {
-      key: 'gold',
-      icon: '👑',
-      baseTitle: 'Sabedoria do Milênio',
-      current: goldUnique,
-      verb: (t) => `Descubra ${t} carta${t > 1 ? 's' : ''} única${t > 1 ? 's' : ''} edição Gold 24K.`,
-      steps: [
-        { id: 'sabedoria_milenio', tier: 'Bronze', target: 1, reward: 800 },
-        { id: 'gold_ouro',         tier: 'Ouro',   target: 2, reward: 2000 }
-      ]
-    }
-  ];
-
-  return progressiveTracks.map(track => {
-    // Show the first unclaimed step; if all claimed, show the final step as completed+claimed
-    let activeStepIdx = track.steps.findIndex(st => !state.claimedAchievements[st.id]);
-    const allClaimed = activeStepIdx === -1;
-    if (allClaimed) activeStepIdx = track.steps.length - 1;
-    const step = track.steps[activeStepIdx];
-
-    return {
-      id: step.id,
-      icon: track.icon,
-      title: `${track.baseTitle} (${step.tier})`,
-      tierIndex: activeStepIdx + 1,
-      totalTiers: track.steps.length,
-      desc: track.verb(step.target),
-      reward: step.reward,
-      current: Math.min(track.current, step.target),
-      rawCurrent: track.current,
-      target: step.target,
-      completed: track.current >= step.target,
-      claimed: allClaimed
-    };
-  });
-}
-
 const MD_TROPHY_MEDAL_PALETTE = {
   locked:   { label: 'Bloqueado', stars: 0, textColor: '#8ea0bc', rim1: '#4d586e', rim2: '#232a38', rim3: '#3b4457', inner1: '#232b3d', inner2: '#111622', glow: '#4f6082', star: '#59657c' },
   bronze:   { label: 'Bronze',    stars: 1, textColor: '#f4b77d', rim1: '#f0ab6c', rim2: '#7a3f15', rim3: '#c87734', inner1: '#6e3718', inner2: '#241007', glow: '#e89652', star: '#f4b77d' },
@@ -3129,8 +3231,10 @@ function getTrophyCurrentValue(id) {
   switch (id) {
     case 'duels_played':    return (s.duelsWon || 0) + (s.duelsLost || 0);
     case 'duels_won':       return s.duelsWon || 0;
-    case 'pvp_won':         return s.pvpWon || (dm.pvp && dm.pvp.won) || 0;
+    case 'pvp_won':         return Math.max(Number(s.pvpWon) || 0, Number(dm.pvp && dm.pvp.won) || 0);
     case 'tournament_won':  return (dm.tournament && dm.tournament.won) || Object.keys(state.campaignFirstClear || {}).filter(k => state.campaignFirstClear[k]).length;
+    case 'quiz_correct':    return Number(s.quizCorrect) || 0;
+    case 'training_won':    return Number(dm.training && dm.training.won) || 0;
     case 'packs_opened':    return s.packsOpened || 0;
     case 'special_cards':   return (s.holosPulled || 0) + (s.foilsPulled || 0) + (s.goldsPulled || 0);
     case 'fusions_done':    return s.fusionsPerformed || 0;
@@ -3144,6 +3248,7 @@ function getTrophyCurrentValue(id) {
     case 'use_fiend':       return ur.Fiend || 0;
     case 'use_warrior':     return ur.Warrior || 0;
     case 'unique_cards':    return Object.keys(state.owned || {}).filter(k => state.owned[k] > 0).length;
+    case 'decks_sealed':    return (typeof CHARACTER_DECKS !== 'undefined' && state.deckCompletions) ? CHARACTER_DECKS.filter(d => Boolean(state.deckCompletions[d.id])).length : 0;
     default: return 0;
   }
 }
@@ -3178,9 +3283,26 @@ function evaluateTrophies() {
       nextTierLabel: nextTierMeta.label,
       claimRewardXp: nextTierMeta.xp,
       claimRewardGold: nextTierMeta.gold,
+      claimRewardDust: nextTierMeta.dust || 0,
+      claimRewardPacks: nextTierMeta.packs || 0,
       desc: def.descTpl.replace('{n}', nextTarget)
     };
   });
+}
+
+function applyTrophyMetaReward(meta) {
+  const goldGain = typeof applyGoldLevelBonus === 'function' ? applyGoldLevelBonus(meta.gold || 0) : (meta.gold || 0);
+  state.coins = (state.coins || 0) + goldGain;
+  state.stats.goldEarned = (state.stats.goldEarned || 0) + goldGain;
+  const dustGain = meta.dust ? (typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(meta.dust) : meta.dust) : 0;
+  if (dustGain > 0) state.fusionDust = (Number(state.fusionDust) || 0) + dustGain;
+  const xpGain = typeof addDuelistXp === 'function' ? (Number(addDuelistXp(meta.xp || 0)) || (meta.xp || 0)) : (meta.xp || 0);
+  const packsGain = Number(meta.packs) || 0;
+  if (packsGain > 0) {
+    if (typeof addFreePacks === 'function') addFreePacks(packsGain);
+    else state.freePacksLeft = (state.freePacksLeft || 0) + packsGain;
+  }
+  return { goldGain, dustGain, xpGain, packsGain };
 }
 
 function claimTrophyTier(trophyId) {
@@ -3191,10 +3313,7 @@ function claimTrophyTier(trophyId) {
   const newTier = item.claimedTier + 1;
   state.claimedTrophies[trophyId] = newTier;
   const meta = TROPHY_TIER_META[newTier] || TROPHY_TIER_META[1];
-  const goldGain = typeof applyGoldLevelBonus === 'function' ? applyGoldLevelBonus(meta.gold) : meta.gold;
-  state.coins = (state.coins || 0) + goldGain;
-  state.stats.goldEarned = (state.stats.goldEarned || 0) + goldGain;
-  const xpGain = typeof addDuelistXp === 'function' ? addDuelistXp(meta.xp) : meta.xp;
+  const r = applyTrophyMetaReward(meta);
   if (!Array.isArray(state.pinnedTrophies)) state.pinnedTrophies = [];
   if (state.pinnedTrophies.length < 3 && !state.pinnedTrophies.includes(trophyId)) {
     state.pinnedTrophies.push(trophyId);
@@ -3206,7 +3325,50 @@ function claimTrophyTier(trophyId) {
     renderProfileScreen();
   }
   if (typeof showFmDialog === 'function') {
-    showFmDialog(`🏆 TROFÉU ${meta.label.toUpperCase()}!`, `${item.name} desbloqueado!\n\n+${xpGain} XP de Duelista • +${goldGain} G`, { titleColor: '#fde047' });
+    const extraParts = [`+${r.xpGain} XP`, `+${r.goldGain} G`];
+    if (r.dustGain > 0) extraParts.push(`+${r.dustGain} Frag.`);
+    if (r.packsGain > 0) extraParts.push(`+${r.packsGain} Booster`);
+    showFmDialog(`🏆 TROFÉU ${meta.label.toUpperCase()}!`, `${item.name} desbloqueado!\n\n${extraParts.join(' · ')}`, { titleColor: '#fde047' });
+  }
+}
+
+function claimAllTrophies() {
+  if (!state.claimedTrophies) state.claimedTrophies = {};
+  if (!Array.isArray(state.pinnedTrophies)) state.pinnedTrophies = [];
+  let totalClaimed = 0;
+  const tot = { gold: 0, dust: 0, xp: 0, packs: 0 };
+  let guard = 0;
+  while (guard < 120) {
+    guard++;
+    const ready = evaluateTrophies().filter(t => t.canClaim);
+    if (!ready.length) break;
+    for (const item of ready) {
+      const newTier = item.claimedTier + 1;
+      state.claimedTrophies[item.id] = newTier;
+      const meta = TROPHY_TIER_META[newTier] || TROPHY_TIER_META[1];
+      const r = applyTrophyMetaReward(meta);
+      tot.gold += r.goldGain;
+      tot.dust += r.dustGain;
+      tot.xp += r.xpGain;
+      tot.packs += r.packsGain;
+      if (state.pinnedTrophies.length < 3 && !state.pinnedTrophies.includes(item.id)) {
+        state.pinnedTrophies.push(item.id);
+      }
+      totalClaimed++;
+    }
+  }
+  if (!totalClaimed) return;
+  saveState();
+  updateHUD();
+  renderTrophies();
+  if (document.getElementById('view-profile') && document.getElementById('view-profile').classList.contains('active')) {
+    renderProfileScreen();
+  }
+  if (typeof showFmDialog === 'function') {
+    const parts = [`+${tot.xp} XP`, `+${tot.gold} G`];
+    if (tot.dust > 0) parts.push(`+${tot.dust} Frag.`);
+    if (tot.packs > 0) parts.push(`+${tot.packs} Booster${tot.packs > 1 ? 's' : ''}`);
+    showFmDialog(`🏆 ${totalClaimed} TROFÉU${totalClaimed > 1 ? 'S' : ''} RESGATADO${totalClaimed > 1 ? 'S' : ''}!`, parts.join(' · '), { titleColor: '#fde047' });
   }
 }
 
@@ -3765,9 +3927,19 @@ function renderTrophies() {
 
   const list = evaluateTrophies();
   const earnedCount = list.filter(t => t.claimedTier > 0).length;
+  const hasClaimableTrophy = list.some(t => t.canClaim);
   const pinnedCount = list.filter(t => t.isPinned).length;
+  const sealedCount = CHARACTER_DECKS.filter(d => Boolean(state.deckCompletions[d.id])).length;
   const sumEl = document.getElementById('trophies-header-summary');
-  if (sumEl) sumEl.textContent = `${earnedCount} / ${list.length} conquistados`;
+  if (sumEl) {
+    sumEl.textContent = activeTrophiesSubtab === 'decks'
+      ? `${sealedCount} / ${CHARACTER_DECKS.length} selados`
+      : `${earnedCount} / ${list.length} conquistados`;
+  }
+  const claimAllEl = document.getElementById('btn-trophies-claim-all');
+  if (claimAllEl) {
+    claimAllEl.style.display = (activeTrophiesSubtab === 'trophies' && hasClaimableTrophy) ? 'inline-flex' : 'none';
+  }
   const pinEl = document.getElementById('trophies-pin-counter');
   if (pinEl) pinEl.textContent = `★ ${pinnedCount} / 3 no Perfil`;
 
@@ -3790,7 +3962,9 @@ function renderTrophies() {
         const pct = t.isMax ? 100 : Math.min(100, Math.round((t.val / Math.max(1, t.nextTarget)) * 100));
         let actionHtml = '';
         if (t.canClaim) {
-          actionHtml = `<button type="button" class="md-t-claim" data-claim-trophy="${t.id}">RESGATAR<br><span style="font-size:8.5px;">+${t.claimRewardXp} XP · +${t.claimRewardGold}G</span></button>`;
+          const packTag = t.claimRewardPacks > 0 ? ` · +${t.claimRewardPacks}📦` : '';
+          const dustTag = t.claimRewardDust > 0 ? ` · +${t.claimRewardDust}F` : '';
+          actionHtml = `<button type="button" class="md-t-claim" data-claim-trophy="${t.id}">RESGATAR<br><span style="font-size:8px;">+${t.claimRewardXp} XP · +${t.claimRewardGold}G${dustTag}${packTag}</span></button>`;
         } else if (t.claimedTier > 0) {
           actionHtml = `<button type="button" class="md-t-pin ${t.isPinned ? 'active' : ''}" data-pin-trophy="${t.id}">${t.isPinned ? '★ No Perfil' : '☆ Exibir'}</button>`;
         } else {

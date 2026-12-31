@@ -188,6 +188,17 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const claimMissionBonusBtn = e.target.closest('[data-claim-mission-bonus]');
+  if (claimMissionBonusBtn && typeof claimMissionBonus === 'function') {
+    claimMissionBonus(claimMissionBonusBtn.dataset.claimMissionBonus);
+    return;
+  }
+
+  if (e.target.closest('#btn-missions-claim-all') && typeof claimAllMissions === 'function') {
+    claimAllMissions();
+    return;
+  }
+
   if (e.target.closest('#btn-preduel-cancel')) {
     closePreDuelDialogue();
     return;
@@ -325,6 +336,7 @@ document.addEventListener('click', (e) => {
     state.coins += gain;
     state.stats.dupsSold++;
     state.stats.goldEarned += gain;
+    if (typeof recordMissionProgress === 'function') recordMissionProgress('shopAction', 1);
     saveState();
     updateHUD();
     renderShop();
@@ -344,6 +356,7 @@ document.addEventListener('click', (e) => {
     state.coins += gain;
     state.stats.dupsSold += extra;
     state.stats.goldEarned += gain;
+    if (typeof recordMissionProgress === 'function') recordMissionProgress('shopAction', 1);
     saveState();
     updateHUD();
     renderShop();
@@ -783,28 +796,17 @@ document.addEventListener('click', (e) => {
   if (sealBtn) {
     const deck = CHARACTER_DECKS.find(d => d.id === sealBtn.dataset.deckId);
     if (!deck || !isCharacterDeckReady(deck)) return;
-    const packsWon = deck.rewardPacks || 5;
+    const packsWon = deck.rewardPacks || 3;
+    const dustWon = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(100) : 100;
+    const xpWon = typeof addDuelistXp === 'function' ? (Number(addDuelistXp(100)) || 100) : 100;
     state.deckCompletions[deck.id] = true;
+    state.fusionDust = (Number(state.fusionDust) || 0) + dustWon;
     if (typeof addFreePacksForSet === 'function') addFreePacksForSet(activeTempleSet, packsWon);
     else state.freePacksLeft = (state.freePacksLeft || 0) + packsWon;
     saveState();
     updateHUD();
     renderTrophies();
-    showFmDialog('🃏 BARALHO SELADO!', `${deck.character} selado com sucesso!\nSuas cartas permanecem na Coleção.\nRecompensa: 🎁 +${packsWon} Boosters Grátis no Templo!`, { titleColor: '#fde047' });
-    return;
-  }
-
-  const claimBtn = e.target.closest('.claim-achievement-btn');
-  if (claimBtn) {
-    const achId = claimBtn.dataset.achId;
-    const ach = getAchievementsEvaluation().find(a => a.id === achId);
-    if (!ach || !ach.completed || ach.claimed) return;
-    state.claimedAchievements[achId] = true;
-    state.coins += ach.reward;
-    state.stats.goldEarned += ach.reward;
-    saveState();
-    updateHUD();
-    renderTrophies();
+    showFmDialog('🃏 BARALHO SELADO!', `${deck.character} selado com sucesso!\n+${packsWon} Boosters · +${dustWon} Frag. · +${xpWon} XP`, { titleColor: '#fde047' });
     return;
   }
 
@@ -834,6 +836,10 @@ if (trophiesViewEl) {
     const claimBtn = e.target.closest('[data-claim-trophy]');
     if (claimBtn && typeof claimTrophyTier === 'function') {
       claimTrophyTier(claimBtn.dataset.claimTrophy);
+      return;
+    }
+    if (e.target.closest('#btn-trophies-claim-all') && typeof claimAllTrophies === 'function') {
+      claimAllTrophies();
       return;
     }
     const pinBtn = e.target.closest('[data-pin-trophy]');
@@ -1089,6 +1095,7 @@ document.getElementById('btn-sell-all-dups').addEventListener('click', () => {
     state.coins += gain;
     state.stats.dupsSold += sold;
     state.stats.goldEarned += gain;
+    if (typeof recordMissionProgress === 'function') recordMissionProgress('shopAction', 1);
     saveState();
     updateHUD();
     renderShop();
@@ -2382,22 +2389,28 @@ function initMenuExtensions() {
     }
   });
 
-  // 1) Abas Diárias / Semanais no modal compacto de Missões
+  // 1) Abas Principais / Diárias / Semanais no modal compacto de Missões
+  const mainTab = document.getElementById('btn-missions-tab-main');
   const dailyTab = document.getElementById('btn-missions-tab-daily');
   const weeklyTab = document.getElementById('btn-missions-tab-weekly');
+  const mainList = document.getElementById('missions-main-list');
   const dailyList = document.getElementById('missions-daily-list');
   const weeklyList = document.getElementById('missions-weekly-list');
   if (dailyTab && weeklyTab && dailyList && weeklyList) {
     const setMissionsTab = (tab) => {
-      const isDaily = tab === 'daily';
-      dailyTab.className = isDaily ? 'fm-btn-gold' : 'fm-btn';
-      weeklyTab.className = isDaily ? 'fm-btn' : 'fm-btn-gold';
-      dailyList.style.display = isDaily ? 'flex' : 'none';
-      weeklyList.style.display = isDaily ? 'none' : 'flex';
+      if (mainTab) mainTab.className = tab === 'main' ? 'fm-btn-gold' : 'fm-btn';
+      dailyTab.className = tab === 'daily' ? 'fm-btn-gold' : 'fm-btn';
+      weeklyTab.className = tab === 'weekly' ? 'fm-btn-gold' : 'fm-btn';
+      if (mainList) mainList.style.display = tab === 'main' ? 'flex' : 'none';
+      dailyList.style.display = tab === 'daily' ? 'flex' : 'none';
+      weeklyList.style.display = tab === 'weekly' ? 'flex' : 'none';
     };
+    if (mainTab) mainTab.addEventListener('click', () => setMissionsTab('main'));
     dailyTab.addEventListener('click', () => setMissionsTab('daily'));
     weeklyTab.addEventListener('click', () => setMissionsTab('weekly'));
   }
+  if (typeof ensureMissionsFresh === 'function') ensureMissionsFresh();
+  if (typeof updateMissionsBadgeDot === 'function') updateMissionsBadgeDot();
 
   // 2) Configurações (Volume Geral, Música, Efeitos, Vibração, Idioma)
   const gSlider = document.getElementById('set-master-slider');

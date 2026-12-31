@@ -252,6 +252,7 @@ function finishPvpDuel(didWin, reasonText) {
     state.stats.duelsWon = (state.stats.duelsWon || 0) + 1;
     state.stats.pvpWon = (state.stats.pvpWon || 0) + 1;
     if (typeof recordDuelModeStat === 'function') recordDuelModeStat('pvp', true);
+    if (typeof recordMissionProgress === 'function') recordMissionProgress('duelsWon', 1);
     if (typeof addDuelistXp === 'function') addDuelistXp(35);
     const pvpGold = typeof applyGoldLevelBonus === 'function' ? applyGoldLevelBonus(250) : 250;
     const pvpDust = typeof applyDustLevelBonus === 'function' ? applyDustLevelBonus(50) : 50;

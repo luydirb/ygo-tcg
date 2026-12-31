@@ -1231,11 +1231,11 @@ const PRESTIGE_MILESTONES = [
 ];
 
 const TROPHY_TIER_META = [
-  { key: 'locked',   label: 'Bloqueado', xp: 0,   gold: 0 },
-  { key: 'bronze',   label: 'Bronze',    xp: 50,  gold: 150 },
-  { key: 'silver',   label: 'Prata',     xp: 120, gold: 300 },
-  { key: 'gold',     label: 'Ouro',      xp: 250, gold: 500 },
-  { key: 'platinum', label: 'Platina',   xp: 500, gold: 1000 }
+  { key: 'locked',   label: 'Bloqueado', xp: 0,   gold: 0,    dust: 0,   packs: 0 },
+  { key: 'bronze',   label: 'Bronze',    xp: 50,  gold: 150,  dust: 25,  packs: 0 },
+  { key: 'silver',   label: 'Prata',     xp: 120, gold: 300,  dust: 60,  packs: 0 },
+  { key: 'gold',     label: 'Ouro',      xp: 250, gold: 500,  dust: 140, packs: 0 },
+  { key: 'platinum', label: 'Platina',   xp: 500, gold: 1000, dust: 300, packs: 1 }
 ];
 
 const TROPHY_DEFINITIONS = [
@@ -1244,6 +1244,8 @@ const TROPHY_DEFINITIONS = [
   { id: 'duels_won',      cat: 'Duelos',   icon: 'assets/icons/trophy.png',                        name: 'Cem Vitórias',          descTpl: 'Vença {n} duelos no total',                 tiers: [10, 50, 100, 250] },
   { id: 'pvp_won',        cat: 'Duelos',   icon: 'assets/icons/deck.png',                          name: 'Gladiador PvP',         descTpl: 'Vença {n} duelos na Arena PvP',             tiers: [5, 25, 50, 100] },
   { id: 'tournament_won', cat: 'Duelos',   icon: 'assets/icons/trophy.png',                        name: 'Campeão do Torneio',    descTpl: 'Vença {n} duelos no Torneio',               tiers: [5, 20, 50, 100] },
+  { id: 'quiz_correct',   cat: 'Duelos',   icon: 'assets/icons/star.png',                          name: 'Oráculo do Quiz',       descTpl: 'Acerte {n} perguntas no Quiz',              tiers: [10, 40, 100, 250] },
+  { id: 'training_won',   cat: 'Duelos',   icon: 'assets/icons/arena.png',                         name: 'Habitué do Café',       descTpl: 'Vença {n} duelos no Café dos Duelistas',    tiers: [5, 20, 50, 100] },
   // Boosters & Economia
   { id: 'packs_opened',   cat: 'Boosters', icon: 'assets/icons/pack.png',                          name: 'Caçador de Boosters',   descTpl: 'Abra {n} boosters na Loja de Cartas',       tiers: [15, 50, 100, 300] },
   { id: 'special_cards',  cat: 'Boosters', icon: 'assets/icons/star.png',                          name: 'Brilho do Milênio',     descTpl: 'Tire {n} cartas especiais (Holo/Foil/Gold)',tiers: [5, 20, 50, 100] },
@@ -1260,8 +1262,45 @@ const TROPHY_DEFINITIONS = [
   { id: 'use_fiend',        cat: 'Em Duelo', icon: 'assets/icons/types-nobg/type_fiend.png',       name: 'Pacto das Sombras',    descTpl: 'Use {n} cartas do tipo Demônio em duelos',  tiers: [10, 25, 50, 150] },
   { id: 'use_warrior',      cat: 'Em Duelo', icon: 'assets/icons/types-nobg/type_warrior.png',     name: 'Comandante de Guerra', descTpl: 'Use {n} cartas do tipo Guerreiro em duelos',tiers: [10, 25, 50, 150] },
   // Coleção
-  { id: 'unique_cards',     cat: 'Coleção', icon: 'assets/icons/collection.png',                   name: 'Curador do Museu',     descTpl: 'Descubra {n} cartas únicas na Coleção',     tiers: [50, 150, 300, 500] }
+  { id: 'unique_cards',     cat: 'Coleção', icon: 'assets/icons/collection.png',                   name: 'Curador do Museu',     descTpl: 'Descubra {n} cartas únicas na Coleção',     tiers: [50, 150, 300, 450] },
+  { id: 'decks_sealed',     cat: 'Coleção', icon: 'assets/icons/deck.png',                         name: 'Mestre dos Baralhos',  descTpl: 'Sele {n} baralhos de personagens',          tiers: [1, 3, 5, 8] }
 ];
+
+const MAIN_MISSIONS_DEF = [
+  { id: 'm_pack1',      title: 'Abrir 1 booster',                  target: 1,   gold: 150,  dust: 0,   xp: 30,  packs: 0 },
+  { id: 'm_win1',       title: 'Vencer 1 duelo',                   target: 1,   gold: 200,  dust: 30,  xp: 40,  packs: 0 },
+  { id: 'm_deck30',     title: 'Montar 1 deck custom (30 cartas)', target: 1,   gold: 250,  dust: 40,  xp: 50,  packs: 0 },
+  { id: 'm_quiz5',      title: 'Acertar 5 perguntas no Quiz',      target: 5,   gold: 200,  dust: 40,  xp: 40,  packs: 0 },
+  { id: 'm_fusion1',    title: 'Realizar 1 fusão',                 target: 1,   gold: 250,  dust: 60,  xp: 50,  packs: 0 },
+  { id: 'm_rank_gold',  title: 'Alcançar ranque Ouro',             target: 1,   gold: 400,  dust: 100, xp: 80,  packs: 1 },
+  { id: 'm_cards100',   title: 'Descobrir 100 cartas únicas',      target: 100, gold: 500,  dust: 100, xp: 100, packs: 1 },
+  { id: 'm_rank_champ', title: 'Alcançar ranque Campeão',          target: 1,   gold: 700,  dust: 150, xp: 120, packs: 1 },
+  { id: 'm_relic1',     title: 'Conquistar 1 Relíquia do Milênio', target: 1,   gold: 500,  dust: 120, xp: 100, packs: 0 },
+  { id: 'm_seal1',      title: 'Selar 1 Baralho de Personagem',    target: 1,   gold: 600,  dust: 150, xp: 120, packs: 0 },
+  { id: 'm_tour_norm',  title: 'Concluir o Torneio (Normal)',      target: 11,  gold: 1000, dust: 250, xp: 200, packs: 2 },
+  { id: 'm_rank_leg',   title: 'Alcançar ranque Lenda',            target: 1,   gold: 1500, dust: 350, xp: 300, packs: 2 }
+];
+
+const DAILY_MISSIONS_DEF = [
+  { id: 'd_pack1', title: 'Abrir 1 booster',                   metric: 'packsOpened', target: 1, gold: 100, dust: 0,  xp: 20, packs: 0 },
+  { id: 'd_win1',  title: 'Vencer 1 duelo',                    metric: 'duelsWon',    target: 1, gold: 150, dust: 25, xp: 25, packs: 0 },
+  { id: 'd_win3',  title: 'Vencer 3 duelos',                   metric: 'duelsWon',    target: 3, gold: 250, dust: 45, xp: 40, packs: 0 },
+  { id: 'd_quiz3', title: 'Acertar 3 perguntas no Quiz',       metric: 'quizCorrect', target: 3, gold: 150, dust: 35, xp: 25, packs: 0 },
+  { id: 'd_shop1', title: 'Fazer 1 fusão ou vender repetidas', metric: 'shopAction',  target: 1, gold: 150, dust: 30, xp: 25, packs: 0 }
+];
+
+const WEEKLY_MISSIONS_DEF = [
+  { id: 'w_days5',   title: 'Entrar em 5 dias da semana',   metric: 'daysActive',  target: 5,  gold: 500, dust: 120, xp: 100, packs: 0 },
+  { id: 'w_daily20', title: 'Concluir 20 missões diárias',  metric: 'dailyDone',   target: 20, gold: 600, dust: 150, xp: 120, packs: 0 },
+  { id: 'w_pack25',  title: 'Abrir 25 boosters na semana',  metric: 'packsOpened', target: 25, gold: 600, dust: 140, xp: 100, packs: 0 },
+  { id: 'w_quiz35',  title: 'Acertar 35 perguntas no Quiz', metric: 'quizCorrect', target: 35, gold: 550, dust: 150, xp: 100, packs: 0 },
+  { id: 'w_win30',   title: 'Vencer 30 duelos na semana',   metric: 'duelsWon',    target: 30, gold: 800, dust: 200, xp: 140, packs: 0 }
+];
+
+const MISSION_BONUS_DEF = {
+  daily:  { required: 5, gold: 0, dust: 80,  xp: 60,  packs: 1, title: 'Bônus Diário (5/5)' },
+  weekly: { required: 5, gold: 0, dust: 300, xp: 250, packs: 2, title: 'Bônus Semanal (5/5)' }
+};
 
 const TOURNAMENT_DIFFICULTIES = {
   normal: { key: 'normal', title: 'Normal',   sub: 'Deck Campeão · 1x',   requiredRankIdx: 5, lp: 8000, rewardMult: 1.0, dpMul: 1.0,  topPoolRatio: 0.24, minFrontAtk: 1550, aceCopies: 2, highCount: 5, spellCount: 9, stapleQuota: 4, allowPowerSpells: true, replayGoldCap: 320, replayDustCap: 35, championBonus: { packs: 1, dust: 200, xp: 150 }, dailyClearBonus: { packs: 1, xp: 80 } },

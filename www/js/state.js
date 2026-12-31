@@ -107,12 +107,16 @@ function createDefaultState() {
     cloudSyncedRev: 0,
     resetAt: 0,
     missions: {
+      mainClaimed: {},
       dailyDate: getTodayStr(),
-      daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0 },
+      daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0, shopAction: 0 },
       dailyClaimed: {},
+      dailyBonusClaimed: false,
       weeklyKey: getWeekKey(),
-      weekly: { duelsWon: 0, packsOpened: 0, cardsPulled: 0 },
-      weeklyClaimed: {}
+      weeklyDays: [getTodayStr()],
+      weekly: { duelsWon: 0, packsOpened: 0, quizCorrect: 0, dailyDone: 0 },
+      weeklyClaimed: {},
+      weeklyBonusClaimed: false
     },
     rates: { holo: 3.5, foil: 1.5, gold: 0.3, luckyPack: 0.2 },
     stats: {
@@ -297,14 +301,32 @@ function normalizeStateObject(parsed) {
     customDeck: normalizedDeckSlots[activeSlot].cards,
     useCustomDeck: Boolean(parsed.useCustomDeck),
     campaignClearedFinal: Boolean(parsed.campaignClearedFinal),
-    missions: {
-      dailyDate: (parsed.missions && parsed.missions.dailyDate) || getTodayStr(),
-      daily: { duelsWon: 0, packsOpened: 0, quizCorrect: 0, ...((parsed.missions && parsed.missions.daily) || {}) },
-      dailyClaimed: { ...((parsed.missions && parsed.missions.dailyClaimed) || {}) },
-      weeklyKey: (parsed.missions && parsed.missions.weeklyKey) || getWeekKey(),
-      weekly: { duelsWon: 0, packsOpened: 0, cardsPulled: 0, ...((parsed.missions && parsed.missions.weekly) || {}) },
-      weeklyClaimed: { ...((parsed.missions && parsed.missions.weeklyClaimed) || {}) }
-    },
+    missions: (() => {
+      const pm = (parsed.missions && typeof parsed.missions === 'object') ? parsed.missions : {};
+      const wk = getWeekKey();
+      const today = getTodayStr();
+      const isSameWeek = (pm.weeklyKey || wk) === wk;
+      const rawDays = (isSameWeek && Array.isArray(pm.weeklyDays)) ? pm.weeklyDays.map(String).filter(Boolean) : [];
+      const daySet = new Set(rawDays);
+      daySet.add(today);
+      const isSameDay = (pm.dailyDate || today) === today;
+      return {
+        mainClaimed: (pm.mainClaimed && typeof pm.mainClaimed === 'object') ? { ...pm.mainClaimed } : {},
+        dailyDate: pm.dailyDate || today,
+        daily: isSameDay
+          ? { duelsWon: 0, packsOpened: 0, quizCorrect: 0, shopAction: 0, ...(pm.daily || {}) }
+          : { duelsWon: 0, packsOpened: 0, quizCorrect: 0, shopAction: 0 },
+        dailyClaimed: isSameDay ? { ...(pm.dailyClaimed || {}) } : {},
+        dailyBonusClaimed: isSameDay ? Boolean(pm.dailyBonusClaimed) : false,
+        weeklyKey: pm.weeklyKey || wk,
+        weeklyDays: Array.from(daySet),
+        weekly: isSameWeek
+          ? { duelsWon: 0, packsOpened: 0, quizCorrect: 0, dailyDone: 0, ...(pm.weekly || {}) }
+          : { duelsWon: 0, packsOpened: 0, quizCorrect: 0, dailyDone: 0 },
+        weeklyClaimed: isSameWeek ? { ...(pm.weeklyClaimed || {}) } : {},
+        weeklyBonusClaimed: isSameWeek ? Boolean(pm.weeklyBonusClaimed) : false
+      };
+    })(),
     rates: { ...def.rates, ...(parsed.rates || {}) },
     stats: {
       ...def.stats,

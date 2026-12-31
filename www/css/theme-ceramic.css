@@ -1601,3 +1601,57 @@ input[type="range"] {
 .pub-prof-actions > button {
   flex: 1 1 auto;
 }
+
+/* ==================== MISSIONS 3-TAB POLISH ==================== */
+.mission-tab-btn-dot {
+  display: none;
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 1px solid #fecaca;
+}
+.mission-tab-btn-dot.show {
+  display: block;
+}
+.mission-bonus-box {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--pc-surface-alt);
+  border: 1.5px solid var(--pc-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mission-bonus-box.ready {
+  border-color: var(--pc-accent);
+  background: #273046;
+}
+.mission-bonus-box.claimed {
+  opacity: 0.6;
+}
+.mission-rewards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.mission-rpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(10, 14, 26, 0.55);
+  border: 1px solid var(--pc-border);
+  color: var(--pc-ink-soft);
+}
+.mission-rpill.gold { color: #fde047; border-color: rgba(243, 210, 116, 0.42); }
+.mission-rpill.dust { color: #f0abfc; border-color: rgba(232, 121, 249, 0.4); }
+.mission-rpill.xp   { color: #93c5fd; border-color: rgba(147, 197, 253, 0.4); }
+.mission-rpill.pack { color: #86efac; border-color: rgba(134, 239, 172, 0.42); }
