@@ -385,7 +385,7 @@ function applyOnSummonEffect(slotIdx, side, forcedCoinWon = null) {
       foeGY.push(absorbed.card);
       foeMon[bestIdx] = null;
       mon.atkMod = (mon.atkMod || 0) + Math.max(1000, bestAtk);
-      mon.defMod = (mon.defMod || 0) + Math.max(1000, getDynamicDef(absorbed));
+      mon.defMod = (mon.defMod || 0) + Math.max(1000, getDynamicDef(absorbed, side === 'plr' ? 'opp' : 'plr'));
       setDuelLog(`${mon.card.name} absorveu ${absorbed.card.name} (${mon.atkMod} ATK)!`);
     }
   }
@@ -1533,6 +1533,7 @@ async function completeEquipActivation(card, source, sourceIdx, targetIdx) {
   duel.pendingEquip = null;
   duel.selectedHandIdx = null;
   duel.plrGY.push(card);
+  renderDuelBoard();
   const msg = applyCardEffect(card, 'plr', targetIdx);
   setDuelLog(msg);
 
@@ -1723,7 +1724,9 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
   const ownHand = isPlr ? duel.plrHand : duel.oppHand;
 
   if (hasCardName(card, 'Cure') || hasCardName(card, 'Dian Keto')) {
-    const simochi = (isPlr && duel.simochiOnPlr) || (!isPlr && duel.simochiOnOpp);
+    const simochi = typeof isSimochiActiveAgainst === 'function'
+      ? isSimochiActiveAgainst(isPlr ? 'plr' : 'opp')
+      : ((isPlr && duel.simochiOnPlr) || (!isPlr && duel.simochiOnOpp));
     const delta = simochi ? -1000 : 1000;
     if (isPlr) duel.plrLP += delta; else duel.oppLP += delta;
     return simochi ? `${card.name} (Alergia ao Simochi): -1000 LP!` : `${card.name}: +1000 LP!`;
@@ -1744,19 +1747,12 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     for (let i = 0; i < 3; i++) {
       if (duel.plrMon[i]) { const dead = duel.plrMon[i]; duel.plrGY.push(dead.card); duel.plrMon[i] = null; if (duel.metrics) duel.metrics.monstersDestroyedPlr = (duel.metrics.monstersDestroyedPlr || 0) + 1; triggerBlackPendantBurn(dead, 'plr'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(dead, 'plr'); }
       if (duel.oppMon[i]) { const dead = duel.oppMon[i]; duel.oppGY.push(dead.card); duel.oppMon[i] = null; if (side === 'plr' && duel.metrics) duel.metrics.monstersDestroyedOpp = (duel.metrics.monstersDestroyedOpp || 0) + 1; triggerBlackPendantBurn(dead, 'opp'); if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(dead, 'opp'); }
-      if (isDarkHole) {
-        if (duel.plrST[i]) { duel.plrGY.push(duel.plrST[i].card); duel.plrST[i] = null; }
-        if (duel.oppST[i]) { duel.oppGY.push(duel.oppST[i].card); duel.oppST[i] = null; }
-      }
-    }
-    if (isDarkHole && duel.activeFieldCard) {
-      duel.activeFieldCard = null;
     }
     if (isDarkHole) {
       duel.battleLockedThisTurn = true;
     }
     return isDarkHole
-      ? `${card.name}: Todo o campo foi destruído! (Fase de Batalha bloqueada neste turno)`
+      ? `${card.name}: Todos os monstros foram destruídos! (Fase de Batalha bloqueada neste turno)`
       : `${card.name}: Todos os monstros destruídos!`;
   }
   if (hasCardName(card, 'Raigeki')) {
@@ -1864,15 +1860,6 @@ function applyCardEffect(card, side, forcedTargetIdx = null) {
     duel.activeFieldCard = card;
     return `${card.name}: Mundo Toon ativo! Monstros Toon ganham +500 ATK e podem atacar diretamente!`;
   }
-  if (hasCardName(card, 'Stop Defense')) {
-    let flipped = 0;
-    foeMon.forEach(m => {
-      if (m && m.pos === 'DEF') { m.pos = 'ATK'; flipped++; }
-    });
-    return flipped > 0
-      ? `${card.name}: ${flipped} monstro(s) rival(is) forçado(s) para ATK!`
-      : `${card.name}: Nenhum monstro rival em Defesa.`;
-  }
 
   // Equip Spells com validação oficial de Tipo/Raça (máx. 2 equips por monstro)
   const eqRule = EQUIP_SPELL_RULES[card.id];
@@ -1964,9 +1951,10 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
   const defGY = defenderSide === 'plr' ? duel.plrGY : duel.oppGY;
   const actMon = actingSide === 'plr' ? duel.plrMon : duel.oppMon;
   const actGY = actingSide === 'plr' ? duel.plrGY : duel.oppGY;
+  const isTrapArmed = (s) => Boolean(s && !s.faceup && (defenderSide === 'plr' ? (s.setTurn || 0) <= duel.turn : (s.setTurn || 0) < duel.turn));
 
   if (eventType === 'ON_ATTACK') {
-    const mfIdx = defST.findIndex(s => s && hasCardName(s.card, 'Mirror Force'));
+    const mfIdx = defST.findIndex(s => isTrapArmed(s) && hasCardName(s.card, 'Mirror Force'));
     if (mfIdx !== -1) {
       const trapCard = defST[mfIdx].card;
       const origAtkObj = actMon[targetSlotIdx];
@@ -2005,7 +1993,7 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
       setDuelLog(`ARMADILHA ATIVADA: ${trapCard.name}! Atacantes destruídos!`);
       return true;
     }
-    const wabIdx = defST.findIndex(s => s && hasCardName(s.card, 'Waboku'));
+    const wabIdx = defST.findIndex(s => isTrapArmed(s) && hasCardName(s.card, 'Waboku'));
     if (wabIdx !== -1) {
       const trapCard = defST[wabIdx].card;
       defGY.push(trapCard);
@@ -2030,7 +2018,6 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
     if (actMon[targetSlotIdx]) {
       const attacker = actMon[targetSlotIdx];
       const atkVal = getDynamicAtk(attacker, actingSide);
-      const isTrapArmed = (s) => s && (defenderSide === 'plr' ? (s.setTurn || 0) <= duel.turn : (s.setTurn || 0) < duel.turn);
       const bindIdx = defST.findIndex(s => isTrapArmed(s) && (Number(s.card.id) === 29267084 || Number(s.card.id) === 18807109));
       if (bindIdx !== -1 && (defenderSide === 'plr' || atkVal >= 1300)) {
         const trapCard = defST[bindIdx].card;
@@ -2081,7 +2068,6 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
   if (eventType === 'ON_SUMMON') {
     const summoned = actMon[targetSlotIdx];
     if (!summoned) return false;
-    const isTrapArmed = (s) => s && (defenderSide === 'plr' ? (s.setTurn || 0) <= duel.turn : (s.setTurn || 0) < duel.turn);
     const thIdx = defST.findIndex(s => isTrapArmed(s) && (Number(s.card.id) === 4206964 || /^trap hole$/i.test(String(s.card.nameEn || ''))));
     if (thIdx !== -1 && !summoned.facedown && getDynamicAtk(summoned, actingSide) >= 1000) {
       const trapCard = defST[thIdx].card;
@@ -2109,7 +2095,7 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
     }
     // IA ativa Buraco Armadilha Ácido (41356845) SOMENTE em monstros baixados virados para baixo!
     if (defenderSide === 'opp') {
-      const acidIdx = defST.findIndex(s => s && (s.setTurn || 0) < duel.turn && Number(s.card.id) === 41356845);
+      const acidIdx = defST.findIndex(s => isTrapArmed(s) && Number(s.card.id) === 41356845);
       const shouldAcid = Boolean(summoned.facedown);
       if (acidIdx !== -1 && shouldAcid) {
         const trapCard = defST[acidIdx].card;
@@ -2134,7 +2120,7 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
         return true;
       }
     }
-    const ttIdx = defST.findIndex(s => s && hasCardName(s.card, 'Torrential Tribute'));
+    const ttIdx = defST.findIndex(s => isTrapArmed(s) && hasCardName(s.card, 'Torrential Tribute'));
     if (ttIdx !== -1) {
       const trapCard = defST[ttIdx].card;
       defGY.push(trapCard);
@@ -2273,7 +2259,7 @@ function renderDuelBoard() {
     if (isOppMon && duel.attackerSlotIdx !== null) extraClass = 'targetable';
     if (isPlrMon && duel.pendingTribute) extraClass = 'tribute-target';
     if (isEquipValidTarget) extraClass = 'targetable';
-    if (isPlrST && duel.isPlayerTurn && !duel.pendingTribute && !pe) extraClass = 'st-playable';
+    if (isPlrST && !slotObj.faceup && duel.isPlayerTurn && !duel.pendingTribute && !pe) extraClass = 'st-playable';
 
     let extraStyle = '';
     if (isEquipValidTarget) {
@@ -2289,13 +2275,23 @@ function renderDuelBoard() {
 
     const slotSide = isPlrMon ? 'plr' : 'opp';
     const totalAtk = isMon ? getDynamicAtk(slotObj, slotSide) : 0;
-    const totalDef = isMon ? getDynamicDef(slotObj) : 0;
-    const canChangePos = isPlrMon && isMon && duel.isPlayerTurn && !slotObj.changedPos && !(slotObj.bindTurns > 0) && (duel.turn === 1 || !slotObj.attacked) && !duel.pendingTribute && !pe;
+    const totalDef = isMon ? getDynamicDef(slotObj, slotSide) : 0;
+    const jarLockedDragon = isMon && !slotObj.facedown && slotObj.pos === 'DEF' && c.race === 'Dragon' && typeof isDragonCaptureJarActive === 'function' && isDragonCaptureJarActive();
+    const canChangePos = isPlrMon && isMon && duel.isPlayerTurn && !slotObj.changedPos && !(slotObj.bindTurns > 0) && !jarLockedDragon && (duel.turn === 1 || !slotObj.attacked) && !duel.pendingTribute && !pe;
 
-    if (isOppST) {
+    if (isOppST && !slotObj.faceup) {
       return `
         <div class="board-slot">
           <div class="ygo-st-back" title="Carta Mágica/Armadilha baixada"></div>
+        </div>
+      `;
+    }
+
+    if ((isOppST || isPlrST) && slotObj.faceup) {
+      return `
+        <div class="board-slot ${extraClass}" data-slot-zone="${zoneName}" data-slot-idx="${idx}" style="overflow:visible; border-color:#c084fc; box-shadow:0 0 8px rgba(192,132,252,0.55); ${extraStyle}">
+          <span title="Armadilha Contínua ativa" style="position:absolute; top:-5px; left:50%; transform:translateX(-50%); z-index:20; background:rgba(88,28,135,0.95); border:1px solid #e879f9; color:#fde047; font-size:6.5px; font-weight:900; padding:0 4px; border-radius:3px; white-space:nowrap; pointer-events:none;">CONTÍNUA</span>
+          ${buildAnimeCardHtml(c, { mode: 'battle' })}
         </div>
       `;
     }
@@ -2578,6 +2574,15 @@ async function playSpellVisual(card, side, opts = {}) {
   }
 }
 
+const CONTINUOUS_TRAP_IDS = new Set([40633297, 50045299]); // Alergia ao Simochi, Jarro de Captura de Dragões
+
+function enforceDragonCaptureJarOnSlot(slotObj) {
+  if (!slotObj || !slotObj.card || slotObj.facedown) return;
+  if (typeof isDragonCaptureJarActive === 'function' && isDragonCaptureJarActive() && slotObj.card.race === 'Dragon') {
+    slotObj.pos = 'DEF';
+  }
+}
+
 async function activatePlayerSetSpellOrTrap(idx) {
   if (!duel || duel.busy || !duel.isPlayerTurn) return;
   if ((duel.plrSpellLockTurns || 0) > 0) {
@@ -2585,15 +2590,21 @@ async function activatePlayerSetSpellOrTrap(idx) {
     return;
   }
   const stObj = duel.plrST[idx];
-  if (!stObj) return;
+  if (!stObj || stObj.faceup) return;
   const c = stObj.card;
   const isTrap = c.type.includes('Trap');
+  const isContinuous = isTrap && CONTINUOUS_TRAP_IDS.has(Number(c.id));
   const stRow = document.getElementById('row-plr-st');
   const trapZoneEl = stRow && stRow.children[idx] ? stRow.children[idx] : null;
 
   duel.busy = true;
-  duel.plrST[idx] = null;
-  duel.plrGY.push(c);
+  if (isContinuous) {
+    stObj.faceup = true;
+  } else {
+    duel.plrST[idx] = null;
+    duel.plrGY.push(c);
+  }
+  renderDuelBoard();
 
   if (c.type.includes('Spell') && checkReactiveTraps('ON_SPELL', 'plr', 0, c)) {
     if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) await DuelVFX.flushPendingTrapFx();
@@ -2705,6 +2716,7 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
 
   // Monstros invocados em ATK virados para cima podem mudar para DEF 1x antes de atacar (changedPos: isSetDef)
   duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: isFirstTurnAttackLocked('plr'), changedPos: isSetDef, atkMod: 0, defMod: 0, equipCount: 0 };
+  enforceDragonCaptureJarOnSlot(duel.plrMon[emptyIdx]);
   renderDuelBoard();
   if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.wait === 'function') {
     await DuelVFX.wait(130);
@@ -2718,6 +2730,10 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
     checkDuelEnd();
     renderDuelBoard();
     return;
+  } else if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.hasPendingTrapFx === 'function' && DuelVFX.hasPendingTrapFx()) {
+    await DuelVFX.flushPendingTrapFx();
+    if (!duel) return;
+    renderDuelBoard();
   }
 
   if (!isSetDef) {
@@ -2789,17 +2805,18 @@ async function playerPlaySelectedCard(actionMode) {
         ? DuelVFX.getHandCardRect('plr', handIdx)
         : null;
       duel.busy = true;
-      duel.plrST[stSlot] = { card, setTurn: duel.turn };
       duel.plrHand.splice(handIdx, 1);
       duel.selectedHandIdx = null;
       duel.spellTrapUsed = true;
       setDuelLog(`${card.name} baixada na zona M/A!`);
+      renderDuelBoard();
       if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.playSetSpellTrap === 'function') {
         await DuelVFX.playSetSpellTrap({ card, side: 'plr', slotIdx: stSlot, startRect });
       } else if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.set === 'function') {
         DuelVFX.sfx.set();
       }
       if (!duel) return;
+      duel.plrST[stSlot] = { card, setTurn: duel.turn };
       duel.busy = false;
       if (duel.mode === 'pvp' && pvp.role === 'host') broadcastPvpState();
       renderDuelBoard();
@@ -2825,6 +2842,7 @@ async function playerPlaySelectedCard(actionMode) {
     duel.plrHand.splice(handIdx, 1);
     duel.selectedHandIdx = null;
     duel.plrGY.push(card);
+    renderDuelBoard();
 
     if (checkReactiveTraps('ON_SPELL', 'plr', 0, card)) {
       if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) await DuelVFX.flushPendingTrapFx();
@@ -2931,7 +2949,6 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
   }
   const atkSlot = duel.plrMon[attackerIdx];
   if (!atkSlot || atkSlot.pos !== 'ATK' || atkSlot.attacked) return;
-  duel.attackedThisTurn = true;
   if ((atkSlot.bindTurns || 0) > 0) {
     setDuelLog(`⛓️ ${atkSlot.card.name} está aprisionado e não pode atacar (${atkSlot.bindTurns} turno(s))!`);
     return;
@@ -2945,6 +2962,7 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
     }
     if (checkDuelEnd()) return;
   }
+  duel.attackedThisTurn = true;
   if (duel.mode === 'pvp' && pvp.role === 'guest') {
     duel.attackerSlotIdx = null;
     renderDuelBoard();
@@ -2967,16 +2985,30 @@ async function executePlayerAttack(attackerIdx, targetIdx) {
     duel.busy = false;
     if (checkDuelEnd()) return;
     const moreAfterTrap = duel.plrMon.some(m => m && m.pos === 'ATK' && !m.attacked);
-    if (!moreAfterTrap) {
+    if (!moreAfterTrap && duel.plrHand.length <= MAX_END_HAND_SIZE) {
       duel.isPlayerTurn = false;
       duel.phase = 'EP';
       renderDuelBoard();
       if (typeof DuelVFX !== 'undefined') await DuelVFX.wait(420);
       if (duel) runTacticalAITurn();
     } else {
+      if (!moreAfterTrap && duel.plrHand.length > MAX_END_HAND_SIZE) {
+        const excess = duel.plrHand.length - MAX_END_HAND_SIZE;
+        setDuelLog(`Fase Final: descarte ${excess} carta(s) até ficar com ${MAX_END_HAND_SIZE} e passe o turno!`);
+      }
       renderDuelBoard();
     }
     return;
+  } else if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.hasPendingTrapFx === 'function' && DuelVFX.hasPendingTrapFx()) {
+    await DuelVFX.flushPendingTrapFx();
+    if (!duel) return;
+    renderDuelBoard();
+    if (checkDuelEnd()) { duel.busy = false; return; }
+    if (!duel.plrMon[attackerIdx]) {
+      duel.busy = false;
+      renderDuelBoard();
+      return;
+    }
   }
 
   const baseAtk = getDynamicAtk(atkSlot, 'plr');
@@ -3481,16 +3513,18 @@ async function runTacticalAITurn() {
     const isSet = pos === 'DEF';
     duel.oppAuxSummonUsed = true;
     duel.oppHand.splice(auxIdx, 1);
-    duel.oppMon[freeSlot] = { card: auxCard, pos, facedown: isSet, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
     setDuelLog(isSet
       ? 'Rival baixou um monstro em Defesa [Invocação Auxiliar]!'
       : `Rival invocou ${auxCard.name} em ATK [Invocação Auxiliar]!`);
+    renderDuelBoard();
     if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.playSummonCard === 'function') {
       await DuelVFX.playSummonCard({ card: auxCard, side: 'opp', slotIdx: freeSlot, isSetDef: isSet });
     } else if (typeof DuelVFX !== 'undefined') {
       DuelVFX.sfx.summon();
     }
     if (!duel) return true;
+    duel.oppMon[freeSlot] = { card: auxCard, pos, facedown: isSet, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
+    enforceDragonCaptureJarOnSlot(duel.oppMon[freeSlot]);
     renderDuelBoard();
     if (!isSet && (getCardStarCost(auxCard) >= 7 || (Number(auxCard.atk) || 0) >= 2400)) duelFxSummon('opp', freeSlot, auxCard);
     await wait(280);
@@ -3502,6 +3536,10 @@ async function runTacticalAITurn() {
       renderDuelBoard();
       await wait(380);
       if (!duel) return true;
+    } else if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.hasPendingTrapFx === 'function' && DuelVFX.hasPendingTrapFx()) {
+      await DuelVFX.flushPendingTrapFx();
+      if (!duel) return true;
+      renderDuelBoard();
     }
     return checkDuelEnd();
   };
@@ -3607,6 +3645,7 @@ async function runTacticalAITurn() {
       }
       if (!duel) return;
       duel.oppMon[slot] = { card: aiSummonPick.c, pos, facedown: isAiSetDef, attacked: false, changedPos: isAiSetDef, atkMod: 0, defMod: 0, equipCount: 0 };
+      enforceDragonCaptureJarOnSlot(duel.oppMon[slot]);
       renderDuelBoard();
       if (!isAiSetDef && (getCardStarCost(aiSummonPick.c) >= 7 || (Number(aiSummonPick.c.atk) || 0) >= 2400)) duelFxSummon('opp', slot, aiSummonPick.c);
       await wait(320);
@@ -3620,6 +3659,11 @@ async function runTacticalAITurn() {
         await wait(380);
         if (!duel) return;
       } else {
+        if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.hasPendingTrapFx === 'function' && DuelVFX.hasPendingTrapFx()) {
+          await DuelVFX.flushPendingTrapFx();
+          if (!duel) return;
+          renderDuelBoard();
+        }
         // Pergunta ao jogador se deseja ativar Buraco Armadilha (Trap Hole) neste monstro!
         const trapHoleTriggered = await maybePromptPlayerTrapHole(slot);
         if (!duel) return;
@@ -3687,13 +3731,14 @@ async function runTacticalAITurn() {
       return myAtk > pv;
     });
 
-    if (m.pos === 'DEF' && !aiCannotAtkThisTurn && myAtk >= 1100 && canBeatSomeone && myAtk >= plrStrongestAtk - 100) {
+    if (m.pos === 'DEF' && !aiCannotAtkThisTurn && !(typeof isDragonCaptureJarActive === 'function' && isDragonCaptureJarActive() && m.card.race === 'Dragon') && myAtk >= 1100 && canBeatSomeone && myAtk >= plrStrongestAtk - 100) {
       const wasFd = Boolean(m.facedown);
       m.facedown = false;
       m.pos = 'ATK';
       m.changedPos = true;
       setDuelLog(wasFd ? `🔄 Rival virou ${m.card.name} para cima em ATK!` : `Rival mudou ${m.card.name} para ATK!`);
       if (wasFd) {
+        renderDuelBoard();
         if (checkReactiveTraps('ON_FLIP_SUMMON', 'opp', sIdx)) {
           if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) await DuelVFX.flushPendingTrapFx();
           if (!duel) return;
@@ -3732,16 +3777,17 @@ async function runTacticalAITurn() {
       if (c.type.includes('Trap')) {
         const stSlot = duel.oppST.findIndex(s => s === null);
         if (stSlot !== -1) {
-          duel.oppST[stSlot] = { card: c, setTurn: duel.turn };
           duel.oppHand.splice(i, 1);
           duel.oppSpellTrapUsed = true;
           setDuelLog('Rival baixou uma carta virada para baixo.');
+          renderDuelBoard();
           if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.playSetSpellTrap === 'function') {
             await DuelVFX.playSetSpellTrap({ card: c, side: 'opp', slotIdx: stSlot });
           } else if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx && typeof DuelVFX.sfx.set === 'function') {
             DuelVFX.sfx.set();
           }
           if (!duel) return;
+          duel.oppST[stSlot] = { card: c, setTurn: duel.turn };
           setAnyTrap = true;
           break;
         }
@@ -3793,6 +3839,12 @@ async function runTacticalAITurn() {
         renderDuelBoard();
         await wait(380);
         break;
+      } else if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.hasPendingTrapFx === 'function' && DuelVFX.hasPendingTrapFx()) {
+        await DuelVFX.flushPendingTrapFx();
+        if (!duel) return;
+        renderDuelBoard();
+        if (checkDuelEnd()) { if (duel) duel.busy = false; return; }
+        if (!duel.oppMon[aiIdx]) continue;
       }
       const dmg = getDynamicAtk(aiMon, 'opp');
       if (typeof DuelVFX !== 'undefined') {
@@ -3857,6 +3909,12 @@ async function runTacticalAITurn() {
           renderDuelBoard();
           await wait(380);
           break;
+        } else if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.hasPendingTrapFx === 'function' && DuelVFX.hasPendingTrapFx()) {
+          await DuelVFX.flushPendingTrapFx();
+          if (!duel) return;
+          renderDuelBoard();
+          if (checkDuelEnd()) { if (duel) duel.busy = false; return; }
+          if (!duel.oppMon[aiIdx]) continue;
         }
         const plrWasFacedown = Boolean(chosen.m.facedown);
         if (plrWasFacedown) {
@@ -4835,7 +4893,7 @@ function tryStartGraveyardReviveSelection(card, source, sourceIdx) {
   }
 
   gridEl.querySelectorAll('.duel-picker-item').forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       if (!duel) {
         closeDuelPickerModal();
         return;
@@ -4868,7 +4926,11 @@ function tryStartGraveyardReviveSelection(card, source, sourceIdx) {
 
       // Check opponent's Spell negation (Magic Jammer)
       if (!isCall && checkReactiveTraps('ON_SPELL', 'plr', 0, card)) {
-        if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) DuelVFX.flushPendingTrapFx();
+        duel.busy = true;
+        renderDuelBoard();
+        if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) await DuelVFX.flushPendingTrapFx();
+        if (!duel) return;
+        duel.busy = false;
         checkDuelEnd();
         renderDuelBoard();
         return;
@@ -4895,6 +4957,7 @@ function tryStartGraveyardReviveSelection(card, source, sourceIdx) {
         equipCount: 0,
         facedown: false
       };
+      enforceDragonCaptureJarOnSlot(duel.plrMon[slot]);
 
       duelFxSpellOrTrap(card, isCall);
       duelFxSummon('plr', slot, picked.card);
@@ -5253,7 +5316,11 @@ async function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targ
 
   // Checa contra-armadilhas de Magia do rival (ex: Magic Jammer)
   if (checkReactiveTraps('ON_SPELL', 'plr', 0, spellCard)) {
-    if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) DuelVFX.flushPendingTrapFx();
+    duel.busy = true;
+    renderDuelBoard();
+    if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) await DuelVFX.flushPendingTrapFx();
+    if (!duel) return;
+    duel.busy = false;
     checkDuelEnd();
     renderDuelBoard();
     return;
@@ -5308,6 +5375,7 @@ async function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targ
     equipCount: 0,
     facedown: false
   };
+  enforceDragonCaptureJarOnSlot(duel.plrMon[slot]);
 
   duelFxSpellOrTrap(spellCard, false);
   duelFxSummon('plr', slot, targetItem.card);
@@ -5316,9 +5384,13 @@ async function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targ
   const matsTxt = chosenMaterials.map(m => m.card.name).join(' + ');
   setDuelLog(`✨ ${kindLabel}! ${targetItem.card.name} invocado ${originTxt} usando ${matsTxt}!`);
   renderDuelBoard();
-  if (checkReactiveTraps('ON_SUMMON', 'plr', slot) && typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) {
+  const summonTrapTriggered = checkReactiveTraps('ON_SUMMON', 'plr', slot);
+  const summonTrapPending = typeof DuelVFX !== 'undefined' && typeof DuelVFX.hasPendingTrapFx === 'function' && DuelVFX.hasPendingTrapFx();
+  if ((summonTrapTriggered || summonTrapPending) && typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) {
+    duel.busy = true;
     await DuelVFX.flushPendingTrapFx();
     if (!duel) return;
+    duel.busy = false;
   }
 
   if (duel.mode === 'pvp' && pvp.role === 'host') {

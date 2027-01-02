@@ -64,12 +64,34 @@ function isExtendedReactiveTrap(card) {
     || EXTENDED_REACTIVE_TRIGGERS.ON_SPELL.has(id);
 }
 
+function isSimochiActiveAgainst(targetSide) {
+  if (!duel) return false;
+  const oppST = targetSide === 'plr' ? duel.oppST : duel.plrST;
+  if (Array.isArray(oppST) && oppST.some(s => s && s.faceup && s.card && Number(s.card.id) === 40633297)) return true;
+  return targetSide === 'plr' ? Boolean(duel.simochiOnPlr) : Boolean(duel.simochiOnOpp);
+}
+
+function isDragonCaptureJarActive() {
+  if (!duel) return false;
+  return [...(duel.plrST || []), ...(duel.oppST || [])].some(s => s && s.faceup && s.card && Number(s.card.id) === 50045299);
+}
+
+function isSpellTrapDestroyerCard(card) {
+  if (!card) return false;
+  const cid = Number(card.id);
+  if ([18144506, 19613556, 5318639, 51482758, 73079365, 473469].includes(cid)) return true;
+  return hasCardName(card, "Harpie's Feather Duster")
+    || hasCardName(card, 'Heavy Storm')
+    || hasCardName(card, 'Mystical Space Typhoon')
+    || hasCardName(card, 'Remove Trap');
+}
+
 // Helper interno de contexto do duelo
 function _fxCtx(side) {
   const isPlr = side === 'plr';
   const applyLP = (targetSide, delta) => {
     let v = delta;
-    if (v > 0 && ((targetSide === 'plr' && duel.simochiOnPlr) || (targetSide === 'opp' && duel.simochiOnOpp))) {
+    if (v > 0 && isSimochiActiveAgainst(targetSide)) {
       v = -v;
     }
     if (targetSide === 'plr') duel.plrLP += v;
@@ -101,7 +123,18 @@ function _strongestIdx(monArr, side, byDef = false) {
   let bestVal = -1;
   for (let i = 0; i < 3; i++) {
     if (!monArr[i]) continue;
-    const v = byDef ? getDynamicDef(monArr[i]) : getDynamicAtk(monArr[i], side);
+    const v = byDef ? getDynamicDef(monArr[i], side) : getDynamicAtk(monArr[i], side);
+    if (v > bestVal) { bestVal = v; best = i; }
+  }
+  return best;
+}
+
+function _strongestAtkPosIdx(monArr, side) {
+  let best = -1;
+  let bestVal = -1;
+  for (let i = 0; i < 3; i++) {
+    if (!monArr[i] || monArr[i].pos !== 'ATK') continue;
+    const v = getDynamicAtk(monArr[i], side);
     if (v > bestVal) { bestVal = v; best = i; }
   }
   return best;
@@ -188,7 +221,7 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
   // Itera por TODAS as armadilhas armadas para não pular uma armadilha válida se a 1ª não cumprir a condição (ex.: Eatgaboon vs Urso/Fio)!
   for (let trapIdx = 0; trapIdx < defST.length; trapIdx++) {
     const stEntry = defST[trapIdx];
-    if (!stEntry || !stEntry.card || !triggerSet.has(Number(stEntry.card.id))) continue;
+    if (!stEntry || stEntry.faceup || !stEntry.card || !triggerSet.has(Number(stEntry.card.id))) continue;
     const isArmed = defSide === 'plr' ? (stEntry.setTurn || 0) <= duel.turn : (stEntry.setTurn || 0) < duel.turn;
     if (!isArmed) continue;
 
@@ -220,8 +253,8 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
           amount = a ? getDynamicAtk(a, actingSide) : 0;
         } else if (tid === 77754944) { // Ruína Generalizada
           kind = 'explosion';
-          const b = _strongestIdx(actMon, actingSide, false);
-          targetIndices = b !== -1 ? [b] : [1];
+          const b = _strongestAtkPosIdx(actMon, actingSide);
+          targetIndices = b !== -1 ? [b] : [targetSlotIdx];
         } else if (tid === 98069388 || tid === 41420027 || tid === 5616412) {
           kind = 'explosion';
         } else if (tid === 41356845 || tid === 42578427 || tid === 15083728 || tid === 4149689 || tid === 57139487) {
@@ -323,7 +356,7 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
         return true;
       }
       if (tid === 77754944) { // Ruína Generalizada (Widespread Ruin)
-        const bestIdx = _strongestIdx(actMon, actingSide, false);
+        const bestIdx = _strongestAtkPosIdx(actMon, actingSide);
         if (bestIdx === -1) continue;
         consumeTrap();
         const killedSlot = actMon[bestIdx];
@@ -332,8 +365,9 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
         actMon[bestIdx] = null;
         if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(killedSlot, actingSide);
         if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(killedSlot, actingSide);
-        setDuelLog(`💥 ${trapCard.name}! Destruiu o monstro atacante mais forte: ${killed.name}!`);
-        return true;
+        setDuelLog(`💥 ${trapCard.name}! Destruiu o monstro em Ataque mais forte: ${killed.name}!`);
+        if (bestIdx === targetSlotIdx) return true;
+        continue;
       }
     }
 
@@ -434,7 +468,13 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
         setDuelLog(`🚫 ${trapCard.name}! Negou e destruiu ${extraCard.name}!`);
         return true;
       }
-      if (tid === 58851034 || tid === 61740673 || tid === 70344351 || tid === 17653779 || tid === 58607704 || tid === 49251811 || tid === 12253117 || tid === 3027001) {
+      if (tid === 3027001) { // Armadilha Falsa: só ativa contra Magias que destroem M/A
+        if (!isSpellTrapDestroyerCard(extraCard)) continue;
+        consumeTrap();
+        setDuelLog(`🛡️ ${trapCard.name}! Destruída no lugar das suas Armadilhas contra ${extraCard.name}!`);
+        return true;
+      }
+      if (tid === 58851034 || tid === 61740673 || tid === 70344351 || tid === 17653779 || tid === 58607704 || tid === 49251811 || tid === 12253117) {
         consumeTrap();
         if (tid === 61740673) {
           if (defSide === 'plr') duel.plrLP = Math.max(1, duel.plrLP - 700);
@@ -706,7 +746,7 @@ const EXTENDED_CARD_EFFECTS = {
   61166988: (c, ctx) => { // Libertação da Natureza Selvagem (+DEF ao ATK e destrói no fim do turno!)
     const idx = ctx.ownMon.findIndex(m => m && (m.card.race === 'Beast' || m.card.race === 'Beast-Warrior'));
     if (idx === -1) return `${c.name}: requer 1 monstro Besta ou Besta-Guerreira em campo!`;
-    const bonus = getDynamicDef(ctx.ownMon[idx]);
+    const bonus = getDynamicDef(ctx.ownMon[idx], ctx.ownSide);
     ctx.ownMon[idx].tempAtkMod = (ctx.ownMon[idx].tempAtkMod || 0) + bonus;
     ctx.ownMon[idx].destroyAtEndOfTurn = true;
     return `${c.name}: ${ctx.ownMon[idx].card.name} ganhou +${bonus} ATK (será destruído na Fase Final)!`;
@@ -1153,8 +1193,8 @@ const EXTENDED_CARD_EFFECTS = {
   },
   50045299: (c, ctx) => { // Jarro de Captura de Dragões
     let n = 0;
-    [...duel.plrMon, ...duel.oppMon].forEach(m => { if (m && m.card.race === 'Dragon') { m.pos = 'DEF'; n++; } });
-    return `${c.name}: colocou ${n} Dragão(ões) em Defesa!`;
+    [...duel.plrMon, ...duel.oppMon].forEach(m => { if (m && m.card.race === 'Dragon' && !m.facedown) { m.pos = 'DEF'; n++; } });
+    return `${c.name}: ativo no campo! ${n} Dragão(ões) em Defesa (Dragões não podem atacar nem mudar para ATK)!`;
   },
   18807108: (c, ctx) => { // Círculo da Profecia
     const idx = _strongestIdx(ctx.foeMon, ctx.foeSide, false);
@@ -1314,7 +1354,7 @@ const EXTENDED_CARD_EFFECTS = {
   98069388: (c, ctx) => EXTENDED_CARD_EFFECTS[56830749](c, ctx),
   41420027: (c, ctx) => { ctx.addOwnLP(-Math.floor(ctx.getOwnLP() / 2)); return EXTENDED_CARD_EFFECTS[37580756](c, ctx); },
   42578427: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && getDynamicAtk(m, ctx.foeSide) <= 500); if (idx !== -1) { ctx.foeGY.push(ctx.foeMon[idx].card); ctx.foeMon[idx] = null; return `${c.name}: destruiu monstro rival (ATK ≤ 500)!`; } return `${c.name}: nenhum monstro rival ≤ 500 ATK.`; },
-  15083728: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && getDynamicDef(m) <= 500); if (idx !== -1) { ctx.foeGY.push(ctx.foeMon[idx].card); ctx.foeMon[idx] = null; return `${c.name}: destruiu monstro rival (DEF ≤ 500)!`; } return `${c.name}: nenhum monstro rival ≤ 500 DEF.`; },
+  15083728: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && getDynamicDef(m, ctx.foeSide) <= 500); if (idx !== -1) { ctx.foeGY.push(ctx.foeMon[idx].card); ctx.foeMon[idx] = null; return `${c.name}: destruiu monstro rival (DEF ≤ 500)!`; } return `${c.name}: nenhum monstro rival ≤ 500 DEF.`; },
   1248895:  (c, ctx) => EXTENDED_CARD_EFFECTS[83258273](c, ctx),
   57139487: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && getDynamicAtk(m, ctx.foeSide) <= 1000); if (idx !== -1) { ctx.foeMon[idx] = null; return `${c.name}: baniu monstro rival ≤ 1000 ATK!`; } return `${c.name}: nenhum alvo ≤ 1000 ATK.`; },
   58621589: (c, ctx) => { ctx.foeMon.forEach(m => { if (m) m.pos = 'ATK'; }); return `${c.name}: forçou monstros rivais para ATK!`; },
@@ -1330,7 +1370,7 @@ const EXTENDED_CARD_EFFECTS = {
   3027001:  (c, ctx) => { return `${c.name}: protegeu suas Armadilhas!`; },
 
   // Forbidden Memories Classic Spells & Traps
-  77754944: (c, ctx) => { const idx = _strongestIdx(ctx.foeMon, ctx.foeSide, false); if (idx !== -1) { const k = ctx.foeMon[idx].card; ctx.foeGY.push(k); ctx.foeMon[idx] = null; return `${c.name}: destruiu ${k.name}!`; } return `${c.name}: nenhum monstro rival em campo.`; }, // Ruína Generalizada
+  77754944: (c, ctx) => { const idx = _strongestAtkPosIdx(ctx.foeMon, ctx.foeSide); if (idx !== -1) { const k = ctx.foeMon[idx].card; ctx.foeGY.push(k); ctx.foeMon[idx] = null; return `${c.name}: destruiu ${k.name}!`; } return `${c.name}: nenhum monstro rival em Posição de Ataque.`; }, // Ruína Generalizada
   41356845: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && m.facedown && getDynamicDef(m, ctx.foeSide) <= 2000); if (idx !== -1) { const k = ctx.foeMon[idx].card; ctx.foeGY.push(k); ctx.foeMon[idx] = null; return `${c.name}: destruiu ${k.name} (DEF ≤ 2000)!`; } return `${c.name}: nenhum monstro rival virado para baixo com DEF ≤ 2000.`; }, // Buraco Armadilha Ácido
   57728570: (c, ctx) => { let cnt = 0; for (let i = 0; i < 3; i++) { if (ctx.foeMon[i] && getDynamicAtk(ctx.foeMon[i], ctx.foeSide) >= 1500) { ctx.foeGY.push(ctx.foeMon[i].card); ctx.foeMon[i] = null; cnt++; } } return cnt ? `☣️ ${c.name}: destruiu ${cnt} monstro(s) rival(is) com 1500+ ATK!` : `${c.name}: nenhum monstro rival com 1500+ ATK.`; }, // Vírus Esmaga-Card
   18807109: (c, ctx) => { const idx = _strongestIdx(ctx.foeMon, ctx.foeSide, false); if (idx !== -1) { ctx.foeMon[idx].atkMod = (ctx.foeMon[idx].atkMod || 0) - 700; ctx.foeMon[idx].bindTurns = 2; return `⛓️ ${c.name}: aprisionou ${ctx.foeMon[idx].card.name} (-700 ATK, bloqueado por 2 turnos)!`; } return `${c.name}: nenhum alvo rival.`; }, // Círculo da Profecia
@@ -1372,13 +1412,31 @@ const EXTENDED_CARD_EFFECTS = {
     }
     return `${c.name}: nenhum monstro seu em campo.`;
   },
-  77622396: (c, ctx) => { ctx.foeMon.forEach(m => { if (m && (m.atkMod || 0) > 0) m.atkMod = -m.atkMod; }); return `${c.name}: inverteu todos os bônus de ATK do rival!`; }, // Armadilha de Inversão
+  77622396: (c, ctx) => { // Armadilha de Inversão (inverte modificadores de ATK e DEF de ambos os lados)
+    let affected = 0;
+    [...duel.plrMon, ...duel.oppMon].forEach(m => {
+      if (!m) return;
+      const hadMod = (m.atkMod || 0) !== 0 || (m.defMod || 0) !== 0 || (m.tempAtkMod || 0) !== 0 || (m.tempDefMod || 0) !== 0;
+      if (hadMod) {
+        m.atkMod = -(m.atkMod || 0);
+        m.defMod = -(m.defMod || 0);
+        m.tempAtkMod = -(m.tempAtkMod || 0);
+        m.tempDefMod = -(m.tempDefMod || 0);
+        affected++;
+      }
+    });
+    return affected > 0
+      ? `${c.name}: inverteu todos os bônus e penalidades de ATK/DEF em ${affected} monstro(s)!`
+      : `${c.name}: nenhum modificador de ATK/DEF em campo para inverter.`;
+  },
   4149689:  (c, ctx) => { ctx.addFoeLP(-500); return `${c.name}: rajada de vento causou 500 de dano!`; }, // Leque Goblin
   40633297: (c, ctx) => { // Alergia ao Simochi
-    if (ctx.isPlr) duel.simochiOnOpp = true;
-    else duel.simochiOnPlr = true;
-    ctx.addFoeLP(-500);
-    return `${c.name}: curas do rival agora causam dano! (-500 LP)`;
+    const hasFaceup = Array.isArray(ctx.ownST) && ctx.ownST.some(s => s && s.faceup && s.card && Number(s.card.id) === 40633297);
+    if (!hasFaceup) {
+      if (ctx.isPlr) duel.simochiOnOpp = true;
+      else duel.simochiOnPlr = true;
+    }
+    return `${c.name}: enquanto permanecer no campo, curas do rival causam dano!`;
   },
   // Jarro de Captura de Dragões já definido em 1053 (mantém única definição)
   90873992: (c, ctx) => { let cnt = 0; for (let i = 0; i < 3; i++) { if (ctx.foeMon[i] && ctx.foeMon[i].card.race === 'Warrior') { const dead = ctx.foeMon[i]; ctx.foeGY.push(dead.card); ctx.foeMon[i] = null; if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(dead, ctx.foeSide); cnt++; } if (ctx.ownMon[i] && ctx.ownMon[i].card.race === 'Warrior') { const dead = ctx.ownMon[i]; ctx.ownGY.push(dead.card); ctx.ownMon[i] = null; if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(dead, ctx.ownSide); cnt++; } } return cnt ? `${c.name}: destruiu ${cnt} Guerreiro(s) no campo!` : `${c.name}: nenhum Guerreiro em campo.`; }, // Eliminação de Guerreiros

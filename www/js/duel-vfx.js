@@ -14,7 +14,7 @@ const DuelVFX = (() => {
   let clashGL = null;
   const spriteCache = {};
   let preloadStarted = false;
-  let pendingTrapFx = null;
+  let pendingTrapFxQueue = [];
 
   let audioCtx = null;
   let sfxEnabled = true;
@@ -834,7 +834,7 @@ const DuelVFX = (() => {
   }
 
   function resetVisuals() {
-    pendingTrapFx = null;
+    pendingTrapFxQueue = [];
     activeJobs.length = 0;
     if (rafId) {
       cancelAnimationFrame(rafId);
@@ -1725,62 +1725,62 @@ const DuelVFX = (() => {
 
   /* ---------- TRAP QUEUE (KEEPS checkReactiveTraps SYNCHRONOUS!) ---------- */
   function queueTrapFx(meta) {
-    pendingTrapFx = meta;
+    if (meta) pendingTrapFxQueue.push(meta);
   }
 
   async function flushPendingTrapFx() {
-    if (!pendingTrapFx) return;
-    const meta = pendingTrapFx;
-    pendingTrapFx = null;
-    const trapRowId = meta.trapSide === 'plr' ? 'row-plr-st' : 'row-opp-st';
-    const trapZoneEl = Number.isInteger(meta.trapSlotIdx) ? getSlotEl(trapRowId, meta.trapSlotIdx) : null;
-    const targetRowId = meta.targetSide === 'plr' ? 'row-plr-mon' : 'row-opp-mon';
-    const badge = meta.badgeText || (meta.kind === 'mirror' ? '⚠️ ESPELHO!' : '⚠️ ARMADILHA!');
+    while (pendingTrapFxQueue.length > 0) {
+      const meta = pendingTrapFxQueue.shift();
+      const trapRowId = meta.trapSide === 'plr' ? 'row-plr-st' : 'row-opp-st';
+      const trapZoneEl = Number.isInteger(meta.trapSlotIdx) ? getSlotEl(trapRowId, meta.trapSlotIdx) : null;
+      const targetRowId = meta.targetSide === 'plr' ? 'row-plr-mon' : 'row-opp-mon';
+      const badge = meta.badgeText || (meta.kind === 'mirror' ? '⚠️ ESPELHO!' : '⚠️ ARMADILHA!');
 
-    if (meta.kind === 'mirror') {
-      await playMirrorClash({
-        trapCard: meta.card,
-        trapZoneEl,
-        fromSet: Boolean(trapZoneEl),
-        attackerCard: meta.attackerCard,
-        atkVal: meta.atkVal || 0,
-        dmgText: meta.dmgText || '',
-        burnAttacker: meta.burnAttacker !== false,
-        badgeText: badge
-      });
-    } else if (meta.kind === 'explosion') {
-      await playExplosion({
-        card: meta.card,
-        trapZoneEl,
-        fromSet: Boolean(trapZoneEl),
-        targetRowId: meta.targetRowId || targetRowId,
-        targetIndices: meta.targetIndices || [1],
-        badgeText: badge
-      });
-    } else if (meta.kind === 'miniexplosion') {
-      await playMiniExplosion({
-        card: meta.card,
-        trapZoneEl,
-        fromSet: Boolean(trapZoneEl),
-        targetRowId: meta.targetRowId || targetRowId,
-        targetIndices: meta.targetIndices || [0],
-        badgeText: badge
-      });
-    } else if (meta.kind === 'heal') {
-      await playHeal({
-        card: meta.card,
-        side: meta.trapSide || 'plr',
-        amount: meta.amount || 0,
-        fromSet: Boolean(trapZoneEl),
-        trapZoneEl
-      });
-    } else {
-      await playTrapBlock({
-        card: meta.card,
-        trapZoneEl,
-        fromSet: Boolean(trapZoneEl),
-        badgeText: badge
-      });
+      if (meta.kind === 'mirror') {
+        await playMirrorClash({
+          trapCard: meta.card,
+          trapZoneEl,
+          fromSet: Boolean(trapZoneEl),
+          attackerCard: meta.attackerCard,
+          atkVal: meta.atkVal || 0,
+          dmgText: meta.dmgText || '',
+          burnAttacker: meta.burnAttacker !== false,
+          badgeText: badge
+        });
+      } else if (meta.kind === 'explosion') {
+        await playExplosion({
+          card: meta.card,
+          trapZoneEl,
+          fromSet: Boolean(trapZoneEl),
+          targetRowId: meta.targetRowId || targetRowId,
+          targetIndices: meta.targetIndices || [1],
+          badgeText: badge
+        });
+      } else if (meta.kind === 'miniexplosion') {
+        await playMiniExplosion({
+          card: meta.card,
+          trapZoneEl,
+          fromSet: Boolean(trapZoneEl),
+          targetRowId: meta.targetRowId || targetRowId,
+          targetIndices: meta.targetIndices || [0],
+          badgeText: badge
+        });
+      } else if (meta.kind === 'heal') {
+        await playHeal({
+          card: meta.card,
+          side: meta.trapSide || 'plr',
+          amount: meta.amount || 0,
+          fromSet: Boolean(trapZoneEl),
+          trapZoneEl
+        });
+      } else {
+        await playTrapBlock({
+          card: meta.card,
+          trapZoneEl,
+          fromSet: Boolean(trapZoneEl),
+          badgeText: badge
+        });
+      }
     }
   }
 
@@ -1795,7 +1795,7 @@ const DuelVFX = (() => {
       if (cEl && mon && mon.card) {
         const side = rowId === 'row-plr-mon' ? 'plr' : 'opp';
         const atkVal = typeof getDynamicAtk === 'function' ? getDynamicAtk(mon, side) : (Number(mon.card.atk) || 0);
-        const defVal = typeof getDynamicDef === 'function' ? getDynamicDef(mon) : (Number(mon.card.def) || 0);
+        const defVal = typeof getDynamicDef === 'function' ? getDynamicDef(mon, side) : (Number(mon.card.def) || 0);
         jobs.push(spawn({ targetEl: cEl, cardSpec: { card: mon.card, atkVal, defVal, isDef: mon.pos === 'DEF' }, mode, dur, hideOriginal: true }));
       }
     });
@@ -1855,7 +1855,7 @@ const DuelVFX = (() => {
     queueTrapFx,
     flushPendingTrapFx,
     resetVisuals,
-    hasPendingTrapFx: () => Boolean(pendingTrapFx),
+    hasPendingTrapFx: () => pendingTrapFxQueue.length > 0,
     destroyRowSlots,
     animateStatCount,
     get speedMult() { return speedMult; },

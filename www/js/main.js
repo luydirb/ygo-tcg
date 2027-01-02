@@ -541,15 +541,21 @@ document.addEventListener('click', (e) => {
         sendPvpMsg({ kind: 'ACTION', action: { type: 'CHANGE_POS', slotIdx: idx } });
         return;
       }
+      if (mon && !mon.facedown && mon.pos === 'DEF' && typeof isDragonCaptureJarActive === 'function' && isDragonCaptureJarActive() && mon.card.race === 'Dragon') {
+        setDuelLog('🐉 Jarro de Captura de Dragões impede Dragões de ficarem em Ataque!');
+        return;
+      }
       const wasFacedown = Boolean(mon.facedown);
       mon.facedown = false;
-      mon.pos = wasFacedown ? 'ATK' : (mon.pos === 'ATK' ? 'DEF' : 'ATK');
+      const jarLocksDragon = wasFacedown && typeof isDragonCaptureJarActive === 'function' && isDragonCaptureJarActive() && mon.card.race === 'Dragon';
+      mon.pos = wasFacedown ? (jarLocksDragon ? 'DEF' : 'ATK') : (mon.pos === 'ATK' ? 'DEF' : 'ATK');
       mon.changedPos = true;
       if (duel.attackerSlotIdx === idx) duel.attackerSlotIdx = null;
       if (wasFacedown) {
+        renderDuelBoard();
         if (typeof DuelVFX !== 'undefined' && DuelVFX.playTogglePos) DuelVFX.playTogglePos('row-plr-mon', idx);
         else if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) DuelVFX.sfx.flip();
-        setDuelLog(`🔄 Invocação-Virar! ${mon.card.name} foi virado para cima em ATK!`);
+        setDuelLog(`🔄 Invocação-Virar! ${mon.card.name} foi virado para cima em ${mon.pos}!`);
         if (checkReactiveTraps('ON_FLIP_SUMMON', 'plr', idx)) {
           if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) {
             duel.busy = true;
@@ -663,6 +669,10 @@ document.addEventListener('click', (e) => {
       const stObj = duel.plrST[idx];
       if (!stObj) return;
       const c = stObj.card;
+      if (stObj.faceup) {
+        setDuelLog(`✨ ${c.name} (Armadilha Contínua) já está ativa no campo!`);
+        return;
+      }
       const isReactiveTrap = c.type.includes('Trap') && Number(c.id) !== 41356845 && (
         hasCardName(c, 'Mirror Force') ||
         hasCardName(c, 'Waboku') ||

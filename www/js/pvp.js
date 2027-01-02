@@ -97,7 +97,7 @@ function buildGuestSnapshot(hostDuel, logMsg, fxEvent = null) {
     yourMon: hostDuel.oppMon,
     foeMon: hostDuel.plrMon,
     yourST: hostDuel.oppST,
-    foeST: hostDuel.plrST.map(s => (s ? { card: { id: 0, name: 'SET', type: 'Trap Card' }, setTurn: s.setTurn } : null)),
+    foeST: hostDuel.plrST.map(s => (s ? (s.faceup ? s : { card: { id: 0, name: 'SET', type: 'Trap Card' }, setTurn: s.setTurn }) : null)),
     yourGY: hostDuel.oppGY,
     foeGY: hostDuel.plrGY,
     yourDeckCount: hostDuel.oppDeck.length,
@@ -493,6 +493,7 @@ function hostHandleGuestAction(act) {
         ? `🔄 ${pvp.oppName} virou ${mon.card.name} para cima em ATK!`
         : `${pvp.oppName} mudou ${mon.card.name} para ${mon.pos}!`);
       if (wasFd) {
+        renderDuelBoard();
         if (checkReactiveTraps('ON_FLIP_SUMMON', 'opp', idx)) {
           renderDuelBoard();
           broadcastPvpState();
@@ -582,10 +583,15 @@ function hostHandleGuestAction(act) {
   if (act.type === 'ACTIVATE_ST') {
     const idx = Number(act.slotIdx);
     const stObj = duel.oppST[idx];
-    if (!stObj) return;
+    if (!stObj || stObj.faceup) return;
     const card = stObj.card;
-    duel.oppST[idx] = null;
-    duel.oppGY.push(card);
+    const isContinuous = card.type.includes('Trap') && typeof CONTINUOUS_TRAP_IDS !== 'undefined' && CONTINUOUS_TRAP_IDS.has(Number(card.id));
+    if (isContinuous) {
+      stObj.faceup = true;
+    } else {
+      duel.oppST[idx] = null;
+      duel.oppGY.push(card);
+    }
     const msg = applyCardEffect(card, 'opp');
     setDuelLog(`${pvp.oppName}: ${msg}`);
     duelFxSpellOrTrap(card, card.type.includes('Trap'));

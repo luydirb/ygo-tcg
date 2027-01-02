@@ -505,7 +505,7 @@ function resolvePostBattleMonsterEffects({ atkSlot, atkIdx, atkSide, defSlot, de
       setDuelLog(`🦂 Escorpião de Aço envenenou ${atkSlot.card.name} (será destruído em 2 turnos)!`);
     }
     // Canguru Des: se atacante tinha ATK menor que DEF dele, destrói atacante!
-    if (did === 78613627 && !defDestroyed && !atkDestroyed && atkMonArr[atkIdx] && getDynamicAtk(atkSlot, atkSide) < getDynamicDef(defSlot)) {
+    if (did === 78613627 && !defDestroyed && !atkDestroyed && atkMonArr[atkIdx] && getDynamicAtk(atkSlot, atkSide) < getDynamicDef(defSlot, defSide)) {
       atkGY.push(atkSlot.card); atkMonArr[atkIdx] = null;
       if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(atkSlot, atkSide);
       onMonsterSentFromFieldToGY(atkSlot, atkSide);
