@@ -3,15 +3,15 @@
 const SCREEN_HELP_CONTENT = {
   temple: {
     title: '📦 AJUDA — BOOSTERS DA LOJA',
-    body: '• Você recebe 4 Boosters Grátis por dia em saldo único (use em qualquer coleção!).\n• FM1 — Memórias Perdidas - Vol 1 - Soberania das Sombras (240 cartas) e FM2 — Memórias Perdidas - Vol 2 - Fúria do Proibido (240 cartas).\n• Cada pacote contém 5 cartas: 4 Comuns e 1 Hit garantido (Rara, Super, Ultra ou Secreta).\n• A 5ª carta pode vir em edição especial: ✧ Holo (Ultra), ✦ Foil (Secreta) ou ★ Gold 24K, além da chance rara de Lucky Pack!'
+    body: '• Você recebe 4 Boosters Grátis por dia em saldo único (use em qualquer coleção!).\n• FM1 — Memórias Perdidas - Vol 1 - Soberania das Sombras (235 cartas) e FM2 — Memórias Perdidas - Vol 2 - Fúria do Proibido (240 cartas).\n• Cada pacote contém 5 cartas: 4 Comuns e 1 Hit garantido (Rara, Super, Ultra ou Secreta).\n• A 5ª carta pode vir em edição especial: ✧ Holo (Ultra), ✦ Foil (Secreta) ou ★ Gold 24K, além da chance rara de Lucky Pack!'
   },
   collection: {
     title: '📖 AJUDA — COLEÇÃO',
-    body: '• Acompanhe todas as 480 cartas descobertas das coleções FM1 e FM2 (#0001 a #0480).\n• No final de cada coleção ficam as Variações Especiais: ✧ Holo, ✦ Foil e ★ Gold 24K.\n• Toque em qualquer carta descoberta para abrir a inspeção 3D interativa.'
+    body: '• Acompanhe todas as 475 cartas descobertas das coleções FM1 e FM2 (#0001 a #0475).\n• No final de cada coleção ficam as Variações Especiais: ✧ Holo, ✦ Foil e ★ Gold 24K.\n• Toque em qualquer carta descoberta para abrir a inspeção 3D interativa.'
   },
   shop: {
     title: '🪙 AJUDA — COMPRA & VENDA',
-    body: '• COMPRAR: adquira cartas Comuns (★1–★3 e ★4 básicos até 1.450 ATK) por 60 G.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Moedas.\n• FUSÃO: combine 5 cartas da mesma raridade + Fragmentos do Milênio para forjar 1 carta garantida da raridade seguinte!'
+    body: '• COMPRAR: adquira cartas Comuns (★1–★3 e ★4 básicos até 1.450 ATK) por 100 G.\n• REPETIDAS: venda cópias excedentes (sempre mantém 1 cópia na coleção) para gerar Moedas.\n• FUSÃO: combine 5 cartas da mesma raridade + Fragmentos do Milênio para forjar 1 carta garantida da raridade seguinte!'
   },
   arena: {
     title: '⚔️ AJUDA — REGRAS DE DUELO',
@@ -493,10 +493,16 @@ document.addEventListener('click', (e) => {
     const now = Date.now();
     if (lastHandTapIdx === idx && (now - lastHandTapAt) < 420) {
       // Double-tap on a hand card: quick play to field (ATK / Activate Spell / Set Trap)
+      // Tribute monsters open the action bar instead of silently forcing ATK!
+      const tappedCard = duel.plrHand[idx];
       lastHandTapIdx = null;
       lastHandTapAt = 0;
       duel.selectedHandIdx = idx;
       duel.attackerSlotIdx = null;
+      if (tappedCard && String(tappedCard.type || '').includes('Monster') && getRequiredTributes(tappedCard) > 0) {
+        renderDuelBoard();
+        return;
+      }
       playerPlaySelectedCard('ATK');
       return;
     }
@@ -1238,8 +1244,28 @@ if (btnDeckToggleStrip && deckStripPanel) {
   });
 }
 
-document.getElementById('btn-duel-summon-atk').addEventListener('click', () => { if (!duel || duel.busy) return; playerPlaySelectedCard('ATK'); });
-document.getElementById('btn-duel-summon-def').addEventListener('click', () => { if (!duel || duel.busy) return; playerPlaySelectedCard('DEF'); });
+document.getElementById('btn-duel-summon-atk').addEventListener('click', () => {
+  if (!duel || duel.busy) return;
+  if (duel.pendingTribute) {
+    duel.pendingTribute.pos = 'ATK';
+    const rem = Math.max(0, duel.pendingTribute.needed - duel.pendingTribute.chosen.length);
+    setDuelLog(`Toque em ${rem} monstro(s) seu(s) para sacrificar e invocar ${duel.pendingTribute.card.name} em ATK!`);
+    renderDuelBoard();
+    return;
+  }
+  playerPlaySelectedCard('ATK');
+});
+document.getElementById('btn-duel-summon-def').addEventListener('click', () => {
+  if (!duel || duel.busy) return;
+  if (duel.pendingTribute) {
+    duel.pendingTribute.pos = 'DEF';
+    const rem = Math.max(0, duel.pendingTribute.needed - duel.pendingTribute.chosen.length);
+    setDuelLog(`Toque em ${rem} monstro(s) seu(s) para sacrificar e baixar ${duel.pendingTribute.card.name} em DEF!`);
+    renderDuelBoard();
+    return;
+  }
+  playerPlaySelectedCard('DEF');
+});
 document.getElementById('btn-duel-discard').addEventListener('click', () => { if (!duel || duel.busy) return; playerDiscardSelectedCard(); });
 const cancelSelBtn = document.getElementById('btn-duel-cancel-sel');
 if (cancelSelBtn) {

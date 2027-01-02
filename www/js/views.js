@@ -173,7 +173,7 @@ const CITY_BUILDINGS_META = {
   },
   palace: {
     title: 'PALÁCIO DO FARAÓ',
-    idleSub: 'Coleção (240 cartas) • Perfil & Conta',
+    idleSub: 'Coleção (475 cartas) • Perfil & Conta',
     direct: false
   }
 };
@@ -2526,13 +2526,11 @@ const STAPLE_ST_SCORES = {
   77754944: 2750, // Ruína Generalizada
   72302403: 2700, // Espadas da Luz Reveladora
   // Tier A — Armadilhas & utilitárias fortes do FM1/FM2
-  15361130: 2650, // Fio Invisível
   37390589: 2650, // Kunai com Corrente
   62279055: 2650, // Cilindro Mágico
   41356845: 2600, // Buraco Armadilha Ácido
   29267084: 2600, // Feitiço Sombra
   4206964:  2550, // Buraco Armadilha
-  78977532: 2500, // Armadilha de Urso
   19613556: 2500, // Tempestade Pesada
   18807109: 2450, // Círculo da Profecia
   5318639:  2400  // Tufão Espacial Místico
@@ -2556,7 +2554,6 @@ const LOW_IMPACT_ST_IDS = new Set([
   // Situacionais mortas / nichadas
   40633297, // Alergia ao Simochi
   4149689,  // Leque Goblin
-  69666645, // Quebra-Maldição
   95051344, // Descanso Eterno
   50045299, // Jarro de Captura de Dragões
   3027001,  // Armadilha Falsa

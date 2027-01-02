@@ -214,9 +214,39 @@ function normalizeStateObject(parsed) {
     normFreePacksLeft = Math.min(maxFreePacks, Math.max(0, Math.floor(Number(parsed.freePacksLeft))));
   }
 
+  // Sanitiza cartas não-TCG removidas do catálogo (inventário, variantes, favoritos e decks)
+  const removedSet = (typeof REMOVED_NON_TCG_IDS !== 'undefined' && REMOVED_NON_TCG_IDS instanceof Set) ? REMOVED_NON_TCG_IDS : new Set();
+  const entryIdSafe = (entry) => (typeof parseDeckEntry === 'function' ? parseDeckEntry(entry).id : Number(String(entry || '').split(':')[0]));
+  const cleanOwned = { ...(parsed.owned || {}) };
+  const cleanHolos = { ...(parsed.holos || {}) };
+  const cleanFoils = { ...(parsed.foils || {}) };
+  const cleanGolds = { ...(parsed.golds || {}) };
+  let removedRefundCoins = 0;
+  removedSet.forEach(remId => {
+    const key = String(remId);
+    const qty = Math.max(0, Math.floor(Number(cleanOwned[key]) || 0));
+    if (qty > 0) removedRefundCoins += qty * 100;
+    delete cleanOwned[key];
+    delete cleanHolos[key];
+    delete cleanFoils[key];
+    delete cleanGolds[key];
+  });
+  const cleanFavs = Array.isArray(parsed.favoriteCards)
+    ? parsed.favoriteCards.map(Number).filter(id => id && !removedSet.has(id)).slice(0, 3)
+    : [];
+  const cleanedDeckSlots = normalizedDeckSlots.map(slot => ({
+    ...slot,
+    cards: Array.isArray(slot.cards) ? slot.cards.filter(entry => !removedSet.has(entryIdSafe(entry))) : []
+  }));
+  const cleanedActiveCustom = cleanedDeckSlots[activeSlot].cards;
+  const reqDeckSizeSafe = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
+  const safeUseCustomDeck = Boolean(parsed.useCustomDeck) && cleanedActiveCustom.length >= reqDeckSizeSafe;
+  const baseCoins = Number.isFinite(Number(parsed.coins)) ? Math.max(0, Number(parsed.coins)) : def.coins;
+
   return {
     ...def,
     ...parsed,
+    coins: baseCoins + removedRefundCoins,
     fusionDust: Number.isFinite(Number(parsed.fusionDust)) ? Math.max(0, Math.floor(Number(parsed.fusionDust))) : def.fusionDust,
     energy: parsedEnergy,
     energyUpdatedAt: parsedEnergyAt,
@@ -228,15 +258,15 @@ function normalizeStateObject(parsed) {
     quizStreak: Number.isFinite(Number(parsed.quizStreak)) ? Math.max(0, Math.floor(Number(parsed.quizStreak))) : 0,
     campaignFirstClear: inferredFirstClear,
     challengeFirstClear: { ...(parsed.challengeFirstClear || {}) },
-    owned: { ...(parsed.owned || {}) },
-    holos: { ...(parsed.holos || {}) },
-    foils: { ...(parsed.foils || {}) },
-    golds: { ...(parsed.golds || {}) },
+    owned: cleanOwned,
+    holos: cleanHolos,
+    foils: cleanFoils,
+    golds: cleanGolds,
     deckCompletions: normalizedDecks,
     claimedAchievements: { ...(parsed.claimedAchievements || {}) },
     claimedTrophies: { ...(parsed.claimedTrophies || {}) },
     duelistXp: Number.isFinite(Number(parsed.duelistXp)) ? Math.max(0, Math.floor(Number(parsed.duelistXp))) : 0,
-    favoriteCards: Array.isArray(parsed.favoriteCards) ? parsed.favoriteCards.map(Number).filter(Boolean).slice(0, 3) : [],
+    favoriteCards: cleanFavs,
     pinnedTrophies: Array.isArray(parsed.pinnedTrophies) ? parsed.pinnedTrophies.map(String).filter(Boolean).slice(0, 3) : [],
     tutorialSeen: (parsed.tutorialSeen && typeof parsed.tutorialSeen === 'object') ? parsed.tutorialSeen : {},
     redeemedPromoCodes: Array.isArray(parsed.redeemedPromoCodes) ? parsed.redeemedPromoCodes.map(String) : [],
@@ -296,10 +326,10 @@ function normalizeStateObject(parsed) {
       vibration: (parsed.settings && typeof parsed.settings.vibration === 'boolean') ? parsed.settings.vibration : true,
       lang: (parsed.settings && parsed.settings.lang) ? String(parsed.settings.lang) : 'pt-BR'
     },
-    decks: normalizedDeckSlots,
+    decks: cleanedDeckSlots,
     activeDeckSlot: activeSlot,
-    customDeck: normalizedDeckSlots[activeSlot].cards,
-    useCustomDeck: Boolean(parsed.useCustomDeck),
+    customDeck: cleanedActiveCustom,
+    useCustomDeck: safeUseCustomDeck,
     campaignClearedFinal: Boolean(parsed.campaignClearedFinal),
     missions: (() => {
       const pm = (parsed.missions && typeof parsed.missions === 'object') ? parsed.missions : {};
@@ -484,15 +514,35 @@ let activeTournamentDifficulty = 'normal';
 let activeTrophiesSubtab = 'trophies';
 let activeTrophyFilter = 'all';
 
+function stateHasRemovedNonTcgCards(parsed) {
+  if (!parsed || typeof parsed !== 'object' || typeof REMOVED_NON_TCG_IDS === 'undefined') return false;
+  const entryIdSafe = (entry) => (typeof parseDeckEntry === 'function' ? parseDeckEntry(entry).id : Number(String(entry || '').split(':')[0]));
+  for (const mapKey of ['owned', 'holos', 'foils', 'golds']) {
+    const m = parsed[mapKey];
+    if (!m || typeof m !== 'object') continue;
+    for (const k of Object.keys(m)) {
+      if (REMOVED_NON_TCG_IDS.has(Number(k))) return true;
+    }
+  }
+  if (Array.isArray(parsed.favoriteCards) && parsed.favoriteCards.some(id => REMOVED_NON_TCG_IDS.has(Number(id)))) return true;
+  if (Array.isArray(parsed.customDeck) && parsed.customDeck.some(e => REMOVED_NON_TCG_IDS.has(entryIdSafe(e)))) return true;
+  if (Array.isArray(parsed.decks) && parsed.decks.some(d => d && Array.isArray(d.cards) && d.cards.some(e => REMOVED_NON_TCG_IDS.has(entryIdSafe(e))))) return true;
+  return false;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw);
+    const hadRemoved = stateHasRemovedNonTcgCards(parsed);
     const merged = normalizeStateObject(parsed);
     if (merged.quizDate !== getTodayStr()) {
       merged.quizDate = getTodayStr();
       merged.quizLeftToday = 10;
+    }
+    if (hadRemoved) {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(merged));
     }
     return merged;
   } catch (e) {

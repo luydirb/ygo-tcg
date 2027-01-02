@@ -32,7 +32,7 @@ async function syncClassicSetsFromAPI() {
   const loadedMap = new Map();
   let loadedLocal = false;
   try {
-    const localRes = await fetch('assets/cards-db.json?v=80');
+    const localRes = await fetch('assets/cards-db.json?v=81');
     if (localRes.ok) {
       const localList = await localRes.json();
       if (Array.isArray(localList) && localList.length > 0) {
@@ -83,11 +83,28 @@ async function syncClassicSetsFromAPI() {
       Object.keys(state.owned).forEach(k => {
         const cid = Number(k);
         if (!allFmSet.has(cid)) {
-          refunded += (Number(state.owned[k]) || 1) * 40;
+          refunded += (Number(state.owned[k]) || 1) * 100;
           delete state.owned[k];
           changed = true;
         }
       });
+    }
+    ['holos', 'foils', 'golds'].forEach(mapKey => {
+      if (state[mapKey] && typeof state[mapKey] === 'object') {
+        Object.keys(state[mapKey]).forEach(k => {
+          if (!allFmSet.has(Number(k))) {
+            delete state[mapKey][k];
+            changed = true;
+          }
+        });
+      }
+    });
+    if (Array.isArray(state.favoriteCards)) {
+      const favFiltered = state.favoriteCards.filter(id => allFmSet.has(Number(id)));
+      if (favFiltered.length !== state.favoriteCards.length) {
+        state.favoriteCards = favFiltered;
+        changed = true;
+      }
     }
     if (Array.isArray(state.decks)) {
       state.decks.forEach(d => {
@@ -99,6 +116,18 @@ async function syncClassicSetsFromAPI() {
           }
         }
       });
+    }
+    if (Array.isArray(state.customDeck)) {
+      const filteredCustom = state.customDeck.filter(entry => activeSet.has(entryIdOf(entry)));
+      if (filteredCustom.length !== state.customDeck.length) {
+        state.customDeck = filteredCustom;
+        changed = true;
+      }
+      const reqSize = typeof DECK_REQUIRED_SIZE !== 'undefined' ? DECK_REQUIRED_SIZE : 30;
+      if (state.useCustomDeck && state.customDeck.length < reqSize) {
+        state.useCustomDeck = false;
+        changed = true;
+      }
     }
     if (Array.isArray(state.deck)) {
       const filtered = state.deck.filter(entry => activeSet.has(entryIdOf(entry)));

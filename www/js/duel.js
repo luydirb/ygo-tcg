@@ -9,7 +9,7 @@ function isSpecialOnlyMonster(card) {
   if (!card || !String(card.type || '').includes('Monster')) return false;
   const t = String(card.type || '');
   const cid = Number(card.id);
-  return t.includes('Fusion') || t.includes('Ritual') || cid === 25833572 || cid === 48579379;
+  return t.includes('Fusion') || t.includes('Ritual') || cid === 48579379;
 }
 
 const EXODIA_IDS = [33396948, 7902349, 70903634, 44519536, 8124921];
@@ -1417,7 +1417,6 @@ const EQUIP_SPELL_RULES = {
   2370081:  { attrs: ['WATER'],          atk: 400,  def: -200 }, // Concha de Aço (Steel Shell)
   98374133: { attrs: ['EARTH'],          atk: 400,  def: -200 }, // Fortalecimento (Invigoration)
   63224564: { races: ['Winged Beast'],   atk: 500,  def: 0    }, // Ciberescudo (Cyber Shield)
-  94939166: { races: ['Fairy'],          atk: 500,  def: 500  }, // Trompetista Alado (Winged Trumpeter)
   3492538:  { races: ['Insect'],         atk: 700,  def: 0    }, // Armadura Inseto com Canhão Laser
   32268901: { attrs: ['FIRE'],           atk: 700,  def: 0    }, // Salamandra
   82878489: { attrs: ['LIGHT'],          atk: 700,  def: 0    }, // Palácio Brilhante (Shine Palace)
@@ -2108,10 +2107,10 @@ function checkReactiveTraps(eventType, actingSide, targetSlotIdx, extraCard = nu
       setDuelLog(`ARMADILHA ATIVADA: ${trapCard.name} destruiu ${summoned.card.name}!`);
       return true;
     }
-    // IA ativa Buraco Armadilha Ácido (41356845) em monstros baixados em DEF (ou invocados com DEF <= 2000 e ATK >= 1450)!
+    // IA ativa Buraco Armadilha Ácido (41356845) SOMENTE em monstros baixados virados para baixo!
     if (defenderSide === 'opp') {
       const acidIdx = defST.findIndex(s => s && (s.setTurn || 0) < duel.turn && Number(s.card.id) === 41356845);
-      const shouldAcid = summoned.facedown || (getDynamicAtk(summoned, actingSide) >= 1450 && getDynamicDef(summoned, actingSide) <= 2000);
+      const shouldAcid = Boolean(summoned.facedown);
       if (acidIdx !== -1 && shouldAcid) {
         const trapCard = defST[acidIdx].card;
         defGY.push(trapCard);
@@ -2395,51 +2394,66 @@ function renderDuelBoard() {
   const btnSecondary = document.getElementById('btn-duel-summon-def');
   const btnDiscard = document.getElementById('btn-duel-discard');
 
+  const pt = duel.pendingTribute;
   const barDefault = document.getElementById('duel-bar-default');
   const barCard = document.getElementById('duel-bar-card');
-  const showCardBar = duel.isPlayerTurn && selCard !== null;
+  const showCardBar = duel.isPlayerTurn && (selCard !== null || Boolean(pt));
   if (barDefault) barDefault.style.display = 'flex';
   if (barCard) {
     barCard.style.display = showCardBar ? 'flex' : 'none';
   }
 
-  btnPrimary.disabled = !canAct;
-  btnSecondary.disabled = !canAct;
-  btnSecondary.style.display = (selCard && selCard.type.includes('Trap')) ? 'none' : '';
-  const needsDiscard = !duel.infiniteHand && duel.plrHand.length > MAX_END_HAND_SIZE;
-  btnDiscard.disabled = !(duel.isPlayerTurn && selCard !== null && needsDiscard);
-  btnDiscard.style.display = needsDiscard ? '' : 'none';
-
-  if (!selCard) {
-    btnPrimary.textContent = 'INVOCAR ATK';
-    btnSecondary.textContent = 'DEF';
-  } else if (selIsMon) {
-    if (duel.attackedThisTurn) {
-      btnPrimary.textContent = 'PÓS-ATAQUE';
-      btnSecondary.textContent = 'TRAVADO';
-    } else if (selWillUseAux) {
-      btnPrimary.textContent = 'AUX ATK (+A)';
-      btnSecondary.textContent = 'AUX DEF (+A)';
-    } else if (duel.normalSummonUsed) {
-      btnPrimary.textContent = 'JÁ INVOCOU';
-      btnSecondary.textContent = '1/TURNO';
-    } else if (selTrib === 0) {
-      btnPrimary.textContent = 'INVOCAR ATK';
-      btnSecondary.textContent = 'SET DEF';
-    } else {
-      btnPrimary.textContent = `ATK (${selTrib} TRIB)`;
-      btnSecondary.textContent = `SET DEF (${selTrib})`;
-    }
-  } else if (duel.spellTrapUsed) {
-    btnPrimary.textContent = '1 M/A/TURNO';
-    btnSecondary.textContent = 'LIMITE';
-  } else if (selCard.type.includes('Trap')) {
-    btnPrimary.textContent = 'BAIXAR';
-    btnSecondary.disabled = true;
-    btnSecondary.textContent = 'SET';
+  if (pt) {
+    btnPrimary.disabled = false;
+    btnSecondary.disabled = false;
+    btnSecondary.style.display = '';
+    btnPrimary.style.outline = pt.pos === 'ATK' ? '2px solid #fef08a' : '';
+    btnSecondary.style.outline = pt.pos === 'DEF' ? '2px solid #7dd3fc' : '';
+    btnDiscard.disabled = true;
+    btnDiscard.style.display = 'none';
+    btnPrimary.textContent = `ATK (${pt.needed} TRIB)`;
+    btnSecondary.textContent = `SET DEF (${pt.needed})`;
   } else {
-    btnPrimary.textContent = 'ATIVAR';
-    btnSecondary.textContent = 'BAIXAR';
+    btnPrimary.style.outline = '';
+    btnSecondary.style.outline = '';
+    btnPrimary.disabled = !canAct;
+    btnSecondary.disabled = !canAct;
+    btnSecondary.style.display = (selCard && selCard.type.includes('Trap')) ? 'none' : '';
+    const needsDiscard = !duel.infiniteHand && duel.plrHand.length > MAX_END_HAND_SIZE;
+    btnDiscard.disabled = !(duel.isPlayerTurn && selCard !== null && needsDiscard);
+    btnDiscard.style.display = needsDiscard ? '' : 'none';
+
+    if (!selCard) {
+      btnPrimary.textContent = 'INVOCAR ATK';
+      btnSecondary.textContent = 'DEF';
+    } else if (selIsMon) {
+      if (duel.attackedThisTurn) {
+        btnPrimary.textContent = 'PÓS-ATAQUE';
+        btnSecondary.textContent = 'TRAVADO';
+      } else if (selWillUseAux) {
+        btnPrimary.textContent = 'AUX ATK (+A)';
+        btnSecondary.textContent = 'AUX DEF (+A)';
+      } else if (duel.normalSummonUsed) {
+        btnPrimary.textContent = 'JÁ INVOCOU';
+        btnSecondary.textContent = '1/TURNO';
+      } else if (selTrib === 0) {
+        btnPrimary.textContent = 'INVOCAR ATK';
+        btnSecondary.textContent = 'SET DEF';
+      } else {
+        btnPrimary.textContent = `ATK (${selTrib} TRIB)`;
+        btnSecondary.textContent = `SET DEF (${selTrib})`;
+      }
+    } else if (duel.spellTrapUsed) {
+      btnPrimary.textContent = '1 M/A/TURNO';
+      btnSecondary.textContent = 'LIMITE';
+    } else if (selCard.type.includes('Trap')) {
+      btnPrimary.textContent = 'BAIXAR';
+      btnSecondary.disabled = true;
+      btnSecondary.textContent = 'SET';
+    } else {
+      btnPrimary.textContent = 'ATIVAR';
+      btnSecondary.textContent = 'BAIXAR';
+    }
   }
 
   const battleBtn = document.getElementById('btn-duel-battle');
@@ -2617,15 +2631,17 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
     setDuelLog('Você já fez sua Invocação-Normal neste turno (máx. 1 por turno)!');
     return;
   }
-  if (tributeIndices.length < needed) {
+  const cleanTributes = [...new Set((tributeIndices || []).map(Number))].filter(i => i >= 0 && i < 3 && duel.plrMon[i]);
+  if (cleanTributes.length < needed) {
     setDuelLog(`Precisa sacrificar ${needed} monstro(s) no campo para invocar ${card.name}!`);
     return;
   }
+  const chosenTributes = cleanTributes.slice(0, needed);
   if (duel.mode === 'pvp' && pvp.role === 'guest') {
     duel.pendingTribute = null;
     duel.selectedHandIdx = null;
     renderDuelBoard();
-    sendPvpMsg({ kind: 'ACTION', action: { type: 'PLAY_HAND', handIdx, actionMode: pos, tributeIndices } });
+    sendPvpMsg({ kind: 'ACTION', action: { type: 'PLAY_HAND', handIdx, actionMode: pos, tributeIndices: chosenTributes } });
     return;
   }
 
@@ -2633,7 +2649,7 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
     ? DuelVFX.getHandCardRect('plr', handIdx)
     : null;
   const sacrificedNames = [];
-  tributeIndices.forEach(tIdx => {
+  chosenTributes.forEach(tIdx => {
     const mon = duel.plrMon[tIdx];
     if (mon) {
       sacrificedNames.push(mon.card.name);
@@ -2657,7 +2673,6 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
   }
   duel.busy = true;
   duel.pendingTribute = null;
-  duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: isFirstTurnAttackLocked('plr'), changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
   if (duel.metrics) {
     duel.metrics.cardsUsed = (duel.metrics.cardsUsed || 0) + 1;
     trackDuelCardPerf(card, { plays: 1, bonus: isSetDef ? 4 : 8 });
@@ -2677,6 +2692,9 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
     ? `Baixou ${card.name} virado para baixo em DEF${tribMsg}${auxTag}!`
     : `Invocou ${card.name} em ATK${tribMsg}${auxTag}!`);
 
+  // Atualiza mão e tributos imediatamente antes do voo da carta para o campo!
+  renderDuelBoard();
+
   if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.playSummonCard === 'function') {
     await DuelVFX.playSummonCard({ card, side: 'plr', slotIdx: emptyIdx, isSetDef, startRect });
   } else if (typeof DuelVFX !== 'undefined' && DuelVFX.sfx) {
@@ -2684,6 +2702,14 @@ async function completePlayerSummon(card, pos, handIdx, tributeIndices = []) {
     else DuelVFX.sfx.summon();
   }
   if (!duel) return;
+
+  // Monstros invocados em ATK virados para cima podem mudar para DEF 1x antes de atacar (changedPos: isSetDef)
+  duel.plrMon[emptyIdx] = { card, pos, facedown: isSetDef, attacked: isFirstTurnAttackLocked('plr'), changedPos: isSetDef, atkMod: 0, defMod: 0, equipCount: 0 };
+  renderDuelBoard();
+  if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.wait === 'function') {
+    await DuelVFX.wait(130);
+    if (!duel) return;
+  }
 
   if (checkReactiveTraps('ON_SUMMON', 'plr', emptyIdx)) {
     if (typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) await DuelVFX.flushPendingTrapFx();
@@ -3568,18 +3594,19 @@ async function runTacticalAITurn() {
         : 'ATK';
       const isAiSetDef = pos === 'DEF';
       duel.oppNormalSummonUsed = true;
-      duel.oppMon[slot] = { card: aiSummonPick.c, pos, facedown: isAiSetDef, attacked: false, changedPos: true, atkMod: 0, defMod: 0, equipCount: 0 };
       duel.oppHand.splice(aiSummonPick.idx, 1);
       const sacTxt = sacNames.length ? ` (sacrificou ${sacNames.join(' + ')})` : '';
       setDuelLog(isAiSetDef
         ? `Rival baixou um monstro virado para baixo em Defesa${sacTxt}!`
         : `Rival invocou ${aiSummonPick.c.name} em ATK${sacTxt}!`);
+      renderDuelBoard();
       if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.playSummonCard === 'function') {
         await DuelVFX.playSummonCard({ card: aiSummonPick.c, side: 'opp', slotIdx: slot, isSetDef: isAiSetDef });
       } else if (typeof DuelVFX !== 'undefined') {
         DuelVFX.sfx.summon();
       }
       if (!duel) return;
+      duel.oppMon[slot] = { card: aiSummonPick.c, pos, facedown: isAiSetDef, attacked: false, changedPos: isAiSetDef, atkMod: 0, defMod: 0, equipCount: 0 };
       renderDuelBoard();
       if (!isAiSetDef && (getCardStarCost(aiSummonPick.c) >= 7 || (Number(aiSummonPick.c.atk) || 0) >= 2400)) duelFxSummon('opp', slot, aiSummonPick.c);
       await wait(320);
@@ -4993,6 +5020,7 @@ function tryStartTargetTrapSelection(card, stIdx) {
   duel.oppMon.forEach((m, idx) => {
     if (!m || !m.card) return;
     if (isBindTrap && m.facedown) return;
+    if (isAcidTrap && !m.facedown) return;
     targets.push({
       slotIdx: idx,
       card: m.card,
@@ -5003,7 +5031,7 @@ function tryStartTargetTrapSelection(card, stIdx) {
   });
   if (!targets.length) {
     setDuelLog(isAcidTrap
-      ? `${card.name}: nenhum monstro rival em campo!`
+      ? `${card.name}: nenhum monstro rival virado para baixo em campo!`
       : `${card.name}: nenhum monstro rival virado para cima para aprisionar!`);
     return true;
   }
@@ -5125,7 +5153,6 @@ const FUSION_RECIPES = {
 };
 
 const RITUAL_RECIPES = {
-  56483330: { targetId: 25833572, requiredAny: [25955164, 98434877, 62340868] }, // Ritual do Guardião do Portão
   55761792: { targetId: 5405694,  requiredAny: [] }, // Ritual do Lustro Negro -> Soldado do Lustro Negro
   76792184: { targetId: 30208479, requiredAny: [] }, // Ritual de Magia Negra -> Mago do Caos das Trevas
   81756897: { targetId: 69123138, requiredAny: [] }, // Ritual de Zera -> Zera o Mante
@@ -5138,15 +5165,8 @@ const RITUAL_RECIPES = {
   78577570: { targetId: 90844184, requiredAny: [] }, // Juramento da Espada Garma -> Espada Garma
   77454922: { targetId: 62337487, requiredAny: [] }, // Juramento da Baleia Fortaleza -> Baleia Fortaleza
   31066283: { targetId: 99721536, requiredAny: [] }, // Renascimento de Dokurorider -> Dokurorider
-  2304453:  { targetId: 99000720, requiredAny: [] }, // Contrato da Máscara -> Máscara de Luz e Trevas
   41182875: { targetId: 26932788, requiredAny: [] }, // Pacto com o Besouro Javelin -> Besouro da Lança
-  54539105: { targetId: 33951077, requiredAny: [] }, // Ritual do Leão-de-Guerra -> Super Leão-de-Guerra
-  79699070: { targetId: 39111158, requiredAny: [] }, // Maldição do Dragão de Três Chifres
-  83094937: { targetId: 32012841, requiredAny: [] }, // Maldição do Escudo do Milênio
-  4561679:  { targetId: 38999506, requiredAny: [] }, // Prece da Rainha do Cosmo
-  16206366: { targetId: 76232340, requiredAny: [] }, // Renascimento de Sengenjin
-  39411600: { targetId: 66516792, requiredAny: [] }, // Ressurreição do Dragão-Serpente da Noite
-  29089635: { targetId: 70345785, requiredAny: [] }  // Ritual de Yamadron
+  54539105: { targetId: 33951077, requiredAny: [] }  // Ritual do Leão-de-Guerra -> Super Leão-de-Guerra
 };
 
 function getPlayerAvailableMaterials(excludeCardObj = null) {
@@ -5208,7 +5228,7 @@ function openDuelPickerList({ title, sub, items, onPick, onCancel }) {
   return true;
 }
 
-function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem, chosenMaterials, kindLabel }) {
+async function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem, chosenMaterials, kindLabel }) {
   if (!duel) return;
 
   // 1. Consome a Magia (Polimerização / Carta de Ritual)
@@ -5280,7 +5300,7 @@ function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem
     card: targetItem.card,
     pos: 'ATK',
     attacked: isFirstTurnAttackLocked('plr'),
-    changedPos: true,
+    changedPos: false,
     atkMod: 0,
     defMod: 0,
     tempAtkMod: 0,
@@ -5295,8 +5315,10 @@ function executeSpecialSummonFromPool({ spellCard, source, sourceIdx, targetItem
   const originTxt = targetItem.origin === 'deck' ? 'direto do Baralho' : 'da Mão';
   const matsTxt = chosenMaterials.map(m => m.card.name).join(' + ');
   setDuelLog(`✨ ${kindLabel}! ${targetItem.card.name} invocado ${originTxt} usando ${matsTxt}!`);
+  renderDuelBoard();
   if (checkReactiveTraps('ON_SUMMON', 'plr', slot) && typeof DuelVFX !== 'undefined' && DuelVFX.flushPendingTrapFx) {
-    DuelVFX.flushPendingTrapFx();
+    await DuelVFX.flushPendingTrapFx();
+    if (!duel) return;
   }
 
   if (duel.mode === 'pvp' && pvp.role === 'host') {

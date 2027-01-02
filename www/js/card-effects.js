@@ -24,9 +24,7 @@ const EXTENDED_REACTIVE_TRIGGERS = {
     18605135, // Barreira Tornado (Tornado Wall)
     21558682, // Defensor da Geleia (Jam Defender)
     59560625, // Mudança (Shift)
-    77754944, // Ruína Generalizada (Widespread Ruin)
-    78977532, // Armadilha de Urso (Bear Trap)
-    15361130  // Fio Invisível (Invisible Wire)
+    77754944  // Ruína Generalizada (Widespread Ruin)
   ]),
   // ON_SUMMON: ativadas automaticamente quando o oponente invoca monstro
   ON_SUMMON: new Set([
@@ -34,8 +32,6 @@ const EXTENDED_REACTIVE_TRIGGERS = {
     41420027, // Julgamento Solene (Solemn Judgment)
     42578427, // Eatgaboon
     15083728, // Casa de Fita Adesiva (House of Adhesive Tape)
-    78977532, // Armadilha de Urso (Bear Trap)
-    15361130, // Fio Invisível (Invisible Wire)
     1248895,  // Cadeia da Destruição (Chain Destruction)
     57139487, // Desaparecimento em Cadeia (Chain Disappearance)
     58621589  // Sombra dos Olhos (Shadow of Eyes)
@@ -189,280 +185,264 @@ function checkExtendedReactiveTraps(eventType, actingSide, targetSlotIdx, extraC
   const actDeck = actingSide === 'plr' ? duel.plrDeck : duel.oppDeck;
 
   // defST pertence ao jogador defensor (cujo turno já terminou), então armadilhas baixadas no turno dele já estão armadas no turno do rival!
-  const trapIdx = defST.findIndex(s => s && s.card && triggerSet.has(Number(s.card.id)) && (defSide === 'plr' ? s.setTurn <= duel.turn : s.setTurn < duel.turn));
-  if (trapIdx === -1) return false;
+  // Itera por TODAS as armadilhas armadas para não pular uma armadilha válida se a 1ª não cumprir a condição (ex.: Eatgaboon vs Urso/Fio)!
+  for (let trapIdx = 0; trapIdx < defST.length; trapIdx++) {
+    const stEntry = defST[trapIdx];
+    if (!stEntry || !stEntry.card || !triggerSet.has(Number(stEntry.card.id))) continue;
+    const isArmed = defSide === 'plr' ? (stEntry.setTurn || 0) <= duel.turn : (stEntry.setTurn || 0) < duel.turn;
+    if (!isArmed) continue;
 
-  const trapCard = defST[trapIdx].card;
-  const tid = Number(trapCard.id);
-  const consumeTrap = () => {
-    defST[trapIdx] = null;
-    defGY.push(trapCard);
-    if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.queueTrapFx === 'function') {
-      let kind = 'block';
-      let burnAttacker = false;
-      let dmgText = '';
-      let amount = 0;
-      let attackerCard = null;
-      let atkVal = 0;
-      let targetIndices = Number.isInteger(targetSlotIdx) ? [targetSlotIdx] : [1];
-      let targetSide = actingSide;
-      if (tid === 62279055) { // Cilindro Mágico
-        kind = 'mirror'; burnAttacker = false;
-        const a = actMon[targetSlotIdx];
-        if (a) { attackerCard = a.card; atkVal = getDynamicAtk(a, actingSide); dmgText = `-${atkVal} LP`; }
-      } else if (tid === 22359980) { // Parede Espelhada
-        kind = 'mirror'; burnAttacker = false;
-        const a = actMon[targetSlotIdx];
-        if (a) { attackerCard = a.card; atkVal = getDynamicAtk(a, actingSide); dmgText = 'ATK ÷ 2'; }
-      } else if (tid === 96355986) { // Dardo Encantado
-        kind = 'heal';
-        const a = actMon[targetSlotIdx];
-        amount = a ? getDynamicAtk(a, actingSide) : 0;
-      } else if (tid === 77754944) { // Ruína Generalizada
-        kind = 'explosion';
-        const b = _strongestIdx(actMon, actingSide, false);
-        targetIndices = b !== -1 ? [b] : [1];
-      } else if (tid === 98069388 || tid === 41420027 || tid === 5616412) {
-        kind = 'explosion';
-      } else if (tid === 41356845 || tid === 78977532 || tid === 15361130 || tid === 42578427 || tid === 15083728 || tid === 4149689 || tid === 57139487) {
-        kind = 'miniexplosion';
-      }
-      DuelVFX.queueTrapFx({
-        card: trapCard,
-        trapSide: defSide,
-        trapSlotIdx: trapIdx,
-        kind,
-        targetSide,
-        targetIndices,
-        attackerCard,
-        atkVal,
-        dmgText,
-        burnAttacker,
-        amount
-      });
-    } else {
-      duelFxSpellOrTrap(trapCard, true);
-    }
-  };
-
-  if (eventType === 'ON_ATTACK') {
-    const atkSlot = actMon[targetSlotIdx];
-    if (!atkSlot) return false;
-    const atkVal = getDynamicAtk(atkSlot, actingSide);
-
-    if (tid === 62279055) { // Cilindro Mágico
-      consumeTrap();
-      if (actingSide === 'plr') duel.plrLP -= atkVal; else duel.oppLP -= atkVal;
-      setDuelLog(`⚡ ${trapCard.name}! Ataque negado e devolveu ${atkVal} de dano!`);
-      return true;
-    }
-    if (tid === 96355986) { // Dardo Encantado
-      consumeTrap();
-      if (defSide === 'plr') duel.plrLP += atkVal; else duel.oppLP += atkVal;
-      setDuelLog(`💚 ${trapCard.name}! Ganhou +${atkVal} LP pelo ataque!`);
-      return false; // Ataque continua, mas já curou!
-    }
-    if (tid === 57882509) { // Máscara da Fraqueza
-      consumeTrap();
-      atkSlot.atkMod = (atkSlot.atkMod || 0) - 700;
-      setDuelLog(`🎭 ${trapCard.name}! ${atkSlot.card.name} perdeu -700 ATK!`);
-      return false;
-    }
-    if (tid === 22359980) { // Parede Espelhada
-      consumeTrap();
-      const cut = Math.floor(atkVal / 2);
-      atkSlot.atkMod = (atkSlot.atkMod || 0) - cut;
-      setDuelLog(`🪞 ${trapCard.name}! ATK de ${atkSlot.card.name} reduzido pela metade (-${cut})!`);
-      return false;
-    }
-    if (tid === 21598948) { // Caixa Fada
-      consumeTrap();
-      if (Math.random() < 0.5) {
-        atkSlot.atkMod = (atkSlot.atkMod || 0) - atkVal;
-        setDuelLog(`🎲 ${trapCard.name} (CARA)! ATK de ${atkSlot.card.name} caiu para 0!`);
-      } else {
-        setDuelLog(`🎲 ${trapCard.name} (COROA)! Efeito falhou!`);
-      }
-      return false;
-    }
-    if (tid === 21597117) { // Um Herói Aparece
-      consumeTrap();
-      if (defHand.length > 0) {
-        const rIdx = Math.floor(Math.random() * defHand.length);
-        const picked = defHand.splice(rIdx, 1)[0];
-        const emptySlot = defMon.findIndex(s => s === null);
-        if (picked.type.includes('Monster') && emptySlot !== -1) {
-          defMon[emptySlot] = { card: picked, pos: 'ATK', attacked: _isFirstTurnAttackLocked(defenderSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
-          setDuelLog(`🦸 ${trapCard.name}! Invocou Especialmente ${picked.name} da mão!`);
-        } else {
-          defGY.push(picked);
-          setDuelLog(`🦸 ${trapCard.name}: ${picked.name} enviado ao Cemitério.`);
+    const trapCard = stEntry.card;
+    const tid = Number(trapCard.id);
+    const consumeTrap = () => {
+      defST[trapIdx] = null;
+      defGY.push(trapCard);
+      if (typeof DuelVFX !== 'undefined' && typeof DuelVFX.queueTrapFx === 'function') {
+        let kind = 'block';
+        let burnAttacker = false;
+        let dmgText = '';
+        let amount = 0;
+        let attackerCard = null;
+        let atkVal = 0;
+        let targetIndices = Number.isInteger(targetSlotIdx) ? [targetSlotIdx] : [1];
+        let targetSide = actingSide;
+        if (tid === 62279055) { // Cilindro Mágico
+          kind = 'mirror'; burnAttacker = false;
+          const a = actMon[targetSlotIdx];
+          if (a) { attackerCard = a.card; atkVal = getDynamicAtk(a, actingSide); dmgText = `-${atkVal} LP`; }
+        } else if (tid === 22359980) { // Parede Espelhada
+          kind = 'mirror'; burnAttacker = false;
+          const a = actMon[targetSlotIdx];
+          if (a) { attackerCard = a.card; atkVal = getDynamicAtk(a, actingSide); dmgText = 'ATK ÷ 2'; }
+        } else if (tid === 96355986) { // Dardo Encantado
+          kind = 'heal';
+          const a = actMon[targetSlotIdx];
+          amount = a ? getDynamicAtk(a, actingSide) : 0;
+        } else if (tid === 77754944) { // Ruína Generalizada
+          kind = 'explosion';
+          const b = _strongestIdx(actMon, actingSide, false);
+          targetIndices = b !== -1 ? [b] : [1];
+        } else if (tid === 98069388 || tid === 41420027 || tid === 5616412) {
+          kind = 'explosion';
+        } else if (tid === 41356845 || tid === 42578427 || tid === 15083728 || tid === 4149689 || tid === 57139487) {
+          kind = 'miniexplosion';
         }
+        DuelVFX.queueTrapFx({
+          card: trapCard,
+          trapSide: defSide,
+          trapSlotIdx: trapIdx,
+          kind,
+          targetSide,
+          targetIndices,
+          attackerCard,
+          atkVal,
+          dmgText,
+          burnAttacker,
+          amount
+        });
+      } else {
+        duelFxSpellOrTrap(trapCard, true);
       }
-      return false;
-    }
-    if (tid === 93599951 || tid === 81210420 || tid === 21558682 || tid === 59560625) {
-      consumeTrap();
-      setDuelLog(`🛡️ ${trapCard.name} ativada! O ataque de ${atkSlot.card.name} foi negado!`);
-      return true;
-    }
-    if (tid === 18605135) { // Barreira Tornado (exige Umi ou bloqueia dano)
-      consumeTrap();
-      setDuelLog(`🌪️ ${trapCard.name}! O ataque foi bloqueado pelas águas!`);
-      return true;
-    }
-    if (tid === 5616412) { // Punho Destruidor
-      const hasDef = defMon.some(m => m && m.pos === 'DEF' && getDynamicDef(m) > atkVal);
-      if (!hasDef) return false;
-      consumeTrap();
-      actGY.push(atkSlot.card);
-      actMon[targetSlotIdx] = null;
-      if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(atkSlot, actingSide);
-      if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(atkSlot, actingSide);
-      setDuelLog(`💥 ${trapCard.name}! Contra-ataque destruiu ${atkSlot.card.name}!`);
-      return true;
-    }
-    if (tid === 78977532 && atkVal <= 1500) { // Armadilha de Urso (ON_ATTACK)
-      consumeTrap();
-      actGY.push(atkSlot.card);
-      actMon[targetSlotIdx] = null;
-      if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(atkSlot, actingSide);
-      if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(atkSlot, actingSide);
-      setDuelLog(`🪤 ${trapCard.name}! ${atkSlot.card.name} (ATK ≤ 1500) foi destruído!`);
-      return true;
-    }
-    if (tid === 15361130 && atkVal <= 2000) { // Fio Invisível (ON_ATTACK)
-      consumeTrap();
-      actGY.push(atkSlot.card);
-      actMon[targetSlotIdx] = null;
-      if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(atkSlot, actingSide);
-      if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(atkSlot, actingSide);
-      setDuelLog(`🕸️ ${trapCard.name}! ${atkSlot.card.name} (ATK ≤ 2000) foi destruído!`);
-      return true;
-    }
-    if (tid === 77754944) { // Ruína Generalizada (Widespread Ruin)
-      const bestIdx = _strongestIdx(actMon, actingSide, false);
-      if (bestIdx === -1) return false;
-      consumeTrap();
-      const killedSlot = actMon[bestIdx];
-      const killed = killedSlot.card;
-      actGY.push(killed);
-      actMon[bestIdx] = null;
-      if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(killedSlot, actingSide);
-      if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(killedSlot, actingSide);
-      setDuelLog(`💥 ${trapCard.name}! Destruiu o monstro atacante mais forte: ${killed.name}!`);
-      return true;
-    }
-  }
-
-  if (eventType === 'ON_FLIP_SUMMON') {
-    const monSlot = actMon[targetSlotIdx];
-    if (!monSlot) return false;
-    if (tid === 4149689 && (Number(monSlot.card.level) || 4) <= 2) { // Leque Goblin
-      consumeTrap();
-      actGY.push(monSlot.card);
-      actMon[targetSlotIdx] = null;
-      if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(monSlot, actingSide);
-      if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(monSlot, actingSide);
-      setDuelLog(`💨 ${trapCard.name}! Destruiu ${monSlot.card.name} (★≤2) e anulou seu efeito FLIP!`);
-      return true;
-    }
-  }
-
-  if (eventType === 'ON_SUMMON') {
-    const monSlot = actMon[targetSlotIdx];
-    if (!monSlot || monSlot.facedown) return false;
-    const atkVal = getDynamicAtk(monSlot, actingSide);
-    const defVal = getDynamicDef(monSlot);
-    const destroySummoned = (msg) => {
-      consumeTrap();
-      actGY.push(monSlot.card);
-      actMon[targetSlotIdx] = null;
-      if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(monSlot, actingSide);
-      if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(monSlot, actingSide);
-      setDuelLog(msg);
-      return true;
     };
 
-    if (tid === 42578427 && atkVal <= 500) return destroySummoned(`💥 ${trapCard.name}! ${monSlot.card.name} (ATK ≤ 500) foi destruído!`);
-    if (tid === 15083728 && defVal <= 500) return destroySummoned(`💥 ${trapCard.name}! ${monSlot.card.name} (DEF ≤ 500) foi destruído!`);
-    if (tid === 41356845 && defVal <= 2000) return destroySummoned(`🧪 ${trapCard.name}! ${monSlot.card.name} (DEF ≤ 2000) foi destruído!`);
-    if (tid === 78977532 && atkVal <= 1500) return destroySummoned(`🪤 ${trapCard.name}! ${monSlot.card.name} (ATK ≤ 1500) foi destruído!`);
-    if (tid === 15361130 && atkVal <= 2000) return destroySummoned(`🕸️ ${trapCard.name}! ${monSlot.card.name} (ATK ≤ 2000) foi destruído!`);
-    if (tid === 98069388) { // Corneta Celestial (sacrifica 1 monstro defensor)
-      const sac = _weakestIdx(defMon, defSide);
-      if (sac === -1) return false;
-      const sacSlot = defMon[sac];
-      consumeTrap();
-      defGY.push(sacSlot.card);
-      defMon[sac] = null;
-      if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(sacSlot, defSide);
-      if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(sacSlot, defSide);
-      actGY.push(monSlot.card);
-      actMon[targetSlotIdx] = null;
-      if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(monSlot, actingSide);
-      if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(monSlot, actingSide);
-      setDuelLog(`📯 ${trapCard.name}! Invocação de ${monSlot.card.name} negada e destruída!`);
-      return true;
-    }
-    if (tid === 41420027) { // Julgamento Solene (paga metade dos LP)
-      if (defSide === 'plr') duel.plrLP = Math.max(1, Math.floor(duel.plrLP / 2));
-      else duel.oppLP = Math.max(1, Math.floor(duel.oppLP / 2));
-      return destroySummoned(`⚖️ ${trapCard.name}! Pagou metade dos LP para negar ${monSlot.card.name}!`);
-    }
-    if (tid === 1248895 && atkVal <= 2000) { // Cadeia da Destruição
-      consumeTrap();
-      let removed = 0;
-      for (let i = actDeck.length - 1; i >= 0; i--) {
-        if (actDeck[i].id === monSlot.card.id) { actGY.push(actDeck.splice(i, 1)[0]); removed++; }
-      }
-      for (let i = actHand.length - 1; i >= 0; i--) {
-        if (actHand[i].id === monSlot.card.id) { actGY.push(actHand.splice(i, 1)[0]); removed++; }
-      }
-      setDuelLog(`⛓️ ${trapCard.name}! Destruiu ${removed} cópia(s) extras de ${monSlot.card.name}!`);
-      return false;
-    }
-    if (tid === 57139487 && atkVal <= 1000) { // Desaparecimento em Cadeia
-      consumeTrap();
-      actGY.push(monSlot.card);
-      actMon[targetSlotIdx] = null;
-      setDuelLog(`🌀 ${trapCard.name}! ${monSlot.card.name} (ATK ≤ 1000) foi banido!`);
-      return true;
-    }
-    if (tid === 58621589 && monSlot.pos === 'DEF') { // Sombra dos Olhos
-      consumeTrap();
-      monSlot.pos = 'ATK';
-      setDuelLog(`👁️ ${trapCard.name}! ${monSlot.card.name} foi forçado para Posição de Ataque!`);
-      return false;
-    }
-  }
+    if (eventType === 'ON_ATTACK') {
+      const atkSlot = actMon[targetSlotIdx];
+      if (!atkSlot) return false;
+      const atkVal = getDynamicAtk(atkSlot, actingSide);
 
-  if (eventType === 'ON_SPELL' && extraCard) {
-    if (tid === 77414722 && defHand.length > 0) { // Bloqueador de Magia
-      consumeTrap();
-      defGY.push(defHand.pop());
-      setDuelLog(`🚫 ${trapCard.name}! Descartou 1 carta e negou ${extraCard.name}!`);
-      return true;
-    }
-    if (tid === 59344077) { // Drenagem Mágica
-      consumeTrap();
-      const spIdx = actHand.findIndex(c => c.type.includes('Spell'));
-      if (spIdx !== -1) {
-        actGY.push(actHand.splice(spIdx, 1)[0]);
-        setDuelLog(`💧 ${trapCard.name}: oponente descartou 1 Magia para manter ${extraCard.name}!`);
-        return false;
+      if (tid === 62279055) { // Cilindro Mágico
+        consumeTrap();
+        if (actingSide === 'plr') duel.plrLP -= atkVal; else duel.oppLP -= atkVal;
+        setDuelLog(`⚡ ${trapCard.name}! Ataque negado e devolveu ${atkVal} de dano!`);
+        return true;
       }
-      setDuelLog(`🚫 ${trapCard.name}! Negou e destruiu ${extraCard.name}!`);
-      return true;
-    }
-    if (tid === 58851034 || tid === 61740673 || tid === 70344351 || tid === 17653779 || tid === 58607704 || tid === 49251811 || tid === 12253117 || tid === 3027001) {
-      consumeTrap();
-      if (tid === 61740673) {
-        if (defSide === 'plr') duel.plrLP = Math.max(1, duel.plrLP - 700);
-        else duel.oppLP = Math.max(1, duel.oppLP - 700);
+      if (tid === 96355986) { // Dardo Encantado
+        consumeTrap();
+        if (defSide === 'plr') duel.plrLP += atkVal; else duel.oppLP += atkVal;
+        setDuelLog(`💚 ${trapCard.name}! Ganhou +${atkVal} LP pelo ataque!`);
+        continue; // Ataque continua, mas já curou!
       }
-      setDuelLog(`🚫 ${trapCard.name}! Negou o efeito de ${extraCard.name}!`);
-      return true;
+      if (tid === 57882509) { // Máscara da Fraqueza
+        consumeTrap();
+        atkSlot.atkMod = (atkSlot.atkMod || 0) - 700;
+        setDuelLog(`🎭 ${trapCard.name}! ${atkSlot.card.name} perdeu -700 ATK!`);
+        continue;
+      }
+      if (tid === 22359980) { // Parede Espelhada
+        consumeTrap();
+        const cut = Math.floor(atkVal / 2);
+        atkSlot.atkMod = (atkSlot.atkMod || 0) - cut;
+        setDuelLog(`🪞 ${trapCard.name}! ATK de ${atkSlot.card.name} reduzido pela metade (-${cut})!`);
+        continue;
+      }
+      if (tid === 21598948) { // Caixa Fada
+        consumeTrap();
+        if (Math.random() < 0.5) {
+          atkSlot.atkMod = (atkSlot.atkMod || 0) - atkVal;
+          setDuelLog(`🎲 ${trapCard.name} (CARA)! ATK de ${atkSlot.card.name} caiu para 0!`);
+        } else {
+          setDuelLog(`🎲 ${trapCard.name} (COROA)! Efeito falhou!`);
+        }
+        continue;
+      }
+      if (tid === 21597117) { // Um Herói Aparece
+        consumeTrap();
+        if (defHand.length > 0) {
+          const rIdx = Math.floor(Math.random() * defHand.length);
+          const picked = defHand.splice(rIdx, 1)[0];
+          const emptySlot = defMon.findIndex(s => s === null);
+          if (picked.type.includes('Monster') && emptySlot !== -1) {
+            defMon[emptySlot] = { card: picked, pos: 'ATK', attacked: _isFirstTurnAttackLocked(defSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
+            setDuelLog(`🦸 ${trapCard.name}! Invocou Especialmente ${picked.name} da mão!`);
+          } else {
+            defGY.push(picked);
+            setDuelLog(`🦸 ${trapCard.name}: ${picked.name} enviado ao Cemitério.`);
+          }
+        }
+        continue;
+      }
+      if (tid === 93599951 || tid === 81210420 || tid === 21558682 || tid === 59560625) {
+        consumeTrap();
+        setDuelLog(`🛡️ ${trapCard.name} ativada! O ataque de ${atkSlot.card.name} foi negado!`);
+        return true;
+      }
+      if (tid === 18605135) { // Barreira Tornado (exige Umi ou bloqueia dano)
+        consumeTrap();
+        setDuelLog(`🌪️ ${trapCard.name}! O ataque foi bloqueado pelas águas!`);
+        return true;
+      }
+      if (tid === 5616412) { // Punho Destruidor
+        const hasDef = defMon.some(m => m && m.pos === 'DEF' && getDynamicDef(m, defSide) > atkVal);
+        if (!hasDef) continue;
+        consumeTrap();
+        actGY.push(atkSlot.card);
+        actMon[targetSlotIdx] = null;
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(atkSlot, actingSide);
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(atkSlot, actingSide);
+        setDuelLog(`💥 ${trapCard.name}! Contra-ataque destruiu ${atkSlot.card.name}!`);
+        return true;
+      }
+      if (tid === 77754944) { // Ruína Generalizada (Widespread Ruin)
+        const bestIdx = _strongestIdx(actMon, actingSide, false);
+        if (bestIdx === -1) continue;
+        consumeTrap();
+        const killedSlot = actMon[bestIdx];
+        const killed = killedSlot.card;
+        actGY.push(killed);
+        actMon[bestIdx] = null;
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(killedSlot, actingSide);
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(killedSlot, actingSide);
+        setDuelLog(`💥 ${trapCard.name}! Destruiu o monstro atacante mais forte: ${killed.name}!`);
+        return true;
+      }
+    }
+
+    if (eventType === 'ON_FLIP_SUMMON') {
+      const monSlot = actMon[targetSlotIdx];
+      if (!monSlot) return false;
+      if (tid === 4149689 && (Number(monSlot.card.level) || 4) <= 2) { // Leque Goblin
+        consumeTrap();
+        actGY.push(monSlot.card);
+        actMon[targetSlotIdx] = null;
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(monSlot, actingSide);
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(monSlot, actingSide);
+        setDuelLog(`💨 ${trapCard.name}! Destruiu ${monSlot.card.name} (★≤2) e anulou seu efeito FLIP!`);
+        return true;
+      }
+    }
+
+    if (eventType === 'ON_SUMMON') {
+      const monSlot = actMon[targetSlotIdx];
+      if (!monSlot || monSlot.facedown) return false;
+      const atkVal = getDynamicAtk(monSlot, actingSide);
+      const defVal = getDynamicDef(monSlot, actingSide);
+      const destroySummoned = (msg) => {
+        consumeTrap();
+        actGY.push(monSlot.card);
+        actMon[targetSlotIdx] = null;
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(monSlot, actingSide);
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(monSlot, actingSide);
+        setDuelLog(msg);
+        return true;
+      };
+
+      if (tid === 42578427 && atkVal <= 500) return destroySummoned(`💥 ${trapCard.name}! ${monSlot.card.name} (ATK ≤ 500) foi destruído!`);
+      if (tid === 15083728 && defVal <= 500) return destroySummoned(`💥 ${trapCard.name}! ${monSlot.card.name} (DEF ≤ 500) foi destruído!`);
+      if (tid === 98069388) { // Corneta Celestial (sacrifica 1 monstro defensor)
+        const sac = _weakestIdx(defMon, defSide);
+        if (sac === -1) continue;
+        const sacSlot = defMon[sac];
+        consumeTrap();
+        defGY.push(sacSlot.card);
+        defMon[sac] = null;
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(sacSlot, defSide);
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(sacSlot, defSide);
+        actGY.push(monSlot.card);
+        actMon[targetSlotIdx] = null;
+        if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(monSlot, actingSide);
+        if (typeof onMonsterSentFromFieldToGY === 'function') onMonsterSentFromFieldToGY(monSlot, actingSide);
+        setDuelLog(`📯 ${trapCard.name}! Invocação de ${monSlot.card.name} negada e destruída!`);
+        return true;
+      }
+      if (tid === 41420027) { // Julgamento Solene (paga metade dos LP)
+        if (defSide === 'plr') duel.plrLP = Math.max(1, Math.floor(duel.plrLP / 2));
+        else duel.oppLP = Math.max(1, Math.floor(duel.oppLP / 2));
+        return destroySummoned(`⚖️ ${trapCard.name}! Pagou metade dos LP para negar ${monSlot.card.name}!`);
+      }
+      if (tid === 1248895 && atkVal <= 2000) { // Cadeia da Destruição
+        consumeTrap();
+        let removed = 0;
+        for (let i = actDeck.length - 1; i >= 0; i--) {
+          if (actDeck[i].id === monSlot.card.id) { actGY.push(actDeck.splice(i, 1)[0]); removed++; }
+        }
+        for (let i = actHand.length - 1; i >= 0; i--) {
+          if (actHand[i].id === monSlot.card.id) { actGY.push(actHand.splice(i, 1)[0]); removed++; }
+        }
+        setDuelLog(`⛓️ ${trapCard.name}! Destruiu ${removed} cópia(s) extras de ${monSlot.card.name}!`);
+        continue;
+      }
+      if (tid === 57139487 && atkVal <= 1000) { // Desaparecimento em Cadeia
+        consumeTrap();
+        actGY.push(monSlot.card);
+        actMon[targetSlotIdx] = null;
+        setDuelLog(`🌀 ${trapCard.name}! ${monSlot.card.name} (ATK ≤ 1000) foi banido!`);
+        return true;
+      }
+      if (tid === 58621589 && monSlot.pos === 'DEF') { // Sombra dos Olhos
+        consumeTrap();
+        monSlot.pos = 'ATK';
+        setDuelLog(`👁️ ${trapCard.name}! ${monSlot.card.name} foi forçado para Posição de Ataque!`);
+        continue;
+      }
+    }
+
+    if (eventType === 'ON_SPELL' && extraCard) {
+      if (tid === 77414722 && defHand.length > 0) { // Bloqueador de Magia
+        consumeTrap();
+        defGY.push(defHand.pop());
+        setDuelLog(`🚫 ${trapCard.name}! Descartou 1 carta e negou ${extraCard.name}!`);
+        return true;
+      }
+      if (tid === 59344077) { // Drenagem Mágica
+        consumeTrap();
+        const spIdx = actHand.findIndex(c => c.type.includes('Spell'));
+        if (spIdx !== -1) {
+          actGY.push(actHand.splice(spIdx, 1)[0]);
+          setDuelLog(`💧 ${trapCard.name}: oponente descartou 1 Magia para manter ${extraCard.name}!`);
+          continue;
+        }
+        setDuelLog(`🚫 ${trapCard.name}! Negou e destruiu ${extraCard.name}!`);
+        return true;
+      }
+      if (tid === 58851034 || tid === 61740673 || tid === 70344351 || tid === 17653779 || tid === 58607704 || tid === 49251811 || tid === 12253117 || tid === 3027001) {
+        consumeTrap();
+        if (tid === 61740673) {
+          if (defSide === 'plr') duel.plrLP = Math.max(1, duel.plrLP - 700);
+          else duel.oppLP = Math.max(1, duel.oppLP - 700);
+        }
+        setDuelLog(`🚫 ${trapCard.name}! Negou o efeito de ${extraCard.name}!`);
+        return true;
+      }
     }
   }
 
@@ -1351,9 +1331,7 @@ const EXTENDED_CARD_EFFECTS = {
 
   // Forbidden Memories Classic Spells & Traps
   77754944: (c, ctx) => { const idx = _strongestIdx(ctx.foeMon, ctx.foeSide, false); if (idx !== -1) { const k = ctx.foeMon[idx].card; ctx.foeGY.push(k); ctx.foeMon[idx] = null; return `${c.name}: destruiu ${k.name}!`; } return `${c.name}: nenhum monstro rival em campo.`; }, // Ruína Generalizada
-  41356845: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && getDynamicDef(m) <= 2000); if (idx !== -1) { const k = ctx.foeMon[idx].card; ctx.foeGY.push(k); ctx.foeMon[idx] = null; return `${c.name}: destruiu ${k.name} (DEF ≤ 2000)!`; } return `${c.name}: nenhum monstro rival com DEF ≤ 2000.`; }, // Buraco Armadilha Ácido
-  78977532: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && getDynamicAtk(m, ctx.foeSide) <= 1500); if (idx !== -1) { const k = ctx.foeMon[idx].card; ctx.foeGY.push(k); ctx.foeMon[idx] = null; return `${c.name}: destruiu ${k.name} (ATK ≤ 1500)!`; } return `${c.name}: nenhum monstro rival com ATK ≤ 1500.`; }, // Armadilha de Urso
-  15361130: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && getDynamicAtk(m, ctx.foeSide) <= 2000); if (idx !== -1) { const k = ctx.foeMon[idx].card; ctx.foeGY.push(k); ctx.foeMon[idx] = null; return `${c.name}: destruiu ${k.name} (ATK ≤ 2000)!`; } return `${c.name}: nenhum monstro rival com ATK ≤ 2000.`; }, // Fio Invisível
+  41356845: (c, ctx) => { const idx = ctx.foeMon.findIndex(m => m && m.facedown && getDynamicDef(m, ctx.foeSide) <= 2000); if (idx !== -1) { const k = ctx.foeMon[idx].card; ctx.foeGY.push(k); ctx.foeMon[idx] = null; return `${c.name}: destruiu ${k.name} (DEF ≤ 2000)!`; } return `${c.name}: nenhum monstro rival virado para baixo com DEF ≤ 2000.`; }, // Buraco Armadilha Ácido
   57728570: (c, ctx) => { let cnt = 0; for (let i = 0; i < 3; i++) { if (ctx.foeMon[i] && getDynamicAtk(ctx.foeMon[i], ctx.foeSide) >= 1500) { ctx.foeGY.push(ctx.foeMon[i].card); ctx.foeMon[i] = null; cnt++; } } return cnt ? `☣️ ${c.name}: destruiu ${cnt} monstro(s) rival(is) com 1500+ ATK!` : `${c.name}: nenhum monstro rival com 1500+ ATK.`; }, // Vírus Esmaga-Card
   18807109: (c, ctx) => { const idx = _strongestIdx(ctx.foeMon, ctx.foeSide, false); if (idx !== -1) { ctx.foeMon[idx].atkMod = (ctx.foeMon[idx].atkMod || 0) - 700; ctx.foeMon[idx].bindTurns = 2; return `⛓️ ${c.name}: aprisionou ${ctx.foeMon[idx].card.name} (-700 ATK, bloqueado por 2 turnos)!`; } return `${c.name}: nenhum alvo rival.`; }, // Círculo da Profecia
   29267084: (c, ctx) => { const idx = _strongestIdx(ctx.foeMon, ctx.foeSide, false); if (idx !== -1) { ctx.foeMon[idx].atkMod = (ctx.foeMon[idx].atkMod || 0) - 700; ctx.foeMon[idx].bindTurns = 2; return `⛓️ ${c.name}: amaldiçoou ${ctx.foeMon[idx].card.name} (-700 ATK, bloqueado por 2 turnos)!`; } return `${c.name}: nenhum alvo rival.`; }, // Feitiço Sombra
@@ -1408,7 +1386,6 @@ const EXTENDED_CARD_EFFECTS = {
   21323861: (c, ctx) => { let cnt = 0; for (let i = 0; i < 3; i++) { if (ctx.foeMon[i] && ctx.foeMon[i].card.race === 'Machine') { const dead = ctx.foeMon[i]; ctx.foeGY.push(dead.card); ctx.foeMon[i] = null; if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(dead, ctx.foeSide); cnt++; } if (ctx.ownMon[i] && ctx.ownMon[i].card.race === 'Machine') { const dead = ctx.ownMon[i]; ctx.ownGY.push(dead.card); ctx.ownMon[i] = null; if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(dead, ctx.ownSide); cnt++; } } return cnt ? `${c.name}: destruiu ${cnt} Máquina(s) no campo!` : `${c.name}: nenhuma Máquina em campo.`; }, // Chuva Ácida
   56606928: (c, ctx) => { let cnt = 0; for (let i = 0; i < 3; i++) { if (ctx.foeMon[i] && ctx.foeMon[i].card.race === 'Fish') { const dead = ctx.foeMon[i]; ctx.foeGY.push(dead.card); ctx.foeMon[i] = null; if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(dead, ctx.foeSide); cnt++; } if (ctx.ownMon[i] && ctx.ownMon[i].card.race === 'Fish') { const dead = ctx.ownMon[i]; ctx.ownGY.push(dead.card); ctx.ownMon[i] = null; if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(dead, ctx.ownSide); cnt++; } } return cnt ? `${c.name}: destruiu ${cnt} monstro(s) Peixe no campo!` : `${c.name}: nenhum Peixe em campo.`; }, // Aridez Eterna
   94716515: (c, ctx) => { let cnt = 0; for (let i = 0; i < 3; i++) { if (ctx.foeMon[i] && ctx.foeMon[i].card.race === 'Insect') { const dead = ctx.foeMon[i]; ctx.foeGY.push(dead.card); ctx.foeMon[i] = null; if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(dead, ctx.foeSide); cnt++; } if (ctx.ownMon[i] && ctx.ownMon[i].card.race === 'Insect') { const dead = ctx.ownMon[i]; ctx.ownGY.push(dead.card); ctx.ownMon[i] = null; if (typeof triggerBlackPendantBurn === 'function') triggerBlackPendantBurn(dead, ctx.ownSide); cnt++; } } return cnt ? `${c.name}: destruiu ${cnt} Inseto(s) no campo!` : `${c.name}: nenhum Inseto em campo.`; }, // Aerossol Erradicador
-  69666645: (c, ctx) => { ctx.ownMon.forEach(m => { if (m && (m.atkMod || 0) < 0) m.atkMod = 0; }); if (duel.activeFieldCard) duel.activeFieldCard = null; return `${c.name}: removeu maldições e limpou o Campo!`; }, // Quebra-Maldição
   47852924: (c, ctx) => { ctx.addOwnLP(800); return `${c.name}: recuperou +800 LP!`; }, // Alma do Puro
   73134082: (c, ctx) => { ctx.addFoeLP(-600); return `${c.name}: causou 600 de dano de fogo!`; }, // Chama Final
   58074572: (c, ctx) => { ctx.addOwnLP(200); return `${c.name}: recuperou +200 LP!`; }, // Mooyan Curry
@@ -1440,20 +1417,7 @@ const EXTENDED_CARD_EFFECTS = {
     return `${c.name}: nenhum monstro rival em DEF.`;
   },
 
-  // Rituais Clássicos do FM1 (invocam o Ritual da mão sacrificando 1 monstro em campo, ou fortalecem se já estiver em campo)
-  56483330: (c, ctx) => { // Ritual do Guardião do Portão
-    const hIdx = ctx.ownHand.findIndex(x => Number(x.id) === 25833572);
-    const sac = _weakestIdx(ctx.ownMon, ctx.ownSide);
-    if (hIdx !== -1 && sac !== -1) {
-      ctx.ownGY.push(ctx.ownMon[sac].card);
-      const mon = ctx.ownHand.splice(hIdx, 1)[0];
-      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
-      return `✨ ${c.name}: sacrificou 1 monstro e invocou ${mon.name}!`;
-    }
-    const gIdx = ctx.ownMon.findIndex(m => m && [25833572, 25955164, 98434877, 62340868].includes(Number(m.card.id)));
-    if (gIdx !== -1) { ctx.ownMon[gIdx].atkMod = (ctx.ownMon[gIdx].atkMod || 0) + 500; return `✨ ${c.name}: fortaleceu ${ctx.ownMon[gIdx].card.name} (+500 ATK)!`; }
-    return `${c.name}: precisa de Guardião do Portão na mão e 1 monstro em campo.`;
-  },
+  // Rituais Clássicos do TCG
   55761792: (c, ctx) => { // Ritual do Lustro Negro
     const hIdx = ctx.ownHand.findIndex(x => Number(x.id) === 5405694 || (x.type.includes('Ritual') && x.race === 'Warrior'));
     const sac = _weakestIdx(ctx.ownMon, ctx.ownSide);
@@ -1475,19 +1439,6 @@ const EXTENDED_CARD_EFFECTS = {
       return `🔮 ${c.name}: Invocação-Ritual de ${mon.name}!`;
     }
     return `${c.name}: precisa de um Monstro Ritual Mago na mão e 1 monstro em campo.`;
-  },
-  17928958: (c, ctx) => { // Ritual do Dragão Definitivo
-    const hIdx = ctx.ownHand.findIndex(x => x.type.includes('Ritual') || x.type.includes('Fusion'));
-    const sac = _weakestIdx(ctx.ownMon, ctx.ownSide);
-    if (hIdx !== -1 && sac !== -1) {
-      ctx.ownGY.push(ctx.ownMon[sac].card);
-      const mon = ctx.ownHand.splice(hIdx, 1)[0];
-      ctx.ownMon[sac] = { card: mon, pos: 'ATK', attacked: _isFirstTurnAttackLocked(ctx.ownSide), changedPos: false, atkMod: 0, defMod: 0, equipCount: 0 };
-      return `🐉 ${c.name}: Invocação-Ritual de ${mon.name}!`;
-    }
-    const best = _strongestIdx(ctx.ownMon, ctx.ownSide, false);
-    if (best !== -1) { ctx.ownMon[best].atkMod = (ctx.ownMon[best].atkMod || 0) + 500; ctx.ownMon[best].defMod = (ctx.ownMon[best].defMod || 0) + 500; return `🐉 ${c.name}: energizou ${ctx.ownMon[best].card.name} (+500 ATK/DEF)!`; }
-    return `${c.name}: requer 1 monstro em campo.`;
   }
 };
 

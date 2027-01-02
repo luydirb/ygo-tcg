@@ -1,11 +1,28 @@
 'use strict';
 
-// Coleções ativas na Coleção/Loja/Fusão (Vol. 1 e Vol. 2 = 480 cartas mescladas; Vol. 5–6 em standby no banco!)
+// Coleções ativas na Coleção/Loja/Fusão (Vol. 1 e Vol. 2 = 475 cartas mescladas; Vol. 5–6 em standby no banco!)
+const REMOVED_NON_TCG_IDS = new Set([
+  78977532, // Armadilha de Urso (Bear Trap)
+  15361130, // Fio Invisível (Invisible Wire)
+  94939166, // Trompetista Alado (Winged Trumpeter)
+  69666645, // Quebra-Maldição (Cursebreaker)
+  99000715, // Marionete Psíquica (Psycho-Puppet)
+  99000720, // Máscara de Luz e Trevas (Mask of Shine & Dark)
+  2304453,  // Contrato da Máscara (Contract of Mask)
+  79699070, // Maldição do Dragão de Três Chifres
+  4561679,  // Prece da Rainha do Cosmo
+  16206366, // Renascimento de Sengenjin
+  39411600, // Ressurreição do Dragão-Serpente da Noite
+  17928958, // Ritual do Dragão Definitivo
+  29089635, // Ritual de Yamadron
+  56483330, // Ritual do Guardião do Portão
+  83094937  // Maldição do Escudo do Milênio
+]);
 const ENABLED_SET_CODES = new Set(['FM1', 'FM2']);
 const BOOSTER_SET_CODES = new Set(['FM1', 'FM2']);
 const BOOSTER_INCLUDED_SETS = {
-  FM1: ['FM1'], // Booster 1: Mago Negro & Caveira Invocada (240 cartas, #0001–#0240)
-  FM2: ['FM2']  // Booster 2: Dragão Branco & Exodia (240 cartas, #0241–#0480)
+  FM1: ['FM1'], // Booster 1: Mago Negro & Caveira Invocada (235 cartas, #0001–#0235)
+  FM2: ['FM2']  // Booster 2: Dragão Branco & Exodia (240 cartas, #0236–#0475)
 };
 function getBoosterIncludedSets(setCode) {
   return BOOSTER_INCLUDED_SETS[setCode] || [setCode];
@@ -605,22 +622,6 @@ const FALLBACK_CARDS = [
     "level": 0,
     "rarity": "Secreta Rara",
     "desc": "Escolha 1 monstro em Posição de Defesa com a face para baixo no campo; vire-o com a face para cima e, depois, destrua-o se sua DEF for 2000 ou menos, ou coloque-o com a face para baixo se sua DEF for mais de 2000."
-  },
-  {
-    "id": 78977532,
-    "fmId": 683,
-    "set": "FM1",
-    "num": 343,
-    "name": "Armadilha de Urso",
-    "nameEn": "Bear Trap",
-    "type": "Trap Card",
-    "race": "Normal",
-    "attribute": "",
-    "atk": 0,
-    "def": 0,
-    "level": 0,
-    "rarity": "Comum",
-    "desc": "Quando o oponente invoca ou ataca com um monstro de 1500 ou menos de ATK, destrua-o."
   },
   {
     "id": 18807109,
@@ -1435,8 +1436,8 @@ const CAMPAIGN_BOSS_DECKS = {
     61854111,
     47852924,
     73134082,
-    78977532,
-    78977532,
+    15083728,
+    37390589,
     15083728,
     37390589,
     97612389,
@@ -1467,7 +1468,7 @@ const CAMPAIGN_BOSS_DECKS = {
     61854111,
     73134082,
     47852924,
-    78977532,
+    15083728,
     41356845,
     37390589,
     37390589,
@@ -1501,7 +1502,7 @@ const CAMPAIGN_BOSS_DECKS = {
     73134082,
     15083728,
     41356845,
-    78977532,
+    37390589,
     18807109,
     4179849,
     4179849,
